@@ -14,15 +14,12 @@ export function shippedContent(): Content {
  * Plays a whole round: builds the orders in turn as soon as the cash allows, and starts each wave
  * at once.
  */
-export function play(orders: Order[], onWaveEnd: (round: Round) => void = () => {}): Round {
-  const round = createRound(shippedContent());
+export function play(orders: Order[], content: Content = shippedContent()): Round {
+  const round = createRound(content);
   const open = [...orders];
   while (!isOver(round)) {
     while (open[0] && apply(round, { kind: "build", ...open[0] }).ok) open.shift();
-    if (round.phase === "building") {
-      onWaveEnd(round);
-      apply(round, { kind: "startWave" });
-    }
+    if (round.phase === "building") apply(round, { kind: "startWave" });
     step(round);
   }
   return round;

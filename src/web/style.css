@@ -122,7 +122,8 @@ button:focus-visible {
   right: 6px;
   display: flex;
   align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px 8px;
   padding: 6px;
   border: 2px solid var(--ink);
   border-radius: 8px;
@@ -138,12 +139,15 @@ button:focus-visible {
 }
 
 #tower-buttons {
-  display: flex;
+  flex-basis: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
   gap: 6px;
 }
 
 #tower-buttons button {
   background: var(--paper);
+  padding: 4px 6px;
   font-size: 13px;
   line-height: 1.15;
 }
@@ -217,13 +221,8 @@ button:focus-visible {
     width: 104px;
   }
 
-  #choices {
-    flex-wrap: wrap;
-  }
-
   #tower-buttons {
-    flex-basis: 100%;
-    flex-wrap: wrap;
+    grid-template-columns: repeat(2, 1fr);
   }
 }
 

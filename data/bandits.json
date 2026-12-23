@@ -1,9 +1,29 @@
-[{
-  "id": "bandit",
-  "name": "Bandit",
-  "health": 100,
-  "speed": 0.9,
-  "bounty": 6,
-  "theft": 50,
-  "look": { "sprite": "bandit", "color": "#3f3a44" }
-}]
+[
+  {
+    "id": "bandit",
+    "name": "Bandit",
+    "health": 100,
+    "speed": 0.9,
+    "bounty": 6,
+    "theft": 50,
+    "look": { "sprite": "bandit", "color": "#3f3a44" }
+  },
+  {
+    "id": "rider",
+    "name": "Rider",
+    "health": 70,
+    "speed": 1.7,
+    "bounty": 7,
+    "theft": 50,
+    "look": { "sprite": "rider", "color": "#6b4a86" }
+  },
+  {
+    "id": "brute",
+    "name": "Brute",
+    "health": 360,
+    "speed": 0.6,
+    "bounty": 22,
+    "theft": 150,
+    "look": { "sprite": "brute", "color": "#54606b" }
+  }
+]

@@ -9,13 +9,19 @@ export interface Clock {
   advance(nowMs: number): number;
   /** How much of the next step has already passed, from 0 to 1. For smooth drawing. */
   readonly partOfStep: number;
+  readonly isPaused: boolean;
+  pause(): void;
+  /** Goes on where the clock was paused. The time in between is not made up. */
+  resume(): void;
 }
 
 export function createClock(): Clock {
   let last: number | undefined;
   let waiting = 0;
+  let isPaused = false;
   return {
     advance(nowMs) {
+      if (isPaused) return 0;
       waiting += Math.min(nowMs - (last ?? nowMs), MAX_GAP_MS);
       last = nowMs;
       // The tiny addition keeps rounding errors from delaying a step by a whole frame.
@@ -25,6 +31,16 @@ export function createClock(): Clock {
     },
     get partOfStep() {
       return waiting / STEP_MS;
+    },
+    get isPaused() {
+      return isPaused;
+    },
+    pause() {
+      isPaused = true;
+      last = undefined;
+    },
+    resume() {
+      isPaused = false;
     },
   };
 }

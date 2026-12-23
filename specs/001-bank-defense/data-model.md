@@ -22,7 +22,7 @@ Distances are in map units, times in seconds. The simulation converts times to s
 | **Round** | step, phase, wave, cash, vault, towers, bandits, shots, pending arrivals | `wave` is 0 before the first wave |
 | **Tower** | spot, type, step at which it is ready again | At most one per spot |
 | **Bandit** | number, type, health, distance along the trail, slow factor, step at which the slowdown ends | The position is calculated from the distance |
-| **Shot** | effect, target (bandit number) or aim point, step at which it lands | Independent of its tower, so it survives a sale |
+| **Shot** | effect, target (bandit number), aim point (used by blasts), step at which it lands | Independent of its tower, so it survives a sale |
 
 Pause and speed are **not** part of the round. They belong to the clock in the web layer.
 

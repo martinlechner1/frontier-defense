@@ -34,3 +34,29 @@ Deno.test("the part of a step that has passed is between 0 and 1", () => {
   clock.advance(25);
   assertEquals(Math.round(clock.partOfStep * 100), 50);
 });
+
+Deno.test("a paused clock runs no steps", () => {
+  const clock = createClock();
+  clock.advance(0);
+  clock.pause();
+  assertEquals(clock.isPaused, true);
+  assertEquals([clock.advance(100), clock.advance(200)], [0, 0]);
+});
+
+Deno.test("after resuming, the time of the pause is not made up", () => {
+  const clock = createClock();
+  clock.advance(0);
+  clock.pause();
+  clock.advance(5000);
+  clock.resume();
+  assertEquals(clock.isPaused, false);
+  assertEquals(clock.advance(5100), 0);
+  assertEquals(clock.advance(5200), 6);
+});
+
+Deno.test("resuming a clock that is not paused changes nothing", () => {
+  const clock = createClock();
+  clock.advance(0);
+  clock.resume();
+  assertEquals(clock.advance(100), 6);
+});

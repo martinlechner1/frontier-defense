@@ -20,12 +20,17 @@ export interface Bandit {
   health: number;
   /** Distance covered along the trail. */
   distance: number;
+  /** Applies to the speed until the step in slowedUntil. */
+  slowFactor: number;
+  slowedUntil: number;
 }
 
 export interface Shot {
   readonly effect: Effect;
   /** The number of the targeted bandit. */
   readonly target: number;
+  /** Where the target will be on landing. Dynamite explodes here. */
+  readonly aim: Point;
   readonly landsAt: number;
 }
 
@@ -59,7 +64,8 @@ export type Command =
 export type Result = { ok: true } | { ok: false; reason: string };
 
 export type GameEvent =
-  | { kind: "shotFired"; spot: Spot; target: Point; flightTime: number }
+  | { kind: "shotFired"; spot: Spot; target: Point; flightTime: number; effect: Effect["kind"] }
+  | { kind: "exploded"; position: Point; radius: number }
   | { kind: "banditDefeated"; position: Point; bounty: number }
   | { kind: "goldStolen"; amount: number }
   | { kind: "phaseChanged"; phase: Phase };
@@ -120,6 +126,16 @@ export function isOver(round: Round): boolean {
   return round.phase === "won" || round.phase === "lost";
 }
 
+export function isSlowed(round: Round, bandit: Bandit): boolean {
+  return round.step <= bandit.slowedUntil;
+}
+
+/** In map units per step. */
+export function speedOf(round: Round, bandit: Bandit): number {
+  const factor = isSlowed(round, bandit) ? bandit.slowFactor : 1;
+  return bandit.type.speed * factor / STEPS_PER_SECOND;
+}
+
 function changePhase(round: Round, phase: Phase, events: GameEvent[]) {
   round.phase = phase;
   events.push({ kind: "phaseChanged", phase });
@@ -155,12 +171,19 @@ function build(round: Round, spotId: string, towerId: string): Result {
 function letBanditsAppear(round: Round) {
   while (round.arrivals[0] && round.arrivals[0].step <= round.step) {
     const { type } = round.arrivals.shift()!;
-    round.bandits.push({ number: round.nextNumber++, type, health: type.health, distance: 0 });
+    round.bandits.push({
+      number: round.nextNumber++,
+      type,
+      health: type.health,
+      distance: 0,
+      slowFactor: 1,
+      slowedUntil: 0,
+    });
   }
 }
 
 function moveBandits(round: Round) {
-  for (const bandit of round.bandits) bandit.distance += bandit.type.speed / STEPS_PER_SECOND;
+  for (const bandit of round.bandits) bandit.distance += speedOf(round, bandit);
 }
 
 function robBank(round: Round, events: GameEvent[]) {
@@ -176,12 +199,24 @@ function robBank(round: Round, events: GameEvent[]) {
 function landShots(round: Round, events: GameEvent[]) {
   const landing = round.shots.filter((shot) => shot.landsAt <= round.step);
   round.shots = round.shots.filter((shot) => shot.landsAt > round.step);
-  for (const shot of landing) {
-    if (shot.effect.kind !== "damage") {
-      throw new Error(`The effect "${shot.effect.kind}" does not exist yet (US2)`);
+  for (const { effect, target: number, aim } of landing) {
+    if (effect.kind === "blast") {
+      events.push({ kind: "exploded", position: aim, radius: effect.radius });
+      // The list changes when a bandit is defeated, so the hits are collected first.
+      const hit = round.bandits.filter((bandit) =>
+        isWithin(positionAt(round.trail, bandit.distance), aim, effect.radius)
+      );
+      for (const bandit of hit) damage(round, bandit, effect.amount, events);
+      continue;
     }
-    const target = round.bandits.find((bandit) => bandit.number === shot.target);
-    if (target) damage(round, target, shot.effect.amount, events);
+    const target = round.bandits.find((bandit) => bandit.number === number);
+    if (!target) continue;
+    if (effect.kind === "damage") {
+      damage(round, target, effect.amount, events);
+    } else {
+      target.slowFactor = effect.factor;
+      target.slowedUntil = round.step + toSteps(effect.duration);
+    }
   }
 }
 
@@ -199,25 +234,31 @@ function fireTowers(round: Round, events: GameEvent[]) {
   for (const tower of round.towers) {
     if (tower.readyAt > round.step) continue;
     const { spot, type } = tower;
-    let target = -1;
+    let target: Bandit | undefined;
     round.bandits.forEach((bandit, i) => {
-      const { x, y } = positions[i]!;
-      const inRange = (x - spot.x) ** 2 + (y - spot.y) ** 2 <= type.range ** 2;
-      if (!inRange) return;
-      if (target === -1 || bandit.distance > round.bandits[target]!.distance) target = i;
+      if (!isWithin(positions[i]!, spot, type.range)) return;
+      if (!target || bandit.distance > target.distance) target = bandit;
     });
-    if (target === -1) continue;
+    if (!target) continue;
+    const flight = toSteps(type.flightTime);
+    const aim = positionAt(round.trail, target.distance + speedOf(round, target) * flight);
     tower.readyAt = round.step + toSteps(type.cooldown);
     round.shots.push({
       effect: type.effect,
-      target: round.bandits[target]!.number,
-      landsAt: round.step + toSteps(type.flightTime),
+      target: target.number,
+      aim,
+      landsAt: round.step + flight,
     });
     events.push({
       kind: "shotFired",
       spot,
-      target: positions[target]!,
+      target: aim,
       flightTime: type.flightTime,
+      effect: type.effect.kind,
     });
   }
+}
+
+function isWithin(a: Point, b: Point, distance: number): boolean {
+  return (a.x - b.x) ** 2 + (a.y - b.y) ** 2 <= distance ** 2;
 }

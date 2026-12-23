@@ -15,6 +15,10 @@ fail. Display and feel are checked by playing.
 **Organization**: One phase per user story, in the order of plan.md: US1, US5, US2, US3, US4. Every
 phase ends with a playable game.
 
+**Change of order (2026-12-23)**: The owner found the game not fun enough yet. US2 was therefore moved
+ahead of the rest of US5 (T030 to T036). Upgrades, unlocks and more outlaws follow in
+`002-upgrades-and-outlaws`.
+
 ## Format: `[ID] [P?] [Story] Description`
 
 - **[P]**: Can be done in parallel (different files, no dependency on an open task)
@@ -86,8 +90,8 @@ network.
 
 **Independent Test**: Add it to the home screen, switch on flight mode and play a round.
 
-- [ ] T028 [P] [US5] Failing tests in `tests/web/clock.test.ts` that a paused clock runs no steps and does not catch up after resuming
-- [ ] T029 [US5] Add pausing to `src/web/clock.ts` (depends on T028)
+- [X] T028 [P] [US5] Failing tests in `tests/web/clock.test.ts` that a paused clock runs no steps and does not catch up after resuming
+- [X] T029 [US5] Add pausing to `src/web/clock.ts` (depends on T028)
 - [ ] T030 [US5] Pause automatically in the background, with a resume button, in `src/web/main.ts` and `src/web/hud.ts` (depends on T029)
 - [ ] T031 [P] [US5] Draw the icons and create the manifest, which allows both directions, in `src/web/static/manifest.webmanifest` and `src/web/static/icons/`, and link both in `src/web/index.html`
 - [ ] T032 [P] [US5] Write the service worker template `src/web/static/sw.js`: store one complete version, take over only after the game has been closed
@@ -108,18 +112,18 @@ network.
 
 ### Tests first
 
-- [ ] T037 [P] [US2] Failing tests for blast damage, its radius, aiming ahead, and an explosion after the target is gone, in `tests/sim/blast.test.ts`
-- [ ] T038 [P] [US2] Failing tests for slowing, its end, restarting without adding up, and no damage, in `tests/sim/slow.test.ts`
-- [ ] T039 [P] [US2] Failing tests for the "Rules for the shipped content" of `contracts/game-data.md` in `tests/content/data.test.ts`
+- [X] T037 [P] [US2] Failing tests for blast damage, its radius, aiming ahead, and an explosion after the target is gone, in `tests/sim/blast.test.ts`
+- [X] T038 [P] [US2] Failing tests for slowing, its end, restarting without adding up, and no damage, in `tests/sim/slow.test.ts`
+- [X] T039 [P] [US2] Failing tests for the "Rules for the shipped content" of `contracts/game-data.md` in `tests/content/data.test.ts`
 
 ### Implementation
 
-- [ ] T040 [US2] Implement the blast effect in `src/sim/round.ts`, with `Shot.effect` and the blast rule as defined in `data-model.md` (depends on T037)
-- [ ] T041 [US2] Implement the slow effect in `src/sim/round.ts`, with the slowdown fields of `Bandit` as defined in `data-model.md` (depends on T038, T040)
-- [ ] T042 [US2] Add the dynamite thrower, sharpshooter and lasso cowboy to `data/towers.json`, the rider and brute to `data/bandits.json`, and use them in `data/waves.json` (depends on T039, T041)
-- [ ] T043 [P] [US2] Draw the new towers and bandits, explosions and slowed bandits in `src/web/render.ts`, each recognisable by shape
-- [ ] T044 [US2] Show price, description and range before buying in `src/web/hud.ts` and `src/web/render.ts` (depends on T043)
-- [ ] T045 [US2] Balance the files in `data/`, and replace the gunslinger test of T026 in `tests/content/balance.test.ts` with SC-002 to SC-004: two mixed combinations win, no single tower type wins (depends on T042)
+- [X] T040 [US2] Implement the blast effect in `src/sim/round.ts`, with `Shot.effect` and the blast rule as defined in `data-model.md` (depends on T037)
+- [X] T041 [US2] Implement the slow effect in `src/sim/round.ts`, with the slowdown fields of `Bandit` as defined in `data-model.md` (depends on T038, T040)
+- [X] T042 [US2] Add the dynamite thrower, sharpshooter and lasso cowboy to `data/towers.json`, the rider and brute to `data/bandits.json`, and use them in `data/waves.json` (depends on T039, T041)
+- [X] T043 [P] [US2] Draw the new towers and bandits, explosions and slowed bandits in `src/web/render.ts`, each recognisable by shape
+- [X] T044 [US2] Show price, description and range before buying in `src/web/hud.ts` and `src/web/render.ts` (depends on T043)
+- [X] T045 [US2] Balance the files in `data/`, and replace the gunslinger test of T026 in `tests/content/balance.test.ts` with SC-002 to SC-004: two mixed combinations win, no single tower type wins (depends on T042)
 
 **Checkpoint**: The full tactical choice is available.
 

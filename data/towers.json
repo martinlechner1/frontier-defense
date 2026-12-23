@@ -9,5 +9,38 @@
     "flightTime": 0.12,
     "effect": { "kind": "damage", "amount": 10 },
     "look": { "sprite": "gunslinger", "color": "#b5522b" }
+  },
+  {
+    "id": "dynamiter",
+    "name": "Dynamite thrower",
+    "description": "Blows up whole groups. Slow.",
+    "price": 80,
+    "range": 2.2,
+    "cooldown": 2.4,
+    "flightTime": 0.55,
+    "effect": { "kind": "blast", "amount": 45, "radius": 1.0 },
+    "look": { "sprite": "dynamiter", "color": "#4f6b3a" }
+  },
+  {
+    "id": "sharpshooter",
+    "name": "Sharpshooter",
+    "description": "Huge range and hard hits. Slow.",
+    "price": 130,
+    "range": 4.2,
+    "cooldown": 3,
+    "flightTime": 0.08,
+    "effect": { "kind": "damage", "amount": 70 },
+    "look": { "sprite": "sharpshooter", "color": "#3d5a80" }
+  },
+  {
+    "id": "lasso",
+    "name": "Lasso cowboy",
+    "description": "Slows bandits down. No damage.",
+    "price": 60,
+    "range": 2.2,
+    "cooldown": 1.0,
+    "flightTime": 0.2,
+    "effect": { "kind": "slow", "factor": 0.4, "duration": 1.8 },
+    "look": { "sprite": "lasso", "color": "#a5732f" }
   }
 ]

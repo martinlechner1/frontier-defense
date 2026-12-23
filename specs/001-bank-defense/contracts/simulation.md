@@ -33,7 +33,7 @@ Events exist only so that the web layer can show effects. No rule depends on the
 
 | Event | Content |
 |-------|---------|
-| `shotFired` | spot, target position, flight time |
+| `shotFired` | spot, position where the shot will land, flight time, kind of effect |
 | `exploded` | position, radius |
 | `banditDefeated` | position, bounty |
 | `goldStolen` | amount |

@@ -1,7 +1,7 @@
 /** Draws the round on the canvas. Reads the state and never changes it. */
 
 import type { BanditType, Content, Spot, TowerType } from "../sim/content.ts";
-import { type GameEvent, type Round, STEPS_PER_SECOND } from "../sim/round.ts";
+import { type GameEvent, isSlowed, type Round, speedOf, STEPS_PER_SECOND } from "../sim/round.ts";
 import { createTrail, type Point, positionAt, type Trail } from "../sim/trail.ts";
 
 export interface View {
@@ -30,10 +30,14 @@ const MAX_PIXEL_RATIO = 2;
 const BANK_WIDTH = 1.4;
 const INK = "#2b1a10";
 const TAU = Math.PI * 2;
+const SHOT_LOOKS = { damage: "bullet", blast: "dynamite", slow: "rope" } as const;
 
 type Pen = CanvasRenderingContext2D;
 type Effect =
   | { kind: "bullet"; from: Point; to: Point; start: number; duration: number }
+  | { kind: "dynamite"; from: Point; to: Point; start: number; duration: number }
+  | { kind: "rope"; from: Point; to: Point; start: number; duration: number }
+  | { kind: "explosion"; at: Point; radius: number; start: number; duration: number }
   | {
     kind: "text";
     at: Point | "bank";
@@ -99,10 +103,24 @@ export function createRenderer(canvas: HTMLCanvasElement, content: Content): Ren
 
   function drawEffect(effect: Effect, now: number) {
     const part = Math.min(1, (now - effect.start) / effect.duration);
-    if (effect.kind === "bullet") {
+    if (effect.kind === "explosion") {
+      const { x, y } = layout.place(effect.at);
+      const radius = effect.radius * (0.5 + 0.5 * Math.sqrt(part));
+      pen.globalAlpha = 1 - part;
+      circle(pen, x, y, radius, "#e8632c");
+      circle(pen, x, y, radius * 0.7, "#f7a531");
+      circle(pen, x, y, radius * 0.35, "#fff2c4");
+      pen.globalAlpha = 1;
+      return;
+    }
+    if (effect.kind !== "text") {
       const from = layout.place(effect.from);
       const to = layout.place(effect.to);
-      circle(pen, from.x + (to.x - from.x) * part, from.y + (to.y - from.y) * part, 0.07, INK);
+      const x = from.x + (to.x - from.x) * part;
+      const y = from.y + (to.y - from.y) * part;
+      if (effect.kind === "bullet") circle(pen, x, y, 0.07, INK);
+      else if (effect.kind === "rope") drawRope(pen, from, { x, y });
+      else drawDynamite(pen, x, y - Math.sin(part * Math.PI) * 0.9, part * 9);
       return;
     }
     const { x, y } = effect.at === "bank"
@@ -135,7 +153,11 @@ export function createRenderer(canvas: HTMLCanvasElement, content: Content): Ren
           const { spot, target } = event;
           aims.set(spot.id, target);
           const duration = Math.max(1, event.flightTime * STEPS_PER_SECOND);
-          effects.push({ kind: "bullet", from: spot, to: target, start, duration });
+          const kind = SHOT_LOOKS[event.effect];
+          effects.push({ kind, from: spot, to: target, start, duration });
+        } else if (event.kind === "exploded") {
+          const { position: at, radius } = event;
+          effects.push({ kind: "explosion", at, radius, start, duration: 22 });
         } else if (event.kind === "banditDefeated") {
           const text = `+$${event.bounty}`;
           const at = event.position;
@@ -172,9 +194,7 @@ export function createRenderer(canvas: HTMLCanvasElement, content: Content): Ren
       }
       const walking = round.bandits.map((bandit) => {
         // Between two steps, the bandit is drawn where it is on its way to the next one.
-        const ahead = round.phase === "wave"
-          ? bandit.type.speed / STEPS_PER_SECOND * partOfStep
-          : 0;
+        const ahead = round.phase === "wave" ? speedOf(round, bandit) * partOfStep : 0;
         const distance = bandit.distance + ahead;
         return { bandit, distance, at: positionAt(trail, distance) };
       });
@@ -183,10 +203,12 @@ export function createRenderer(canvas: HTMLCanvasElement, content: Content): Ren
       for (const { bandit, distance, at } of walking) {
         const next = positionAt(trail, distance + 0.1);
         drawBandit(pen, at, bandit.type, distance, next.x < at.x);
+        if (isSlowed(round, bandit)) drawCaught(pen, at);
       }
       for (const { bandit, at } of walking) {
         if (bandit.health < bandit.type.health) {
-          drawHealth(pen, at, bandit.health / bandit.type.health);
+          const top = at.y - HEALTH_HEIGHTS[bandit.type.look.sprite];
+          drawHealth(pen, at.x, top, bandit.health / bandit.type.health);
         }
       }
       effects = effects.filter((effect) => now < effect.start + effect.duration);
@@ -353,14 +375,86 @@ function drawPerson(pen: Pen, coat: string, hat: string) {
 function drawTower(pen: Pen, { x, y }: Point, { look }: TowerType, aim: number) {
   pen.save();
   pen.translate(x, y + 0.22);
-  drawPerson(pen, look.color, "#d9b27a");
+  if (look.sprite === "sharpshooter") {
+    // The long coat makes him taller than the others.
+    pen.beginPath();
+    pen.moveTo(-0.17, -0.4);
+    pen.lineTo(0.17, -0.4);
+    pen.lineTo(0.3, 0.12);
+    pen.lineTo(-0.3, 0.12);
+    pen.closePath();
+    pen.fillStyle = look.color;
+    pen.fill();
+    pen.lineWidth = 0.05;
+    pen.strokeStyle = INK;
+    pen.stroke();
+    pen.translate(0, -0.12);
+  }
+  drawPerson(pen, look.color, look.sprite === "dynamiter" ? "#7b4a2a" : "#d9b27a");
+  if (look.sprite === "dynamiter") {
+    // A beard, and sticks of dynamite across the chest.
+    oval(pen, 0, -0.42, 0.28, 0.24, "#8b5a34");
+    for (const left of [-0.14, -0.04, 0.06]) box(pen, left, -0.24, 0.08, 0.2, "#c9302c");
+  }
   pen.translate(0, -0.2);
-  pen.rotate(aim);
-  box(pen, 0.12, -0.06, 0.42, 0.12, INK);
-  box(pen, 0.16, -0.025, 0.34, 0.05, "#aeb4bb");
-  circle(pen, 0.14, 0, 0.08, "#e3b58c");
+  if (look.sprite === "lasso") {
+    // The rope circles above his head.
+    pen.beginPath();
+    pen.ellipse(0.1, -0.72, 0.42, 0.15, 0, 0, TAU);
+    pen.lineWidth = 0.1;
+    pen.strokeStyle = INK;
+    pen.stroke();
+    pen.lineWidth = 0.05;
+    pen.strokeStyle = "#e9cf94";
+    pen.stroke();
+    box(pen, 0.17, -0.6, 0.06, 0.5, INK);
+    circle(pen, 0.2, -0.56, 0.08, "#e3b58c");
+  } else if (look.sprite === "dynamiter") {
+    drawDynamite(pen, 0.3, -0.12, 0.4);
+    circle(pen, 0.27, -0.03, 0.08, "#e3b58c");
+  } else {
+    const length = look.sprite === "sharpshooter" ? 0.85 : 0.42;
+    pen.rotate(aim);
+    box(pen, 0.05, -0.06, length + 0.07, 0.12, INK);
+    box(pen, 0.09, -0.025, length, 0.05, "#aeb4bb");
+    circle(pen, 0.14, 0, 0.08, "#e3b58c");
+  }
   pen.restore();
 }
+
+function drawDynamite(pen: Pen, x: number, y: number, angle: number) {
+  pen.save();
+  pen.translate(x, y);
+  pen.rotate(angle);
+  box(pen, -0.17, -0.08, 0.34, 0.16, INK);
+  box(pen, -0.14, -0.05, 0.28, 0.1, "#c9302c");
+  circle(pen, 0.21, 0, 0.05, "#ffd75e");
+  pen.restore();
+}
+
+function drawRope(pen: Pen, from: Point, to: Point) {
+  pen.beginPath();
+  pen.moveTo(from.x + 0.2, from.y - 0.5);
+  pen.lineTo(to.x, to.y);
+  pen.ellipse(to.x, to.y, 0.3, 0.13, 0, 0, TAU);
+  pen.lineWidth = 0.05;
+  pen.strokeStyle = "#f3e3c3";
+  pen.stroke();
+}
+
+/** The rope around a slowed bandit. */
+function drawCaught(pen: Pen, { x, y }: Point) {
+  for (const [width, color] of [[0.13, INK], [0.07, "#f0d79c"]] as const) {
+    pen.beginPath();
+    pen.ellipse(x, y + 0.08, 0.3, 0.1, 0, 0, TAU);
+    pen.lineWidth = width;
+    pen.strokeStyle = color;
+    pen.stroke();
+  }
+}
+
+/** How far above its position the health bar of a bandit is. */
+const HEALTH_HEIGHTS = { bandit: 0.72, rider: 0.98, brute: 1.06 };
 
 function drawBandit(
   pen: Pen,
@@ -369,14 +463,26 @@ function drawBandit(
   distance: number,
   facesLeft: boolean,
 ) {
-  const swing = Math.sin(distance * 9);
+  const swing = Math.sin(distance * (look.sprite === "rider" ? 6 : 9));
   pen.save();
   pen.translate(x, y + 0.3);
-  oval(pen, 0, 0.02, 0.5, 0.16, "rgb(60 30 10 / 35%)");
   if (facesLeft) pen.scale(-1, 1);
-  box(pen, -0.13 + swing * 0.07, -0.1, 0.1, 0.12, INK);
-  box(pen, 0.03 - swing * 0.07, -0.1, 0.1, 0.12, INK);
-  pen.translate(0, -0.04 - Math.abs(swing) * 0.05);
+  if (look.sprite === "rider") {
+    drawHorse(pen, swing);
+    pen.translate(-0.05, -0.34 - Math.abs(swing) * 0.05);
+    pen.scale(0.85, 0.85);
+  } else {
+    if (look.sprite === "brute") pen.scale(1.4, 1.4);
+    oval(pen, 0, 0.02, 0.5, 0.16, "rgb(60 30 10 / 35%)");
+    box(pen, -0.13 + swing * 0.07, -0.1, 0.1, 0.12, INK);
+    box(pen, 0.03 - swing * 0.07, -0.1, 0.1, 0.12, INK);
+    pen.translate(0, -0.04 - Math.abs(swing) * 0.05);
+    // Broad shoulders.
+    if (look.sprite === "brute") {
+      oval(pen, 0, -0.24, 0.66, 0.4, INK);
+      oval(pen, 0, -0.24, 0.57, 0.31, look.color);
+    }
+  }
   drawPerson(pen, look.color, "#26222b");
   // The scarf hides the lower half of the face.
   pen.beginPath();
@@ -388,8 +494,28 @@ function drawBandit(
   pen.restore();
 }
 
-function drawHealth(pen: Pen, { x, y }: Point, share: number) {
-  box(pen, x - 0.33, y - 0.72, 0.66, 0.13, INK);
+function drawHorse(pen: Pen, swing: number) {
+  oval(pen, 0, 0.02, 0.95, 0.18, "rgb(60 30 10 / 35%)");
+  for (const [left, direction] of [[-0.32, 1], [-0.2, -1], [0.14, 1], [0.26, -1]] as const) {
+    box(pen, left + swing * direction * 0.08, -0.26, 0.08, 0.28, INK);
+  }
+  pen.lineCap = "round";
+  for (const [width, color] of [[0.26, INK], [0.17, "#8a4f2a"]] as const) {
+    pen.beginPath();
+    pen.moveTo(0.28, -0.36);
+    pen.lineTo(0.46, -0.66);
+    pen.lineTo(0.6, -0.6);
+    pen.lineWidth = width;
+    pen.strokeStyle = color;
+    pen.stroke();
+  }
+  oval(pen, 0, -0.34, 0.86, 0.38, INK);
+  oval(pen, 0, -0.34, 0.77, 0.29, "#8a4f2a");
+  box(pen, -0.5, -0.42, 0.12, 0.3, INK);
+}
+
+function drawHealth(pen: Pen, x: number, y: number, share: number) {
+  box(pen, x - 0.33, y, 0.66, 0.13, INK);
   const color = share > 0.5 ? "#7cc04a" : share > 0.25 ? "#f2b632" : "#e0492f";
-  box(pen, x - 0.3, y - 0.69, 0.6 * share, 0.07, color);
+  box(pen, x - 0.3, y + 0.03, 0.6 * share, 0.07, color);
 }
