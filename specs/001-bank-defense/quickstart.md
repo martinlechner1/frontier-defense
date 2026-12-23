@@ -1,7 +1,7 @@
 # Quickstart: Running and Checking the Game
 
-None of these commands work yet. They describe the finished feature. Expected behaviour is defined in
-[spec.md](./spec.md).
+The commands work. Checks for stories that are still open in [tasks.md](./tasks.md) do not work yet.
+Expected behaviour is defined in [spec.md](./spec.md).
 
 ## Requirements
 
@@ -14,7 +14,7 @@ None of these commands work yet. They describe the finished feature. Expected be
 |---------|--------|
 | `deno task check` | Formatting, lint and types are correct |
 | `deno task test` | All tests pass, including content and balance |
-| `deno task dev` | Builds on every change and serves the game to the PC and the local network |
+| `deno task dev` | Builds on every change, serves the game on port 5180 and prints the address for the phone |
 | `deno task build` | Writes the finished game to `dist/` |
 
 ## Checks on the desktop
@@ -25,7 +25,7 @@ None of these commands work yet. They describe the finished feature. Expected be
 3. **Pace (US3)**: Pause with the key, build a tower, resume, and switch to double speed.
 4. **Selling (US4)**: Sell a tower and build another on the same spot. The refund is 70 percent.
 5. **Data error (FR-027)**: Set a tower's range to -3 in `data/towers.json`. Tests and build fail and
-   name the file and the entry. Undo the change.
+   name the file and the entry. With `deno task dev`, the game shows the error. Undo the change.
 
 ## Checks on the iPhone
 

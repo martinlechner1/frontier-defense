@@ -1,0 +1,18 @@
+{
+  "tasks": {
+    "check": "deno fmt --check && deno lint && deno check src scripts tests",
+    "test": "deno test --allow-read",
+    "build": "deno run --allow-read --allow-write=dist --allow-run=deno scripts/build.ts",
+    "dev": "deno run --allow-read --allow-run=deno --allow-net --allow-sys=networkInterfaces scripts/dev.ts"
+  },
+  "imports": {
+    "@std/assert": "jsr:@std/assert@^1",
+    "@std/http": "jsr:@std/http@^1"
+  },
+  "compilerOptions": {
+    "lib": ["deno.window", "dom", "dom.iterable"],
+    "noUncheckedIndexedAccess": true
+  },
+  "fmt": { "lineWidth": 100, "include": ["src", "scripts", "tests", "data", "deno.json"] },
+  "lint": { "include": ["src", "scripts", "tests"] }
+}

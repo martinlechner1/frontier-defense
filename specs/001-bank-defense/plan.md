@@ -83,6 +83,7 @@ data/
 ├── towers.json
 └── waves.json
 src/
+├── data.ts              # Brings the JSON files into the bundle
 ├── sim/                 # Game rules, no browser code
 │   ├── content.ts       # Content types and validation
 │   ├── round.ts         # Round state, commands and the fixed step
@@ -97,7 +98,8 @@ src/
     ├── hud.ts           # HTML: cash, vault, wave, buttons, result
     └── static/          # Icons, web app manifest, service worker template
 scripts/
-└── build.ts             # Bundle, copy static files, generate the service worker
+├── build.ts             # Bundle, copy static files, generate the service worker
+└── dev.ts               # Build on changes and serve to the local network
 tests/
 ├── sim/                 # One file per group of rules
 ├── web/                 # clock and selection

@@ -81,8 +81,8 @@ data/towers.json, entry 2 ("sharpshooter"): "range" must be greater than 0, but 
 |------|------------|
 | Required fields exist and have the right type. Unknown fields are errors, to catch typing mistakes. | all files |
 | Ids are unique within their list | towers, bandits, spots |
-| Greater than 0 | range, cooldown, health, speed, radius, amount, duration, interval, cash, vault |
-| Whole number greater than 0 | price, count, theft |
+| Greater than 0 | range, cooldown, health, speed, radius, amount, duration, interval, width, height |
+| Whole number greater than 0 | price, count, theft, cash, vault |
 | Whole number of at least 0 | bounty |
 | At least 0 | flightTime, delay |
 | Between 0 and 1, both excluded | factor, refundShare |

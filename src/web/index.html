@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#3a2418">
+    <title>Frontier Defense</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <main id="game" hidden>
+      <div id="board">
+        <canvas id="map"></canvas>
+        <section id="choices" aria-label="Build a tower" hidden>
+          <div id="tower-buttons"></div>
+          <p id="tower-info"></p>
+          <button id="build" type="button">Build</button>
+          <button id="close" type="button" aria-label="Close">✕</button>
+        </section>
+      </div>
+      <aside id="side">
+        <dl>
+          <div>
+            <dt>Wave</dt>
+            <dd id="wave"></dd>
+          </div>
+          <div>
+            <dt>Vault</dt>
+            <dd id="vault"></dd>
+          </div>
+          <div>
+            <dt>Cash</dt>
+            <dd id="cash"></dd>
+          </div>
+        </dl>
+        <button id="start-wave" type="button"></button>
+      </aside>
+      <section id="result" role="dialog" aria-labelledby="result-title" hidden>
+        <h1 id="result-title"></h1>
+        <p id="result-text"></p>
+        <button id="again" type="button">Play again</button>
+      </section>
+    </main>
+    <section id="data-errors" hidden>
+      <h1>The game data contains errors</h1>
+      <ul></ul>
+    </section>
+    <script type="module" src="main.ts"></script>
+  </body>
+</html>

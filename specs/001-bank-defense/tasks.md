@@ -23,9 +23,9 @@ phase ends with a playable game.
 
 ## Phase 1: Setup
 
-- [ ] T001 Create `deno.json` with the tasks `check`, `test`, `dev` and `build`, browser types, and `@std/assert` and `@std/http` as development dependencies, and `.gitignore` with `dist/`
-- [ ] T002 [P] Create the page skeleton in `src/web/index.html`, `src/web/style.css` and `src/web/main.ts`: canvas, control column and a viewport that uses the area next to a notch
-- [ ] T003 Write `scripts/build.ts`: bundle `src/web/index.html` into `dist/` with relative paths, and for `dev` rebuild on changes and serve to the local network (depends on T001, T002)
+- [X] T001 Create `deno.json` with the tasks `check`, `test`, `dev` and `build`, browser types, and `@std/assert` and `@std/http` as development dependencies, and `.gitignore` with `dist/`
+- [X] T002 [P] Create the page skeleton in `src/web/index.html`, `src/web/style.css` and `src/web/main.ts`: canvas, control column and a viewport that uses the area next to a notch
+- [X] T003 Write `scripts/build.ts`: bundle `src/web/index.html` into `dist/` with relative paths, and for `dev` rebuild on changes and serve to the local network (depends on T001, T002)
 
 ---
 
@@ -33,12 +33,12 @@ phase ends with a playable game.
 
 **Purpose**: Content and trail, needed by every story
 
-- [ ] T004 [P] Write failing tests for every validation rule and the error format of `contracts/game-data.md` in `tests/sim/content.test.ts`
-- [ ] T005 [P] Write failing tests for positions on the trail (start, corners, end) in `tests/sim/trail.test.ts`
-- [ ] T006 Implement content types and `validateContent` in `src/sim/content.ts` for the entities TowerType, Effect, BanditType, Wave, Map and RoundSetup of `data-model.md`, with the field rules of `contracts/game-data.md` (depends on T004)
-- [ ] T007 Implement trail length and position in `src/sim/trail.ts` (depends on T005)
-- [ ] T008 [P] Write a test in `tests/sim/boundary.test.ts` that fails if a file in `src/sim/` imports from `src/web/` or uses `Math.random`, the current time or browser objects
-- [ ] T009 Create a first version of `data/map.json`, `data/round.json`, `data/towers.json` (gunslinger), `data/bandits.json` (bandit) and `data/waves.json` (10 waves), and a test that they are valid in `tests/content/data.test.ts` (depends on T006)
+- [X] T004 [P] Write failing tests for every validation rule and the error format of `contracts/game-data.md` in `tests/sim/content.test.ts`
+- [X] T005 [P] Write failing tests for positions on the trail (start, corners, end) in `tests/sim/trail.test.ts`
+- [X] T006 Implement content types and `validateContent` in `src/sim/content.ts` for the entities TowerType, Effect, BanditType, Wave, Map and RoundSetup of `data-model.md`, with the field rules of `contracts/game-data.md` (depends on T004)
+- [X] T007 Implement trail length and position in `src/sim/trail.ts` (depends on T005)
+- [X] T008 [P] Write a test in `tests/sim/boundary.test.ts` that fails if a file in `src/sim/` imports from `src/web/` or uses `Math.random`, the current time or browser objects
+- [X] T009 Create a first version of `data/map.json`, `data/round.json`, `data/towers.json` (gunslinger), `data/bandits.json` (bandit) and `data/waves.json` (10 waves), and a test that they are valid in `tests/content/data.test.ts` (depends on T006)
 
 **Checkpoint**: The content loads without errors, and `deno task check` and `deno task test` pass.
 
@@ -53,26 +53,26 @@ network.
 
 ### Tests first
 
-- [ ] T010 [P] [US1] Failing tests for `createRound`, `startWave`, arrivals and phases in `tests/sim/waves.test.ts`
-- [ ] T011 [P] [US1] Failing tests for `build`: price, occupied or unknown spot, too little cash, round over, in `tests/sim/building.test.ts`
-- [ ] T012 [P] [US1] Failing tests for range, target choice, cooldown, landing shots, a target lost in flight and a bounty paid once, in `tests/sim/combat.test.ts`
-- [ ] T013 [P] [US1] Failing tests for theft, an empty vault, win and loss in wave 10, in `tests/sim/bank.test.ts`
-- [ ] T014 [P] [US1] Failing test that the same commands at the same steps give the same final state, in `tests/sim/determinism.test.ts`
-- [ ] T015 [P] [US1] Failing tests for the clock at 30, 60 and 120 frames per second and after a long gap, in `tests/web/clock.test.ts`
-- [ ] T016 [P] [US1] Failing tests that one tap never builds, in `tests/web/selection.test.ts`
+- [X] T010 [P] [US1] Failing tests for `createRound`, `startWave`, arrivals and phases in `tests/sim/waves.test.ts`
+- [X] T011 [P] [US1] Failing tests for `build`: price, occupied or unknown spot, too little cash, round over, in `tests/sim/building.test.ts`
+- [X] T012 [P] [US1] Failing tests for range, target choice, cooldown, landing shots, a target lost in flight and a bounty paid once, in `tests/sim/combat.test.ts`
+- [X] T013 [P] [US1] Failing tests for theft, an empty vault, win and loss in wave 10, in `tests/sim/bank.test.ts`
+- [X] T014 [P] [US1] Failing test that the same commands at the same steps give the same final state, in `tests/sim/determinism.test.ts`
+- [X] T015 [P] [US1] Failing tests for the clock at 30, 60 and 120 frames per second and after a long gap, in `tests/web/clock.test.ts`
+- [X] T016 [P] [US1] Failing tests that one tap never builds, in `tests/web/selection.test.ts`
 
 ### Implementation
 
-- [ ] T017 [US1] Implement round state, phases, waves and movement in `src/sim/round.ts`, following "Order within one step" and `Round.wave` in `data-model.md` (depends on T010)
-- [ ] T018 [US1] Implement the `build` command in `src/sim/round.ts`, with `Round.cash` and `Tower.spot` as defined in `data-model.md` (depends on T011, T017)
-- [ ] T019 [US1] Implement targeting, shots with damage and bounties in `src/sim/round.ts`, with `Tower` and `Shot` as defined in `data-model.md` (depends on T012, T018)
-- [ ] T020 [US1] Implement theft, win and loss in `src/sim/round.ts`, with `Round.vault` as defined in `data-model.md` (depends on T013, T019; T014 passes as well)
-- [ ] T021 [P] [US1] Implement the clock in `src/web/clock.ts` (depends on T015)
-- [ ] T022 [P] [US1] Implement two-step building in `src/web/selection.ts` (depends on T016)
-- [ ] T023 [P] [US1] Draw map, bank, spots, gunslinger, bandit, health bars and shots in `src/web/render.ts`, with the map drawn once and reused
-- [ ] T024 [P] [US1] Build cash, vault, wave, build choices, wave button and result screen in `src/web/hud.ts` and `src/web/style.css`, with touch areas of at least 45 CSS pixels
-- [ ] T025 [US1] Connect everything in `src/web/main.ts`: pointer events, no zooming or scrolling, play again, and an error screen for faulty data (depends on T020 to T024)
-- [ ] T026 [US1] Adjust `data/round.json`, `data/waves.json` and `data/towers.json` so that gunslingers alone can win for now, and test this and SC-002 in `tests/content/balance.test.ts` (depends on T020)
+- [X] T017 [US1] Implement round state, phases, waves and movement in `src/sim/round.ts`, following "Order within one step" and `Round.wave` in `data-model.md` (depends on T010)
+- [X] T018 [US1] Implement the `build` command in `src/sim/round.ts`, with `Round.cash` and `Tower.spot` as defined in `data-model.md` (depends on T011, T017)
+- [X] T019 [US1] Implement targeting, shots with damage and bounties in `src/sim/round.ts`, with `Tower` and `Shot` as defined in `data-model.md` (depends on T012, T018)
+- [X] T020 [US1] Implement theft, win and loss in `src/sim/round.ts`, with `Round.vault` as defined in `data-model.md` (depends on T013, T019; T014 passes as well)
+- [X] T021 [P] [US1] Implement the clock in `src/web/clock.ts` (depends on T015)
+- [X] T022 [P] [US1] Implement two-step building in `src/web/selection.ts` (depends on T016)
+- [X] T023 [P] [US1] Draw map, bank, spots, gunslinger, bandit, health bars and shots in `src/web/render.ts`, with the map drawn once and reused
+- [X] T024 [P] [US1] Build cash, vault, wave, build choices, wave button and result screen in `src/web/hud.ts` and `src/web/style.css`, with touch areas of at least 45 CSS pixels
+- [X] T025 [US1] Connect everything in `src/web/main.ts`: pointer events, no zooming or scrolling, play again, and an error screen for faulty data (depends on T020 to T024)
+- [X] T026 [US1] Adjust `data/round.json`, `data/waves.json` and `data/towers.json` so that gunslingers alone can win for now, and test this and SC-002 in `tests/content/balance.test.ts` (depends on T020)
 - [ ] T027 [US1] Owner: check layout and touch on the iPhone with `specs/001-bank-defense/quickstart.md`. Correct the height estimate in `specs/001-bank-defense/research.md`, section 5
 
 **Checkpoint**: The game is complete with one tower type.

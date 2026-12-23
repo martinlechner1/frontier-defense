@@ -1,0 +1,13 @@
+[
+  {
+    "id": "gunslinger",
+    "name": "Gunslinger",
+    "description": "Cheap and steady. Hits one bandit at a time.",
+    "price": 50,
+    "range": 2.4,
+    "cooldown": 0.8,
+    "flightTime": 0.12,
+    "effect": { "kind": "damage", "amount": 10 },
+    "look": { "sprite": "gunslinger", "color": "#b5522b" }
+  }
+]
