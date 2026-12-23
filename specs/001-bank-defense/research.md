@@ -1,0 +1,115 @@
+# Research: Bank Defense (First Playable Version)
+
+**Date**: 2026-12-23 | **Plan**: [plan.md](./plan.md)
+
+## 1. Game engine or plain canvas
+
+- **Decision**: No engine. The map is drawn with the browser's Canvas 2D, and the controls are HTML.
+- **Rationale**: The game draws fewer than 100 simple moving shapes. An engine would mainly add
+  physics, scenes and asset loading that the spec does not need. HTML buttons bring touch handling
+  and text layout for free.
+- **Alternatives considered**: *Phaser* is proven for this kind of game, but it is a large dependency
+  whose own game loop would have to be kept away from the simulation. *PixiJS* draws faster, which is
+  not needed at this scale. It remains the fallback if SC-005 is missed. *Godot web export* has a much
+  larger download, which works against SC-007.
+
+## 2. Toolchain
+
+- **Decision**: Deno for everything: type checking, tests, formatting and `deno bundle`.
+- **Rationale**: Deno 2.7.14 is installed, while Node and npm are not. A trial on 2026-12-23 showed
+  that it can type-check browser code, run tests and bundle an HTML page with JSON data.
+- **Alternatives considered**: *Vite with Node* is the common choice, but adds a second runtime and
+  many packages. *No bundler* would mean many small downloads and separate handling of the data files.
+
+## 3. Time and determinism
+
+- **Decision**: The simulation advances in steps of 1/60 s. The web layer collects elapsed time and
+  runs as many steps as are due: twice as many at double speed, none while paused. At most 0.25 s is
+  made up per frame.
+- **Rationale**: The result depends only on the content and on which command was given at which step.
+  Double speed and 30 or 120 frames per second therefore cannot change the outcome.
+- **Details**: Waves are fully defined by data, so no random source is built. If one is ever needed, it
+  has to be seeded (Principle III). The simulation uses only basic arithmetic and square roots, which
+  give the same result in every browser.
+- **Alternatives considered**: *Variable time steps* are simpler but make results depend on the frame
+  rate.
+
+## 4. Shots
+
+- **Decision**: Every tower type has a fixed flight time. A single shot takes effect on its target if
+  the target is still there on landing. Dynamite is aimed at the point the target will have reached on
+  landing at its current speed.
+- **Rationale**: This covers the edge cases of the spec without collision detection. Aiming ahead is
+  easy because the trail is fixed, and without it dynamite would always land behind riders.
+- **Alternatives considered**: *Flying projectiles with collision* cost more code and add nothing the
+  player would notice.
+
+## 5. Screen layout
+
+- **Decision**: The map measures 16 x 9 units and is always fully visible, with a narrow column of
+  controls beside it. Space next to a notch is left free.
+- **Rationale**: In Safari on an iPhone SE, roughly 320 of the 375 points of height remain. The map is
+  then about 569 points wide, which leaves about 98 for the controls. One map unit is about 35 points,
+  so a touch area of 45 points equals about 1.3 units. The validation therefore requires building
+  spots to be at least 1.3 units apart.
+- **To verify**: The remaining height is an estimate and is measured on a device in the first slice.
+
+## 6. Touch behaviour
+
+- **Decision**: Pointer events for mouse and touch alike. Browser gestures are switched off on the
+  game area. Selecting a spot only opens the choices, and a second tap on a clearly separate button
+  buys or sells.
+- **Rationale**: One code path for both kinds of input, and FR-028 follows from the flow itself.
+
+## 7. Landscape
+
+- **Decision**: The web app manifest asks for landscape. In addition, the game detects an upright
+  screen, pauses and asks the player to turn the phone.
+- **Rationale**: Compatibility tables list `screen.orientation.lock()` as unsupported in Safari on iOS,
+  so the game cannot rely on it.
+- **Sources**: [caniuse](https://caniuse.com/wf-screen-orientation-lock),
+  [web features explorer](https://web-platform-dx.github.io/web-features-explorer/features/screen-orientation-lock/)
+
+## 8. Offline play and updates
+
+- **Decision**: A small hand-written service worker stores all files of one version on the first visit
+  and serves them from there. A new version is loaded in the background and takes over only after the
+  game has been closed.
+- **Rationale**: Code and data always come from the same version, and a running round is never
+  interrupted.
+- **Known limits**: Safari deletes stored data of websites that are not used for seven days. Home
+  screen apps are meant to be exempt, although some developers reported losses in 2021 and 2022. The
+  worst case is that the game needs a connection once more.
+- **Sources**: [WebKit bug 232302](https://bugs.webkit.org/show_bug.cgi?id=232302),
+  [WebKit bug 237350](https://bugs.webkit.org/show_bug.cgi?id=237350),
+  [WebKit storage policy](https://webkit.org/?p=14403)
+
+## 9. Frame rate on the iPhone
+
+- **Decision**: The canvas is drawn at no more than twice the CSS resolution. The unchanging map is
+  drawn once and reused. A measuring mode (`?perf`) starts the largest wave and shows the frame rate.
+- **Rationale**: These are the two cheapest and most effective measures. Anything further needs a
+  measurement first (Principle V).
+- **Known limits**: iOS deliberately limits pages to 30 frames per second in Low Power Mode, and to
+  about 60 by default on 120 Hz screens.
+- **Source**: [WebKit bug 215745](https://bugs.webkit.org/show_bug.cgi?id=215745)
+
+## 10. Hosting
+
+- **Decision**: GitHub Pages, published by a GitHub Actions workflow after all tests pass. All paths in
+  the game are relative because the page is served from a subfolder.
+- **Rationale**: Free, with a fixed HTTPS address, which offline play requires.
+- **Condition**: On GitHub's free plan the repository has to be **public**. The owner agreed to this on
+  2026-12-23.
+- **Alternatives considered**: *Cloudflare Pages* and *Netlify* can publish from a private repository
+  but need another account. Only the deployment workflow would differ.
+- **Source**: [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)
+
+## 11. Checking the balance
+
+- **Decision**: Tests play whole rounds without graphics, using scripted strategies: no towers, one
+  tower type only, and several mixed combinations.
+- **Rationale**: SC-002 and SC-003 can be proven this way.
+- **Known limit**: SC-004 cannot be proven completely, because not every order of building can be
+  tried. The test builds the single tower type on the best spots as early as the cash allows. A player
+  might still find a better way.
