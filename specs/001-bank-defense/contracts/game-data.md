@@ -89,7 +89,7 @@ data/towers.json, entry 2 ("sharpshooter"): "range" must be greater than 0, but 
 | The bandit type exists | waves |
 | At least one wave, and at least one group per wave | waves |
 | At least two trail points, no two equal points in a row | map |
-| Spots lie inside the map and at least 1.3 units apart | map |
+| Spots lie inside the map and at least 1.5 units apart | map |
 | The sprite name is known | look |
 
 A file that is not valid JSON makes the build fail and is reported with its name and line, so it never

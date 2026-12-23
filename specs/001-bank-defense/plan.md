@@ -25,14 +25,14 @@ checked by playing, following [quickstart.md](./quickstart.md).
 
 **Target Platform**: Safari on iOS 17 or later, and current versions of Chrome on Android and of
 Firefox, Chrome, Edge and Safari on the desktop. Smallest screen: iPhone SE (2nd and 3rd generation),
-667 x 375 points in landscape, less the height of the browser bar.
+375 x 667 points, held upright or in landscape, less the height of the browser bar.
 
 **Project Type**: Static web application
 
 **Performance Goals**: 60 frames per second in the largest wave on the owner's PC and iPhone. Playable
 map within 5 seconds on a mobile connection.
 
-**Constraints**: Offline after the first visit, static hosting only, landscape on phones, touch areas
+**Constraints**: Offline after the first visit, static hosting only, upright and landscape on phones, touch areas
 of at least 7 mm (45 CSS pixels on the iPhone SE)
 
 **Scale/Scope**: 1 map, 10 waves, 4 tower types, 3 bandit types, about 12 towers and up to about 60
@@ -117,8 +117,8 @@ Principle III asks for, and a test checks that `src/sim/` does not import from `
 Each slice leaves the game playable:
 
 1. **US1 with touch from the start**: simulation, map, gunslinger, waves, vault, win and loss, and a
-   layout that fits the iPhone SE.
-2. **US5**: publishing by link, offline play, home screen, automatic pause, upright screen.
+   layout that fits the iPhone SE, upright and in landscape.
+2. **US5**: publishing by link, offline play, home screen, automatic pause.
 3. **US2**: dynamite thrower, sharpshooter, lasso cowboy, rider and brute, then balancing.
 4. **US3 and US4**: pause and double speed, selling.
 

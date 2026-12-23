@@ -3,7 +3,7 @@
 export const TOWER_SPRITES = ["gunslinger", "dynamiter", "sharpshooter", "lasso"] as const;
 export const BANDIT_SPRITES = ["bandit", "rider", "brute"] as const;
 /** Closer spots could not be tapped reliably on the smallest phone. */
-export const MIN_SPOT_DISTANCE = 1.3;
+export const MIN_SPOT_DISTANCE = 1.5;
 
 export type Effect =
   | { kind: "damage"; amount: number }

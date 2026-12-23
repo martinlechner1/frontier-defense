@@ -14,7 +14,7 @@ export interface HudActions {
 
 export interface Hud {
   /** Shows the current state. Cheap to call in every frame, as only changes reach the page. */
-  update(round: Round, selection: Selection): void;
+  update(round: Round, selection: Selection, choicesAtBottom: boolean): void;
 }
 
 export function element<T extends HTMLElement>(id: string): T {
@@ -52,13 +52,11 @@ export function createHud(content: Content, actions: HudActions): Hud {
 
   let shown = "";
 
-  function showChoices(round: Round, selection: Selection) {
+  function showChoices(round: Round, selection: Selection, atBottom: boolean) {
     const spot = content.map.spots.find((s) => s.id === selection.spot);
     const isFree = spot && !round.towers.some((t) => t.spot === spot);
     choices.hidden = !isFree || isOver(round);
     if (!isFree) return;
-    // On the other half of the map, so that the spot stays visible.
-    const atBottom = spot.y < content.map.height / 2;
     choices.className = atBottom ? "at-bottom" : "at-top";
 
     content.towers.forEach((tower, i) => {
@@ -87,9 +85,18 @@ export function createHud(content: Content, actions: HudActions): Hud {
   }
 
   return {
-    update(round, selection) {
+    update(round, selection, choicesAtBottom) {
       const { phase, cash: money, vault: gold, wave: number, towers } = round;
-      const state = [phase, money, gold, number, towers.length, selection.spot, selection.tower]
+      const state = [
+        phase,
+        money,
+        gold,
+        number,
+        towers.length,
+        selection.spot,
+        selection.tower,
+        choicesAtBottom,
+      ]
         .join();
       if (state === shown) return;
       shown = state;
@@ -99,7 +106,7 @@ export function createHud(content: Content, actions: HudActions): Hud {
       startWave.disabled = phase !== "building";
       if (phase === "building") startWave.textContent = `Start wave ${number + 1}`;
       else startWave.textContent = phase === "wave" ? "Wave running" : "Round over";
-      showChoices(round, selection);
+      showChoices(round, selection, choicesAtBottom);
       showResult(round);
     },
   };

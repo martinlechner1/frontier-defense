@@ -2,7 +2,7 @@
 
 import type { BanditType, Content, Spot, TowerType } from "../sim/content.ts";
 import { type GameEvent, type Round, STEPS_PER_SECOND } from "../sim/round.ts";
-import { createTrail, type Point, positionAt } from "../sim/trail.ts";
+import { createTrail, type Point, positionAt, type Trail } from "../sim/trail.ts";
 
 export interface View {
   round: Round;
@@ -19,28 +19,63 @@ export interface Renderer {
   draw(view: View): void;
   /** Returns the building spot at a point of the page, if there is one. */
   spotAt(clientX: number, clientY: number): string | undefined;
+  /** Whether a spot is currently shown in the upper half of the map. */
+  isInUpperHalf(spot: string | undefined): boolean;
   /** Forgets all effects, for a new round. */
   reset(): void;
 }
 
 /** More pixels cost time and are hardly visible. */
 const MAX_PIXEL_RATIO = 2;
+const BANK_WIDTH = 1.4;
 const INK = "#2b1a10";
 const TAU = Math.PI * 2;
 
 type Pen = CanvasRenderingContext2D;
 type Effect =
   | { kind: "bullet"; from: Point; to: Point; start: number; duration: number }
-  | { kind: "text"; at: Point; text: string; color: string; start: number; duration: number };
+  | {
+    kind: "text";
+    at: Point | "bank";
+    text: string;
+    color: string;
+    start: number;
+    duration: number;
+  };
+
+/**
+ * Where everything is on the screen, in map units. On an upright screen, x and y are swapped, so that
+ * the trail runs from top to bottom.
+ */
+interface Layout {
+  width: number;
+  height: number;
+  place(point: Point): Point;
+  trail: Trail;
+  /** The lower left corner of the bank. */
+  bank: Point;
+}
+
+function createLayout({ width, height, trail }: Content["map"], isUpright: boolean): Layout {
+  if (isUpright) {
+    const placed = createTrail(trail.map(([x, y]) => [y, x]));
+    const bank = { x: placed.points.at(-1)!.x - BANK_WIDTH / 2, y: width - 0.05 };
+    const place = ({ x, y }: Point) => ({ x: y, y: x });
+    return { width: height, height: width, place, trail: placed, bank };
+  }
+  const placed = createTrail(trail);
+  const end = placed.points.at(-1)!;
+  const bank = { x: end.x + 0.1, y: end.y + 0.45 };
+  return { width, height, place: (point) => point, trail: placed, bank };
+}
 
 export function createRenderer(canvas: HTMLCanvasElement, content: Content): Renderer {
   const pen = canvas.getContext("2d")!;
   const background = document.createElement("canvas");
   const { map } = content;
-  const trail = createTrail(map.trail);
-  const bank = trail.points.at(-1)!;
-  /** Where each tower last aimed, by spot. */
-  const aims = new Map<string, number>();
+  /** What each tower last aimed at, by spot. */
+  const aims = new Map<string, Point>();
+  let layout = createLayout(map, false);
   let effects: Effect[] = [];
   let scale = 1;
 
@@ -55,32 +90,38 @@ export function createRenderer(canvas: HTMLCanvasElement, content: Content): Ren
       target.width = width;
       target.height = height;
     }
-    scale = width / map.width;
+    layout = createLayout(map, height > width);
+    scale = width / layout.width;
     const backgroundPen = background.getContext("2d")!;
     backgroundPen.setTransform(scale, 0, 0, scale, 0, 0);
-    drawBackground(backgroundPen, content, trail.points);
+    drawBackground(backgroundPen, layout, map.spots.map(layout.place));
   }
 
   function drawEffect(effect: Effect, now: number) {
     const part = Math.min(1, (now - effect.start) / effect.duration);
     if (effect.kind === "bullet") {
-      const { from, to } = effect;
+      const from = layout.place(effect.from);
+      const to = layout.place(effect.to);
       circle(pen, from.x + (to.x - from.x) * part, from.y + (to.y - from.y) * part, 0.07, INK);
       return;
     }
+    const { x, y } = effect.at === "bank"
+      ? { x: layout.bank.x + BANK_WIDTH / 2, y: layout.bank.y - 1.6 }
+      : layout.place(effect.at);
+    const top = y - 0.5 - part * 0.6;
     pen.globalAlpha = 1 - part * part;
     pen.font = "bold 0.42px Georgia, serif";
     pen.textAlign = "center";
     pen.lineWidth = 0.09;
     pen.strokeStyle = INK;
-    pen.strokeText(effect.text, effect.at.x, effect.at.y - 0.5 - part * 0.6);
+    pen.strokeText(effect.text, x, top);
     pen.fillStyle = effect.color;
-    pen.fillText(effect.text, effect.at.x, effect.at.y - 0.5 - part * 0.6);
+    pen.fillText(effect.text, x, top);
     pen.globalAlpha = 1;
   }
 
-  function drawRange(spot: Spot, type: TowerType) {
-    circle(pen, spot.x, spot.y, type.range, "rgb(255 255 255 / 16%)");
+  function drawRange({ x, y }: Point, type: TowerType) {
+    circle(pen, x, y, type.range, "rgb(255 255 255 / 16%)");
     pen.strokeStyle = "rgb(255 255 255 / 75%)";
     pen.lineWidth = 0.05;
     pen.stroke();
@@ -92,7 +133,7 @@ export function createRenderer(canvas: HTMLCanvasElement, content: Content): Ren
       for (const event of events) {
         if (event.kind === "shotFired") {
           const { spot, target } = event;
-          aims.set(spot.id, Math.atan2(target.y - spot.y, target.x - spot.x));
+          aims.set(spot.id, target);
           const duration = Math.max(1, event.flightTime * STEPS_PER_SECOND);
           effects.push({ kind: "bullet", from: spot, to: target, start, duration });
         } else if (event.kind === "banditDefeated") {
@@ -100,15 +141,15 @@ export function createRenderer(canvas: HTMLCanvasElement, content: Content): Ren
           const at = event.position;
           effects.push({ kind: "text", at, text, color: "#ffe08a", start, duration: 50 });
         } else if (event.kind === "goldStolen") {
-          const at = { x: bank.x, y: bank.y - 0.9 };
           const text = `-$${event.amount}`;
-          effects.push({ kind: "text", at, text, color: "#ff8b70", start, duration: 70 });
+          effects.push({ kind: "text", at: "bank", text, color: "#ff8b70", start, duration: 70 });
         }
       }
     },
 
     draw({ round, partOfStep, selectedSpot, chosenTower }) {
       const now = round.step + partOfStep;
+      const { place, trail } = layout;
       pen.setTransform(1, 0, 0, 1, 0, 0);
       pen.drawImage(background, 0, 0);
       pen.setTransform(scale, 0, 0, scale, 0, 0);
@@ -117,14 +158,17 @@ export function createRenderer(canvas: HTMLCanvasElement, content: Content): Ren
       if (selected) {
         const type = round.towers.find((tower) => tower.spot === selected)?.type ??
           content.towers.find((tower) => tower.id === chosenTower);
-        if (type) drawRange(selected, type);
+        if (type) drawRange(place(selected), type);
       }
       for (const spot of map.spots) {
         const isFree = !round.towers.some((tower) => tower.spot === spot);
-        drawSpot(pen, spot, isFree, spot === selected);
+        drawSpot(pen, place(spot), isFree, spot === selected);
       }
       for (const { spot, type } of round.towers) {
-        drawTower(pen, spot, type, aims.get(spot.id) ?? Math.PI / 2);
+        const at = place(spot);
+        const target = aims.get(spot.id);
+        const aim = target ? place(target) : { x: at.x, y: at.y + 1 };
+        drawTower(pen, at, type, Math.atan2(aim.y - at.y, aim.x - at.x));
       }
       const walking = round.bandits.map((bandit) => {
         // Between two steps, the bandit is drawn where it is on its way to the next one.
@@ -151,11 +195,19 @@ export function createRenderer(canvas: HTMLCanvasElement, content: Content): Ren
 
     spotAt(clientX, clientY) {
       const box = canvas.getBoundingClientRect();
-      const x = (clientX - box.left) / box.width * map.width;
-      const y = (clientY - box.top) / box.height * map.height;
-      const distance = (spot: Spot) => Math.hypot(spot.x - x, spot.y - y);
+      const x = (clientX - box.left) / box.width * layout.width;
+      const y = (clientY - box.top) / box.height * layout.height;
+      const distance = (spot: Spot) => {
+        const at = layout.place(spot);
+        return Math.hypot(at.x - x, at.y - y);
+      };
       const nearest = map.spots.reduce((a, b) => distance(a) <= distance(b) ? a : b);
       return distance(nearest) <= 0.75 ? nearest.id : undefined;
+    },
+
+    isInUpperHalf(id) {
+      const spot = map.spots.find((s) => s.id === id);
+      return spot !== undefined && layout.place(spot).y < layout.height / 2;
     },
 
     reset() {
@@ -190,22 +242,21 @@ function fixedNumbers(seed: number): () => number {
   return () => (value = value * 48271 % 2147483647) / 2147483647;
 }
 
-function drawBackground(pen: Pen, { map }: Content, trail: readonly Point[]) {
-  box(pen, 0, 0, map.width, map.height, "#dca866");
+function drawBackground(pen: Pen, { width, height, trail, bank }: Layout, spots: Point[]) {
+  box(pen, 0, 0, width, height, "#dca866");
   const next = fixedNumbers(7);
   for (let i = 0; i < 260; i++) {
     const size = 0.04 + next() * 0.1;
     const color = next() < 0.5 ? "#cf9a58" : "#e6b878";
-    oval(pen, next() * map.width, next() * map.height, size * 2.4, size, color);
+    oval(pen, next() * width, next() * height, size * 2.4, size, color);
   }
-  drawTrail(pen, trail);
+  drawTrail(pen, trail.points);
 
-  const bank = trail.at(-1)!;
-  const line = createTrail(trail.map(({ x, y }) => [x, y]));
-  const occupied: Point[] = [bank, { x: bank.x + 0.8, y: bank.y - 1 }, ...map.spots];
-  for (let d = 0; d < line.length; d += 0.3) occupied.push(positionAt(line, d));
+  const middle = bank.x + BANK_WIDTH / 2;
+  const occupied = [{ x: middle, y: bank.y }, { x: middle, y: bank.y - 1.4 }, ...spots];
+  for (let d = 0; d < trail.length; d += 0.3) occupied.push(positionAt(trail, d));
   for (let tries = 0, placed = 0; tries < 400 && placed < 16; tries++) {
-    const at = { x: 0.4 + next() * (map.width - 0.8), y: 0.8 + next() * (map.height - 1.1) };
+    const at = { x: 0.4 + next() * (width - 0.8), y: 0.8 + next() * (height - 1.1) };
     if (occupied.some((other) => Math.hypot(other.x - at.x, other.y - at.y) < 1.15)) continue;
     occupied.push(at);
     if (placed++ % 3 === 2) drawRock(pen, at);
@@ -258,9 +309,7 @@ function drawRock(pen: Pen, { x, y }: Point) {
   oval(pen, x - 0.06, y - 0.17, 0.4, 0.22, "#ab8a6c");
 }
 
-function drawBank(pen: Pen, door: Point) {
-  const x = door.x + 0.1;
-  const y = door.y + 0.45;
+function drawBank(pen: Pen, { x, y }: Point) {
   oval(pen, x + 0.7, y, 1.8, 0.3, "rgb(60 30 10 / 30%)");
   box(pen, x, y - 1.5, 1.4, 1.5, INK);
   box(pen, x + 0.06, y - 1.44, 1.28, 1.4, "#a8693d");
@@ -276,7 +325,7 @@ function drawBank(pen: Pen, door: Point) {
   box(pen, x + 0.8, y - 0.9, 0.36, 0.36, "#f2b632");
 }
 
-function drawSpot(pen: Pen, { x, y }: Spot, isFree: boolean, isSelected: boolean) {
+function drawSpot(pen: Pen, { x, y }: Point, isFree: boolean, isSelected: boolean) {
   oval(pen, x, y + 0.3, 1.16, 0.62, "rgb(60 30 10 / 30%)");
   oval(pen, x, y + 0.24, 1.1, 0.58, isSelected ? "#f2b632" : INK);
   oval(pen, x, y + 0.22, 0.98, 0.48, "#8a5a36");
@@ -301,7 +350,7 @@ function drawPerson(pen: Pen, coat: string, hat: string) {
   drawHat(pen, -0.62, hat);
 }
 
-function drawTower(pen: Pen, { x, y }: Spot, { look }: TowerType, aim: number) {
+function drawTower(pen: Pen, { x, y }: Point, { look }: TowerType, aim: number) {
   pen.save();
   pen.translate(x, y + 0.22);
   drawPerson(pen, look.color, "#d9b27a");

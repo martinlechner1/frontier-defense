@@ -189,6 +189,44 @@ button:focus-visible {
   color: var(--red);
 }
 
+@media (orientation: portrait) {
+  #game {
+    --row: 66px;
+    flex-direction: column;
+  }
+
+  #board {
+    width: min(100dvw - var(--left) - var(--right), (var(--free-height) - var(--row)) * 9 / 16);
+    aspect-ratio: 9 / 16;
+  }
+
+  #side {
+    width: 100%;
+    max-width: 560px;
+    height: var(--row);
+    flex-direction: row;
+    align-items: center;
+  }
+
+  dl {
+    flex: 1;
+    grid-template-columns: repeat(3, auto);
+  }
+
+  #start-wave {
+    width: 104px;
+  }
+
+  #choices {
+    flex-wrap: wrap;
+  }
+
+  #tower-buttons {
+    flex-basis: 100%;
+    flex-wrap: wrap;
+  }
+}
+
 #data-errors {
   position: absolute;
   inset: 0;

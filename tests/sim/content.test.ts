@@ -92,7 +92,7 @@ const cases: [string, (f: Files) => void, string][] = [
   ["bad point", (f) => f.map.trail[1] = [1], "data/map.json, trail point 2: must be two numbers"],
   ["equal points", (f) => f.map.trail[1] = [0, 2], "trail point 2: is the same as the one before"],
   ["spot outside", (f) => f.map.spots[0]!.x = 17, 'spot 1 ("a"): lies outside the map'],
-  ["spots too close", (f) => f.map.spots[1]!.x = 6, 'spot 2 ("b"): is less than 1.3 away from "a"'],
+  ["spots too close", (f) => f.map.spots[1]!.x = 6, 'spot 2 ("b"): is less than 1.5 away from "a"'],
   ["empty vault", (f) => f.round.vault = 0, '"vault" must be a whole number greater than 0'],
   ["refund share", (f) => f.round.refundShare = 1, '"refundShare" must be between 0 and 1'],
 ];

@@ -46,13 +46,20 @@
 
 ## 5. Screen layout
 
-- **Decision**: The map measures 16 x 9 units and is always fully visible, with a narrow column of
-  controls beside it. Space next to a notch is left free.
+- **Decision**: The map measures 16 x 9 units and is always fully visible. In landscape, a narrow
+  column of controls stands beside it. On an upright screen, x and y are swapped, so that the map
+  measures 9 x 16 units, and the controls form a row below it. Figures and texts are never turned. Space next to a notch is left free.
 - **Rationale**: In Safari on an iPhone SE, roughly 320 of the 375 points of height remain. The map is
-  then about 569 points wide, which leaves about 98 for the controls. One map unit is about 35 points,
-  so a touch area of 45 points equals about 1.3 units. The validation therefore requires building
-  spots to be at least 1.3 units apart.
-- **To verify**: The remaining height is an estimate and is measured on a device in the first slice.
+  then about 569 points wide, which leaves about 98 for the controls. One map unit is about 35 points.
+  Upright, about 550 of 667 points of height remain, which gives about 30 points per unit. A touch
+  area of 45 points then equals 1.5 units, so the validation requires building spots to be at least
+  1.5 units apart.
+- **Alternatives considered**: *Landscape only, with a request to turn the phone* was the first plan.
+  The owner's first test on a phone was upright, and friends will likely do the same. *The landscape
+  map on an upright screen* is too small to tap.
+- **Checked**: The owner confirmed on 2026-12-23 that the layout and the taps work on their iPhone. In
+  Brave, held upright, the page there measures about 393 x 642 points. The heights for the iPhone SE
+  remain estimates, as no such device was available.
 
 ## 6. Touch behaviour
 
@@ -61,12 +68,12 @@
   buys or sells.
 - **Rationale**: One code path for both kinds of input, and FR-028 follows from the flow itself.
 
-## 7. Landscape
+## 7. Turning the phone
 
-- **Decision**: The web app manifest asks for landscape. In addition, the game detects an upright
-  screen, pauses and asks the player to turn the phone.
+- **Decision**: Both directions are supported, and the web app manifest allows any. Only the display
+  changes. The simulation does not know how the phone is held.
 - **Rationale**: Compatibility tables list `screen.orientation.lock()` as unsupported in Safari on iOS,
-  so the game cannot rely on it.
+  so the game could not enforce one direction anyway.
 - **Sources**: [caniuse](https://caniuse.com/wf-screen-orientation-lock),
   [web features explorer](https://web-platform-dx.github.io/web-features-explorer/features/screen-orientation-lock/)
 

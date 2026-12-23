@@ -4,7 +4,8 @@
 
 **Created**: 2026-12-23
 
-**Status**: Approved by the owner on 2026-12-23
+**Status**: Approved by the owner on 2026-12-23. Changed on the same day with the owner's approval:
+phones can be held upright as well (US5, FR-030, FR-031).
 
 **Input**: User description, collected through questions: "Bandits rob the town bank. Each one that
 gets through steals gold, and the game is lost when the vault is empty. Towers go on fixed building
@@ -129,14 +130,14 @@ screen, switch on flight mode and play again.
 
 **Acceptance Scenarios**:
 
-1. **Given** a phone held in landscape, **When** a round is running, **Then** the whole map, the cash,
-   the vault gold, the wave and the controls are visible without scrolling or zooming.
+1. **Given** a phone held upright or in landscape, **When** a round is running, **Then** the whole map,
+   the cash, the vault gold, the wave and the controls are visible without scrolling or zooming.
 2. **Given** a phone, **When** the player taps an empty building spot, **Then** the build choices
    appear without covering that spot, and nothing is bought until the player confirms a tower.
 3. **Given** a running wave, **When** the player switches to another app or locks the phone, **Then**
    the game pauses and is still paused when they return.
-4. **Given** a phone held upright, **When** the game is open, **Then** it pauses and asks the player to
-   turn the phone.
+4. **Given** a running round, **When** the player turns the phone, **Then** the map turns with it, so
+   that the trail runs from top to bottom on an upright phone, and the round continues unchanged.
 5. **Given** a game that was opened once and added to the home screen, **When** the player starts it
    without a connection, **Then** a full round can be played.
 
@@ -217,10 +218,11 @@ screen, switch on flight mode and play again.
   buys or sells a tower.
 - **FR-029**: Building spots and controls MUST have a touch area of at least 7 by 7 millimetres on
   the smallest supported phone.
-- **FR-030**: The game MUST fit phone screens in landscape and desktop windows without scrolling, and
-  show the whole map at all times.
-- **FR-031**: The game MUST pause by itself when it is no longer in the foreground or when a phone is
-  held upright. Only the player may resume it.
+- **FR-030**: The game MUST fit phone screens held upright and in landscape as well as desktop windows
+  without scrolling, and show the whole map at all times. On an upright screen, the trail MUST run
+  from top to bottom, with the controls below the map.
+- **FR-031**: The game MUST pause by itself when it is no longer in the foreground. Only the player may
+  resume it. Turning the phone MUST NOT pause or change the round.
 
 **Access**
 
@@ -275,7 +277,6 @@ screen, switch on flight mode and play again.
 - Selling refunds 70 percent of the price.
 - Prices, damage and other balancing values are set during implementation and measured against
   SC-001 to SC-004.
-- On phones the game is played in landscape only.
 - The smallest supported phone screen is that of an iPhone SE. Tablets work, but get no layout of
   their own.
 - Art is simple and self-made or free to share. The text in the game is in English.

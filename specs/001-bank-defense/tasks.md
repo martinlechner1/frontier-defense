@@ -73,7 +73,8 @@ network.
 - [X] T024 [P] [US1] Build cash, vault, wave, build choices, wave button and result screen in `src/web/hud.ts` and `src/web/style.css`, with touch areas of at least 45 CSS pixels
 - [X] T025 [US1] Connect everything in `src/web/main.ts`: pointer events, no zooming or scrolling, play again, and an error screen for faulty data (depends on T020 to T024)
 - [X] T026 [US1] Adjust `data/round.json`, `data/waves.json` and `data/towers.json` so that gunslingers alone can win for now, and test this and SC-002 in `tests/content/balance.test.ts` (depends on T020)
-- [ ] T027 [US1] Owner: check layout and touch on the iPhone with `specs/001-bank-defense/quickstart.md`. Correct the height estimate in `specs/001-bank-defense/research.md`, section 5
+- [X] T057 [US1] Added after the owner's first phone test: raise the minimum distance of building spots in `src/sim/content.ts` (test first), and make the game playable upright in `src/web/render.ts`, `src/web/hud.ts`, `src/web/main.ts` and `src/web/style.css`
+- [X] T027 [US1] Owner: check layout and touch on the iPhone with `specs/001-bank-defense/quickstart.md`. Correct the height estimate in `specs/001-bank-defense/research.md`, section 5
 
 **Checkpoint**: The game is complete with one tower type.
 
@@ -87,8 +88,8 @@ network.
 
 - [ ] T028 [P] [US5] Failing tests in `tests/web/clock.test.ts` that a paused clock runs no steps and does not catch up after resuming
 - [ ] T029 [US5] Add pausing to `src/web/clock.ts` (depends on T028)
-- [ ] T030 [US5] Pause automatically in the background and on an upright phone, with a resume button and a request to turn the phone, in `src/web/main.ts` and `src/web/hud.ts` (depends on T029)
-- [ ] T031 [P] [US5] Draw the icons and create the manifest in `src/web/static/manifest.webmanifest` and `src/web/static/icons/`, and link both in `src/web/index.html`
+- [ ] T030 [US5] Pause automatically in the background, with a resume button, in `src/web/main.ts` and `src/web/hud.ts` (depends on T029)
+- [ ] T031 [P] [US5] Draw the icons and create the manifest, which allows both directions, in `src/web/static/manifest.webmanifest` and `src/web/static/icons/`, and link both in `src/web/index.html`
 - [ ] T032 [P] [US5] Write the service worker template `src/web/static/sw.js`: store one complete version, take over only after the game has been closed
 - [ ] T033 [US5] Extend `scripts/build.ts` to copy the static files and insert the version and file list into the service worker, and register it in `src/web/main.ts` (depends on T031, T032)
 - [ ] T034 [P] [US5] Write `.github/workflows/deploy.yml`: fixed Deno version, check, test, build, publish to GitHub Pages

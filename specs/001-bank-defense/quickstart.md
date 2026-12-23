@@ -32,11 +32,12 @@ Expected behaviour is defined in [spec.md](./spec.md).
 Over the local network, everything except offline play can be checked. Offline play needs HTTPS and
 therefore the published page.
 
-1. **Layout**: In landscape, the whole map and all controls are visible in Safari without scrolling.
+1. **Layout**: Upright and in landscape, the whole map and all controls are visible in Safari without
+   scrolling. Turn the phone during a wave. The round continues unchanged.
 2. **Touch**: Play a full round. Tap quickly and with two fingers. Nothing zooms, and nothing is bought
    or sold by accident (SC-008).
-3. **Pause**: Lock the phone during a wave, then hold it upright. The game is paused each time and
-   continues only when told to.
+3. **Pause**: Lock the phone during a wave, then switch to another app. The game is paused each time
+   and continues only when told to.
 4. **Offline (published page)**: Add the game to the home screen, switch on flight mode and start it.
    Then repeat after having started it from the home screen once with a connection. Note whether the
    first attempt already works (see the risks in [plan.md](./plan.md)).

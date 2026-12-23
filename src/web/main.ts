@@ -53,7 +53,8 @@ function startGame(content: Content) {
       selectedSpot: selection.spot,
       chosenTower: selection.tower,
     });
-    hud.update(round, selection);
+    // On the other half of the map, so that the spot stays visible.
+    hud.update(round, selection, renderer.isInUpperHalf(selection.spot));
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
