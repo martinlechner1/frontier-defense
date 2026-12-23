@@ -2,28 +2,75 @@
   {
     "id": "bandit",
     "name": "Bandit",
+    "description": "An ordinary outlaw.",
+    "look": { "sprite": "bandit", "color": "#3f3a44" },
     "health": 100,
     "speed": 0.9,
     "bounty": 6,
-    "theft": 50,
-    "look": { "sprite": "bandit", "color": "#3f3a44" }
+    "theft": 50
   },
   {
     "id": "rider",
     "name": "Rider",
+    "description": "Fast, but does not take much.",
+    "look": { "sprite": "rider", "color": "#6b4a86" },
     "health": 70,
     "speed": 1.7,
     "bounty": 7,
-    "theft": 50,
-    "look": { "sprite": "rider", "color": "#6b4a86" }
+    "theft": 50
   },
   {
     "id": "brute",
     "name": "Brute",
-    "health": 360,
+    "description": "Slow and very tough.",
+    "look": { "sprite": "brute", "color": "#54606b" },
+    "health": 450,
     "speed": 0.6,
     "bounty": 22,
-    "theft": 150,
-    "look": { "sprite": "brute", "color": "#54606b" }
+    "theft": 150
+  },
+  {
+    "id": "armoured",
+    "name": "Armoured outlaw",
+    "description": "His iron takes 25 off every hit. Hit him hard, not often.",
+    "look": { "sprite": "armoured", "color": "#7d8791" },
+    "health": 260,
+    "speed": 0.8,
+    "bounty": 14,
+    "theft": 80,
+    "armour": 25
+  },
+  {
+    "id": "doctor",
+    "name": "Snake oil doctor",
+    "description": "Heals everyone around him. Sharpshooters aim at him first.",
+    "look": { "sprite": "doctor", "color": "#2f6f5e" },
+    "health": 170,
+    "speed": 0.85,
+    "bounty": 16,
+    "theft": 50,
+    "healing": { "amount": 40, "interval": 2, "radius": 1.7 }
+  },
+  {
+    "id": "stagecoach",
+    "name": "Stagecoach",
+    "description": "Sturdy. Five bandits jump out when it is destroyed.",
+    "look": { "sprite": "stagecoach", "color": "#8c3b2a" },
+    "health": 1100,
+    "speed": 0.65,
+    "bounty": 20,
+    "theft": 300,
+    "passengers": { "bandit": "bandit", "count": 5 }
+  },
+  {
+    "id": "leader",
+    "name": "Gang leader",
+    "description": "The boss. Takes 600 dollars if he gets through.",
+    "look": { "sprite": "leader", "color": "#1f1b24" },
+    "health": 1600,
+    "speed": 0.5,
+    "bounty": 150,
+    "theft": 600,
+    "boss": true
   }
 ]

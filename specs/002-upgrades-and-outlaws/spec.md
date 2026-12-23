@@ -4,7 +4,8 @@
 
 **Created**: 2026-12-23
 
-**Status**: Approved by the owner on 2026-12-23
+**Status**: Approved by the owner on 2026-12-23. Changed on the same day by the owner's decision: towers
+and upgrades are unlocked by the path through the overworld (`003-overworld`), not by waves.
 
 **Input**: User description: "It's not yet fun, we need to build this out a bit further with upgrades
 and different enemy types." Chosen in questions: the problem is too few decisions. Towers have three
@@ -52,39 +53,31 @@ description.
 
 ---
 
-### User Story 2 - Discover something new in every wave (Priority: P1)
+### User Story 2 - Meet new outlaws one after the other (Priority: P1)
 
-The round starts small, with gunslingers against ordinary bandits. Each wave then brings something
-new: a new outlaw, a new tower or a new kind of upgrade. The player learns one thing at a time and
-always has a reason to play the next wave.
+The round starts with ordinary bandits. New outlaws arrive one type at a time, so that the player
+learns them one by one and is surprised again and again.
 
-**Why this priority**: The owner asked for it, and it keeps the many new parts from overwhelming new
-players.
+**Why this priority**: The owner asked for something new all the time, and it keeps the many new parts
+from overwhelming new players.
 
 **Independent Test**: Play a round and compare each wave with the table.
 
-| Wave | New outlaw | New for the player |
-|------|------------|--------------------|
-| 1 | Bandit | Gunslinger |
-| 2 | Rider | Lasso cowboy |
-| 3 | | Dynamite thrower |
-| 4 | Brute | Upgrades to level 2 |
-| 5 | Gang leader | Sharpshooter |
-| 6 | Armoured outlaw | |
-| 7 | | Specialisations (level 3) |
-| 8 | Snake oil doctor | |
-| 9 | Stagecoach | |
-| 10 | The gang leader returns with doctors and armoured outlaws at his side | |
+| Wave | New outlaw |
+|------|------------|
+| 1 | Bandit |
+| 2 | Rider |
+| 4 | Brute |
+| 5 | Gang leader |
+| 6 | Armoured outlaw |
+| 8 | Snake oil doctor |
+| 9 | Stagecoach |
+| 10 | The gang leader returns with doctors and armoured outlaws at his side |
 
 **Acceptance Scenarios**:
 
-1. **Given** a wave has just ended, **When** the next wave unlocks something, **Then** it is announced
-   and can be used at once, before that wave starts.
-2. **Given** a tower that is still locked, **When** the player opens the build choices, **Then** it is
-   shown as locked, with the wave that unlocks it, and cannot be built.
-3. **Given** upgrades that are still locked, **When** the player selects a tower, **Then** they see
-   from which wave on it can be upgraded.
-4. **Given** a new round, **When** it begins, **Then** everything is locked again as in wave 1.
+1. **Given** a wave has just ended, **When** the next wave brings a new outlaw, **Then** it is
+   announced with its name and a short description before that wave starts.
 
 ---
 
@@ -143,10 +136,8 @@ Before starting a wave, the player sees which outlaws it brings and can prepare 
 
 **Acceptance Scenarios**:
 
-1. **Given** the time between two waves, **When** the player looks at the preview, **Then** it shows
-   each type of outlaw in the next wave and how many there are.
-2. **Given** the preview, **When** the player selects a type, **Then** they see its name and a short
-   description of its special trait.
+1. **Given** the time between two waves, **When** the player opens the preview, **Then** it shows each
+   type of outlaw in the next wave with its picture, name, number and a short description.
 
 ### Edge Cases
 
@@ -174,35 +165,31 @@ Before starting a wave, the player sees which outlaws it brings and can prepare 
 - **FR-005**: Each specialisation MUST act as described in the table of US1.
 - **FR-006**: The refund MUST be the share defined in `001-bank-defense` of all cash paid for a tower.
 
-**Unlocks**
+**New outlaws**
 
-- **FR-007**: Every wave MUST bring something new, as listed in the table of US2.
-- **FR-008**: What a wave unlocks MUST be available as soon as the wave before it has ended.
-- **FR-009**: New outlaws and unlocks MUST be announced with a name and a short description.
-- **FR-010**: Locked towers and upgrades MUST be visible with the wave that unlocks them, and MUST NOT
-  be available earlier.
-- **FR-011**: Unlocks MUST apply to the current round only.
+- **FR-007**: New outlaws MUST arrive one type at a time, as listed in the table of US2.
+- **FR-008**: New outlaws MUST be announced with a name and a short description.
 
 **Outlaws**
 
-- **FR-012**: The armoured outlaw MUST take a fixed amount less damage from every hit, but at least 1.
-- **FR-013**: The doctor MUST heal all other bandits near him at fixed intervals, up to their full
+- **FR-009**: The armoured outlaw MUST take a fixed amount less damage from every hit, but at least 1.
+- **FR-010**: The doctor MUST heal all other bandits near him at fixed intervals, up to their full
   health.
-- **FR-014**: The sharpshooter, at every level, MUST aim at doctors in range first.
-- **FR-015**: The stagecoach MUST release its passengers where it is destroyed.
-- **FR-016**: The gang leader MUST appear in waves 5 and 10 and MUST be announced.
-- **FR-017**: Lassos MUST work on all outlaws.
-- **FR-018**: An outlaw type MUST NOT appear before the wave that introduces it.
+- **FR-011**: The sharpshooter, at every level, MUST aim at doctors in range first.
+- **FR-012**: The stagecoach MUST release its passengers where it is destroyed.
+- **FR-013**: The gang leader MUST appear in waves 5 and 10 and MUST be announced.
+- **FR-014**: Lassos MUST work on all outlaws.
+- **FR-015**: An outlaw type MUST NOT appear before the wave that introduces it.
 
 **Display and content**
 
-- **FR-019**: Before each wave, the player MUST be able to see the types and numbers it brings, with a
+- **FR-016**: Before each wave, the player MUST be able to see the types and numbers it brings, with a
   short description of each type.
-- **FR-020**: Level and specialisation of a tower and all outlaw types MUST be recognisable by shape,
+- **FR-017**: Level and specialisation of a tower and all outlaw types MUST be recognisable by shape,
   not only by colour.
-- **FR-021**: All values of levels, specialisations and outlaws, and the wave of each unlock, MUST be changeable without changing
+- **FR-018**: All values of levels, specialisations and outlaws MUST be changeable without changing
   code.
-- **FR-022**: All requirements of `001-bank-defense` for touch, screen sizes and performance MUST hold
+- **FR-019**: All requirements of `001-bank-defense` for touch, screen sizes and performance MUST hold
   for the new parts as well.
 
 ### Key Entities
@@ -234,9 +221,8 @@ Before starting a wave, the player sees which outlaws it brings and can prepare 
 **Chosen as defaults, open to change by the owner**
 
 - The names and effects of the eight specialisations are proposals.
-- "Every level" is understood as "every wave", as the game has one map with 10 waves.
-- The order of the unlocks is a proposal: each new threat comes with or shortly before its answer.
-- Unlocks start over with each round, because the game saves nothing yet.
+- Until `003-overworld` exists, all towers and upgrades are available from the start of the round. The
+  balance is then only a first version, as `003-overworld` splits the 10 waves into shorter battles.
 - The wave preview (US5) was not requested. It is included because armour and doctors would otherwise
   feel unfair.
 - Sharpshooters aim at doctors by themselves. Choosing targets by hand remains out of scope.

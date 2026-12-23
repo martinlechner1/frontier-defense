@@ -3,6 +3,7 @@ import { type Content, validateContent } from "../sim/content.ts";
 import { apply, createRound, step } from "../sim/round.ts";
 import { createClock } from "./clock.ts";
 import { createHud, element } from "./hud.ts";
+import { optionsFor } from "./options.ts";
 import { createRenderer } from "./render.ts";
 import { createSelection } from "./selection.ts";
 
@@ -26,9 +27,9 @@ function startGame(content: Content) {
 
   const hud = createHud(content, {
     startWave: () => apply(round, { kind: "startWave" }),
-    chooseTower: (tower) => selection.chooseTower(tower),
-    build() {
-      const command = selection.confirmBuild();
+    choose: (option) => selection.choose(option),
+    confirm() {
+      const command = selection.confirm(optionsFor(round, selection.spot));
       if (command) apply(round, command);
     },
     close: () => selection.tapSpot(undefined),
@@ -46,15 +47,21 @@ function startGame(content: Content) {
   document.addEventListener("gesturestart", (event) => event.preventDefault());
 
   function frame(now: number) {
-    for (let due = clock.advance(now); due > 0; due--) renderer.show(step(round), round);
+    for (let due = clock.advance(now); due > 0; due--) {
+      const events = step(round);
+      renderer.show(events, round);
+      hud.show(events);
+    }
+    const options = optionsFor(round, selection.spot);
     renderer.draw({
       round,
       partOfStep: clock.partOfStep,
       selectedSpot: selection.spot,
-      chosenTower: selection.tower,
+      chosenRange: options.find((option) => option.id === selection.choice)?.range,
     });
     // On the other half of the map, so that the spot stays visible.
-    hud.update(round, selection, renderer.isInUpperHalf(selection.spot));
+    const panelAtBottom = renderer.isInUpperHalf(selection.spot);
+    hud.update({ round, selection, options, panelAtBottom });
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

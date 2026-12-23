@@ -11,10 +11,12 @@
     <main id="game" hidden>
       <div id="board">
         <canvas id="map"></canvas>
-        <section id="choices" aria-label="Build a tower" hidden>
-          <div id="tower-buttons"></div>
-          <p id="tower-info"></p>
-          <button id="build" type="button">Build</button>
+        <p id="news" role="status" hidden></p>
+        <section id="choices" aria-labelledby="panel-title" hidden>
+          <h2 id="panel-title"></h2>
+          <div id="options"></div>
+          <p id="option-info"></p>
+          <button id="confirm" type="button"></button>
           <button id="close" type="button" aria-label="Close">✕</button>
         </section>
       </div>
@@ -33,8 +35,16 @@
             <dd id="cash"></dd>
           </div>
         </dl>
+        <button id="open-preview" type="button" aria-label="What the next wave brings">
+          <canvas width="96" height="96"></canvas>
+        </button>
         <button id="start-wave" type="button"></button>
       </aside>
+      <section id="preview" role="dialog" aria-labelledby="preview-title" hidden>
+        <h1 id="preview-title"></h1>
+        <ul></ul>
+        <button id="close-preview" type="button">Close</button>
+      </section>
       <section id="result" role="dialog" aria-labelledby="result-title" hidden>
         <h1 id="result-title"></h1>
         <p id="result-text"></p>

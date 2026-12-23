@@ -1,8 +1,6 @@
 import { files } from "../../src/data.ts";
 import { type Content, validateContent } from "../../src/sim/content.ts";
-import { apply, createRound, isOver, type Round, step } from "../../src/sim/round.ts";
-
-export type Order = { spot: string; tower: string };
+import { apply, type Command, createRound, isOver, type Round, step } from "../../src/sim/round.ts";
 
 export function shippedContent(): Content {
   const result = validateContent(files);
@@ -11,15 +9,22 @@ export function shippedContent(): Content {
 }
 
 /**
- * Plays a whole round: builds the orders in turn as soon as the cash allows, and starts each wave
- * at once.
+ * Plays a whole round: builds and upgrades in the given order as soon as the cash allows, and starts
+ * each wave at once.
  */
-export function play(orders: Order[], content: Content = shippedContent()): Round {
+export function play(
+  orders: Command[],
+  content: Content = shippedContent(),
+  beforeWave: (round: Round) => void = () => {},
+): Round {
   const round = createRound(content);
   const open = [...orders];
   while (!isOver(round)) {
-    while (open[0] && apply(round, { kind: "build", ...open[0] }).ok) open.shift();
-    if (round.phase === "building") apply(round, { kind: "startWave" });
+    while (open[0] && apply(round, open[0]).ok) open.shift();
+    if (round.phase === "building") {
+      beforeWave(round);
+      apply(round, { kind: "startWave" });
+    }
     step(round);
   }
   return round;
@@ -27,8 +32,7 @@ export function play(orders: Order[], content: Content = shippedContent()): Roun
 
 /** All spots, those from which a tower reaches the longest part of the trail first. */
 export function bestSpots(range: number): string[] {
-  const round = createRound(shippedContent());
-  const { spots, trail } = round.content.map;
+  const { spots, trail } = shippedContent().map;
   const reach = (spot: { x: number; y: number }) => {
     let covered = 0;
     for (let i = 1; i < trail.length; i++) {

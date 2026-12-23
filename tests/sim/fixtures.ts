@@ -7,6 +7,15 @@ import {
   STEPS_PER_SECOND,
 } from "../../src/sim/round.ts";
 
+const level = (price: number, amount: number) => ({
+  price,
+  description: "Better than before.",
+  range: 2,
+  cooldown: 1,
+  flightTime: 0.1,
+  effect: { kind: "damage", amount } as Record<string, unknown>,
+});
+
 /** Valid raw files with round numbers. Tests change single values. */
 export function rawFiles() {
   return {
@@ -21,12 +30,18 @@ export function rawFiles() {
         flightTime: 0.1,
         effect: { kind: "damage", amount: 10 } as Record<string, unknown>,
         look: { sprite: "gunslinger", color: "#b5522b" },
+        upgrade: level(40, 20),
+        specialisations: [
+          { id: "fan", name: "Fan shooter", ...level(60, 25) },
+          { id: "marksman", name: "Marksman", ...level(70, 60) },
+        ],
       },
     ],
     bandits: [
       {
         id: "bandit",
         name: "Bandit",
+        description: "An ordinary bandit.",
         health: 30,
         speed: 1,
         bounty: 8,
@@ -76,4 +91,15 @@ export function finishWave(round: Round): GameEvent[] {
     events.push(...step(round));
   }
   return events;
+}
+
+// deno-lint-ignore no-explicit-any
+type Loose = any;
+
+/** Adds a second bandit type with the given traits and lets the first wave consist of it. */
+export function withOutlaw(traits: Loose, count = 1) {
+  return (files: Loose) => {
+    files.bandits.push({ ...files.bandits[0], id: "outlaw", name: "Outlaw", ...traits });
+    files.waves[0] = [{ bandit: "outlaw", count, interval: 1, delay: 0 }];
+  };
 }

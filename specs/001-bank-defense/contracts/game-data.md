@@ -16,13 +16,28 @@ illustrate the format. They are not balanced.
     "cooldown": 0.8,
     "flightTime": 0.1,
     "effect": { "kind": "damage", "amount": 10 },
-    "look": { "sprite": "gunslinger", "color": "#b5522b" }
+    "look": { "sprite": "gunslinger", "color": "#b5522b" },
+    "upgrade": {
+      "description": "Harder hits.",
+      "price": 60,
+      "range": 2.5,
+      "cooldown": 0.7,
+      "flightTime": 0.1,
+      "effect": { "kind": "damage", "amount": 19 }
+    },
+    "specialisations": []
   }
 ]
 ```
 
+`upgrade` holds the complete values of level 2. `specialisations` holds exactly two entries for level
+3, with the fields of `upgrade` and also `id` and `name`. The example leaves them out.
+
+Optional: `"healersFirst": true` makes a tower aim at healing bandits before all others.
+
 Other effects: `{ "kind": "blast", "amount": 20, "radius": 1.2 }` and
-`{ "kind": "slow", "factor": 0.5, "duration": 2 }`.
+`{ "kind": "slow", "factor": 0.5, "duration": 2 }`. Optional fields: `bountyFactor` on `damage`
+multiplies the bounty of defeated bandits, `targets` on `slow` is the number of bandits caught at once.
 
 ## `bandits.json`
 
@@ -31,6 +46,7 @@ Other effects: `{ "kind": "blast", "amount": 20, "radius": 1.2 }` and
   {
     "id": "bandit",
     "name": "Bandit",
+    "description": "An ordinary outlaw.",
     "health": 40,
     "speed": 1.2,
     "bounty": 8,
@@ -39,6 +55,15 @@ Other effects: `{ "kind": "blast", "amount": 20, "radius": 1.2 }` and
   }
 ]
 ```
+
+Optional traits:
+
+| Field | Meaning |
+|-------|---------|
+| `"armour": 25` | Taken off every hit. At least 1 damage remains. |
+| `"healing": { "amount": 40, "interval": 2, "radius": 1.7 }` | Heals others within the radius |
+| `"passengers": { "bandit": "bandit", "count": 5 }` | Appear where it is defeated. They must not have passengers themselves. |
+| `"boss": true` | Is announced when he appears, and always shows his health |
 
 ## `waves.json`
 
@@ -81,12 +106,13 @@ data/towers.json, entry 2 ("sharpshooter"): "range" must be greater than 0, but 
 |------|------------|
 | Required fields exist and have the right type. Unknown fields are errors, to catch typing mistakes. | all files |
 | Ids are unique within their list | towers, bandits, spots |
-| Greater than 0 | range, cooldown, health, speed, radius, amount, duration, interval, width, height |
-| Whole number greater than 0 | price, count, theft, cash, vault |
+| Greater than 0 | range, cooldown, health, speed, radius, amount, duration, interval, armour, width, height |
+| Whole number greater than 0 | price, count, theft, cash, vault, bountyFactor, targets |
 | Whole number of at least 0 | bounty |
 | At least 0 | flightTime, delay |
 | Between 0 and 1, both excluded | factor, refundShare |
-| The bandit type exists | waves |
+| The bandit type exists | waves, passengers |
+| Exactly two specialisations | towers |
 | At least one wave, and at least one group per wave | waves |
 | At least two trail points, no two equal points in a row | map |
 | Spots lie inside the map and at least 1.5 units apart | map |

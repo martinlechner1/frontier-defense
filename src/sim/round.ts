@@ -1,15 +1,32 @@
 /** The game rules. See data-model.md for the order of events and contracts/simulation.md. */
 
-import type { BanditType, Content, Effect, Spot, TowerType } from "./content.ts";
+import type {
+  BanditType,
+  Content,
+  Effect,
+  Specialisation,
+  Spot,
+  TowerStats,
+  TowerType,
+} from "./content.ts";
 import { createTrail, type Point, positionAt, type Trail } from "./trail.ts";
 
 export const STEPS_PER_SECOND = 60;
+/** How far apart passengers leave a destroyed coach. */
+const PASSENGER_GAP = 0.4;
 
 export type Phase = "building" | "wave" | "won" | "lost";
 
 export interface Tower {
   readonly spot: Spot;
   readonly type: TowerType;
+  level: 1 | 2 | 3;
+  /** Set at level 3. */
+  specialisation?: Specialisation;
+  /** The values of the current level. */
+  stats: TowerStats;
+  /** All cash paid for it, including upgrades. */
+  paid: number;
   /** The step from which on the tower can shoot again. */
   readyAt: number;
 }
@@ -23,6 +40,8 @@ export interface Bandit {
   /** Applies to the speed until the step in slowedUntil. */
   slowFactor: number;
   slowedUntil: number;
+  /** The step in which it heals others next. Never for most types. */
+  healsAt: number;
 }
 
 export interface Shot {
@@ -59,7 +78,10 @@ export interface Round {
 
 export type Command =
   | { kind: "startWave" }
-  | { kind: "build"; spot: string; tower: string };
+  | { kind: "build"; spot: string; tower: string }
+  /** The specialisation is needed from level 2 to 3 only. */
+  | { kind: "upgrade"; spot: string; specialisation?: string }
+  | { kind: "sell"; spot: string };
 
 export type Result = { ok: true } | { ok: false; reason: string };
 
@@ -67,7 +89,9 @@ export type GameEvent =
   | { kind: "shotFired"; spot: Spot; target: Point; flightTime: number; effect: Effect["kind"] }
   | { kind: "exploded"; position: Point; radius: number }
   | { kind: "banditDefeated"; position: Point; bounty: number }
+  | { kind: "healed"; position: Point; radius: number }
   | { kind: "goldStolen"; amount: number }
+  | { kind: "bossAppeared"; name: string }
   | { kind: "phaseChanged"; phase: Phase };
 
 const toSteps = (seconds: number) => Math.round(seconds * STEPS_PER_SECOND);
@@ -97,6 +121,10 @@ export function apply(round: Round, command: Command): Result {
       return startWave(round);
     case "build":
       return build(round, command.spot, command.tower);
+    case "upgrade":
+      return upgrade(round, command.spot, command.specialisation);
+    case "sell":
+      return sell(round, command.spot);
   }
 }
 
@@ -105,7 +133,7 @@ export function step(round: Round): GameEvent[] {
   if (isOver(round)) return [];
   const events: GameEvent[] = [];
   round.step++;
-  letBanditsAppear(round);
+  letBanditsAppear(round, events);
   moveBandits(round);
   robBank(round, events);
   if (round.vault === 0) {
@@ -113,6 +141,7 @@ export function step(round: Round): GameEvent[] {
     return events;
   }
   landShots(round, events);
+  healBandits(round, events);
   fireTowers(round, events);
   if (round.phase === "wave" && round.bandits.length === 0 && round.arrivals.length === 0) {
     round.shots = [];
@@ -164,22 +193,66 @@ function build(round: Round, spotId: string, towerId: string): Result {
   if (round.towers.some((t) => t.spot === spot)) return rejected("the spot is occupied");
   if (round.cash < type.price) return rejected("not enough cash");
   round.cash -= type.price;
-  round.towers.push({ spot, type, readyAt: round.step });
+  round.towers.push({
+    spot,
+    type,
+    level: 1,
+    stats: type,
+    paid: type.price,
+    readyAt: round.step,
+  });
   return { ok: true };
 }
 
-function letBanditsAppear(round: Round) {
+function upgrade(round: Round, spotId: string, specialisationId?: string): Result {
+  const tower = round.towers.find((t) => t.spot.id === spotId);
+  if (!tower) return rejected("no tower here");
+  if (tower.level === 3) return rejected("the tower is fully upgraded");
+  if (tower.level === 1 && specialisationId) return rejected("a specialisation needs level 2");
+  const specialisation = tower.type.specialisations.find((s) => s.id === specialisationId);
+  if (tower.level === 2 && !specialisation) return rejected("unknown specialisation");
+  const stats = specialisation ?? tower.type.upgrade;
+  if (round.cash < stats.price) return rejected("not enough cash");
+  round.cash -= stats.price;
+  tower.paid += stats.price;
+  tower.stats = stats;
+  tower.level = specialisation ? 3 : 2;
+  tower.specialisation = specialisation;
+  return { ok: true };
+}
+
+/** What the player gets back for a tower, in whole dollars. */
+export function refundFor(round: Round, tower: Tower): number {
+  // The tiny addition keeps rounding errors from costing a dollar.
+  return Math.floor(tower.paid * round.content.round.refundShare + 1e-6);
+}
+
+function sell(round: Round, spotId: string): Result {
+  const tower = round.towers.find((t) => t.spot.id === spotId);
+  if (!tower) return rejected("no tower here");
+  round.cash += refundFor(round, tower);
+  round.towers = round.towers.filter((t) => t !== tower);
+  return { ok: true };
+}
+
+function letBanditsAppear(round: Round, events: GameEvent[]) {
   while (round.arrivals[0] && round.arrivals[0].step <= round.step) {
     const { type } = round.arrivals.shift()!;
-    round.bandits.push({
-      number: round.nextNumber++,
-      type,
-      health: type.health,
-      distance: 0,
-      slowFactor: 1,
-      slowedUntil: 0,
-    });
+    addBandit(round, type, 0);
+    if (type.boss) events.push({ kind: "bossAppeared", name: type.name });
   }
+}
+
+function addBandit(round: Round, type: BanditType, distance: number) {
+  round.bandits.push({
+    number: round.nextNumber++,
+    type,
+    health: type.health,
+    distance,
+    slowFactor: 1,
+    slowedUntil: 0,
+    healsAt: type.healing ? round.step + toSteps(type.healing.interval) : Infinity,
+  });
 }
 
 function moveBandits(round: Round) {
@@ -196,6 +269,23 @@ function robBank(round: Round, events: GameEvent[]) {
   round.bandits = round.bandits.filter((bandit) => !hasArrived(bandit));
 }
 
+function healBandits(round: Round, events: GameEvent[]) {
+  for (const doctor of round.bandits) {
+    const { healing } = doctor.type;
+    if (!healing || doctor.healsAt > round.step) continue;
+    doctor.healsAt = round.step + toSteps(healing.interval);
+    const position = positionAt(round.trail, doctor.distance);
+    const patients = round.bandits.filter((bandit) =>
+      bandit !== doctor && bandit.health < bandit.type.health &&
+      isWithin(positionAt(round.trail, bandit.distance), position, healing.radius)
+    );
+    for (const bandit of patients) {
+      bandit.health = Math.min(bandit.type.health, bandit.health + healing.amount);
+    }
+    if (patients.length > 0) events.push({ kind: "healed", position, radius: healing.radius });
+  }
+}
+
 function landShots(round: Round, events: GameEvent[]) {
   const landing = round.shots.filter((shot) => shot.landsAt <= round.step);
   round.shots = round.shots.filter((shot) => shot.landsAt > round.step);
@@ -206,13 +296,13 @@ function landShots(round: Round, events: GameEvent[]) {
       const hit = round.bandits.filter((bandit) =>
         isWithin(positionAt(round.trail, bandit.distance), aim, effect.radius)
       );
-      for (const bandit of hit) damage(round, bandit, effect.amount, events);
+      for (const bandit of hit) damage(round, bandit, effect.amount, 1, events);
       continue;
     }
     const target = round.bandits.find((bandit) => bandit.number === number);
     if (!target) continue;
     if (effect.kind === "damage") {
-      damage(round, target, effect.amount, events);
+      damage(round, target, effect.amount, effect.bountyFactor ?? 1, events);
     } else {
       target.slowFactor = effect.factor;
       target.slowedUntil = round.step + toSteps(effect.duration);
@@ -220,43 +310,57 @@ function landShots(round: Round, events: GameEvent[]) {
   }
 }
 
-function damage(round: Round, bandit: Bandit, amount: number, events: GameEvent[]) {
-  bandit.health -= amount;
+function damage(
+  round: Round,
+  bandit: Bandit,
+  amount: number,
+  bountyFactor: number,
+  events: GameEvent[],
+) {
+  const { type } = bandit;
+  bandit.health -= Math.max(1, amount - (type.armour ?? 0));
   if (bandit.health > 0) return;
   round.bandits = round.bandits.filter((other) => other !== bandit);
-  round.cash += bandit.type.bounty;
-  const position = positionAt(round.trail, bandit.distance);
-  events.push({ kind: "banditDefeated", position, bounty: bandit.type.bounty });
+  const bounty = type.bounty * bountyFactor;
+  round.cash += bounty;
+  events.push({
+    kind: "banditDefeated",
+    position: positionAt(round.trail, bandit.distance),
+    bounty,
+  });
+  if (!type.passengers) return;
+  const passenger = round.content.bandits.find((b) => b.id === type.passengers!.bandit)!;
+  for (let i = 0; i < type.passengers.count; i++) {
+    addBandit(round, passenger, Math.max(0, bandit.distance - i * PASSENGER_GAP));
+  }
 }
 
 function fireTowers(round: Round, events: GameEvent[]) {
-  const positions = round.bandits.map((bandit) => positionAt(round.trail, bandit.distance));
+  const positions = new Map(
+    round.bandits.map((bandit) => [bandit, positionAt(round.trail, bandit.distance)]),
+  );
+  // The one furthest along first. If two are equally far, the one that appeared first.
+  const inOrder = [...round.bandits].sort((a, b) => b.distance - a.distance);
   for (const tower of round.towers) {
     if (tower.readyAt > round.step) continue;
-    const { spot, type } = tower;
-    let target: Bandit | undefined;
-    round.bandits.forEach((bandit, i) => {
-      if (!isWithin(positions[i]!, spot, type.range)) return;
-      if (!target || bandit.distance > target.distance) target = bandit;
-    });
-    if (!target) continue;
-    const flight = toSteps(type.flightTime);
-    const aim = positionAt(round.trail, target.distance + speedOf(round, target) * flight);
-    tower.readyAt = round.step + toSteps(type.cooldown);
-    round.shots.push({
-      effect: type.effect,
-      target: target.number,
-      aim,
-      landsAt: round.step + flight,
-    });
-    events.push({
-      kind: "shotFired",
-      spot,
-      target: aim,
-      flightTime: type.flightTime,
-      effect: type.effect.kind,
-    });
+    const { spot, type, stats } = tower;
+    const { effect } = stats;
+    const inRange = inOrder.filter((b) => isWithin(positions.get(b)!, spot, stats.range));
+    const healer = type.healersFirst && inRange.find((bandit) => bandit.type.healing);
+    const count = effect.kind === "slow" ? effect.targets ?? 1 : 1;
+    const targets = healer ? [healer] : inRange.slice(0, count);
+    if (targets.length === 0) continue;
+    tower.readyAt = round.step + toSteps(stats.cooldown);
+    for (const target of targets) shoot(round, tower, target, events);
   }
+}
+
+function shoot(round: Round, { spot, stats }: Tower, target: Bandit, events: GameEvent[]) {
+  const { effect, flightTime } = stats;
+  const flight = toSteps(flightTime);
+  const aim = positionAt(round.trail, target.distance + speedOf(round, target) * flight);
+  round.shots.push({ effect, target: target.number, aim, landsAt: round.step + flight });
+  events.push({ kind: "shotFired", spot, target: aim, flightTime, effect: effect.kind });
 }
 
 function isWithin(a: Point, b: Point, distance: number): boolean {

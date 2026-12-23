@@ -1,16 +1,37 @@
 /** Draws the round on the canvas. Reads the state and never changes it. */
 
-import type { BanditType, Content, Spot, TowerType } from "../sim/content.ts";
-import { type GameEvent, isSlowed, type Round, speedOf, STEPS_PER_SECOND } from "../sim/round.ts";
+import type { Content, Spot } from "../sim/content.ts";
+import {
+  type GameEvent,
+  isSlowed,
+  type Round,
+  speedOf,
+  STEPS_PER_SECOND,
+  type Tower,
+} from "../sim/round.ts";
 import { createTrail, type Point, positionAt, type Trail } from "../sim/trail.ts";
+import {
+  box,
+  circle,
+  drawBandit,
+  drawCaught,
+  drawDynamite,
+  drawRope,
+  drawTower,
+  HEALTH_HEIGHTS,
+  INK,
+  type Mark,
+  oval,
+  type Pen,
+} from "./figures.ts";
 
 export interface View {
   round: Round;
   /** How much of the next step has already passed, from 0 to 1. */
   partOfStep: number;
   selectedSpot: string | undefined;
-  /** The tower type chosen for the selected spot, if it is empty. */
-  chosenTower: string | undefined;
+  /** The range that the chosen option would give the selected spot. */
+  chosenRange: number | undefined;
 }
 
 export interface Renderer {
@@ -28,15 +49,13 @@ export interface Renderer {
 /** More pixels cost time and are hardly visible. */
 const MAX_PIXEL_RATIO = 2;
 const BANK_WIDTH = 1.4;
-const INK = "#2b1a10";
-const TAU = Math.PI * 2;
 const SHOT_LOOKS = { damage: "bullet", blast: "dynamite", slow: "rope" } as const;
 
-type Pen = CanvasRenderingContext2D;
 type Effect =
   | { kind: "bullet"; from: Point; to: Point; start: number; duration: number }
   | { kind: "dynamite"; from: Point; to: Point; start: number; duration: number }
   | { kind: "rope"; from: Point; to: Point; start: number; duration: number }
+  | { kind: "healing"; at: Point; radius: number; start: number; duration: number }
   | { kind: "explosion"; at: Point; radius: number; start: number; duration: number }
   | {
     kind: "text";
@@ -103,6 +122,16 @@ export function createRenderer(canvas: HTMLCanvasElement, content: Content): Ren
 
   function drawEffect(effect: Effect, now: number) {
     const part = Math.min(1, (now - effect.start) / effect.duration);
+    if (effect.kind === "healing") {
+      const { x, y } = layout.place(effect.at);
+      pen.globalAlpha = 1 - part;
+      circle(pen, x, y, effect.radius * part, "rgb(90 210 110 / 30%)");
+      pen.lineWidth = 0.07;
+      pen.strokeStyle = "#3f9d52";
+      pen.stroke();
+      pen.globalAlpha = 1;
+      return;
+    }
     if (effect.kind === "explosion") {
       const { x, y } = layout.place(effect.at);
       const radius = effect.radius * (0.5 + 0.5 * Math.sqrt(part));
@@ -138,8 +167,8 @@ export function createRenderer(canvas: HTMLCanvasElement, content: Content): Ren
     pen.globalAlpha = 1;
   }
 
-  function drawRange({ x, y }: Point, type: TowerType) {
-    circle(pen, x, y, type.range, "rgb(255 255 255 / 16%)");
+  function drawRange({ x, y }: Point, range: number) {
+    circle(pen, x, y, range, "rgb(255 255 255 / 16%)");
     pen.strokeStyle = "rgb(255 255 255 / 75%)";
     pen.lineWidth = 0.05;
     pen.stroke();
@@ -158,6 +187,9 @@ export function createRenderer(canvas: HTMLCanvasElement, content: Content): Ren
         } else if (event.kind === "exploded") {
           const { position: at, radius } = event;
           effects.push({ kind: "explosion", at, radius, start, duration: 22 });
+        } else if (event.kind === "healed") {
+          const { position: at, radius } = event;
+          effects.push({ kind: "healing", at, radius, start, duration: 40 });
         } else if (event.kind === "banditDefeated") {
           const text = `+$${event.bounty}`;
           const at = event.position;
@@ -169,7 +201,7 @@ export function createRenderer(canvas: HTMLCanvasElement, content: Content): Ren
       }
     },
 
-    draw({ round, partOfStep, selectedSpot, chosenTower }) {
+    draw({ round, partOfStep, selectedSpot, chosenRange }) {
       const now = round.step + partOfStep;
       const { place, trail } = layout;
       pen.setTransform(1, 0, 0, 1, 0, 0);
@@ -178,19 +210,20 @@ export function createRenderer(canvas: HTMLCanvasElement, content: Content): Ren
 
       const selected = map.spots.find((spot) => spot.id === selectedSpot);
       if (selected) {
-        const type = round.towers.find((tower) => tower.spot === selected)?.type ??
-          content.towers.find((tower) => tower.id === chosenTower);
-        if (type) drawRange(place(selected), type);
+        const tower = round.towers.find((tower) => tower.spot === selected);
+        if (tower) drawRange(place(selected), tower.stats.range);
+        if (chosenRange) drawRange(place(selected), chosenRange);
       }
       for (const spot of map.spots) {
         const isFree = !round.towers.some((tower) => tower.spot === spot);
         drawSpot(pen, place(spot), isFree, spot === selected);
       }
-      for (const { spot, type } of round.towers) {
+      for (const tower of round.towers) {
+        const { spot, type } = tower;
         const at = place(spot);
         const target = aims.get(spot.id);
         const aim = target ? place(target) : { x: at.x, y: at.y + 1 };
-        drawTower(pen, at, type, Math.atan2(aim.y - at.y, aim.x - at.x));
+        drawTower(pen, at, type, Math.atan2(aim.y - at.y, aim.x - at.x), markOf(tower));
       }
       const walking = round.bandits.map((bandit) => {
         // Between two steps, the bandit is drawn where it is on its way to the next one.
@@ -206,7 +239,7 @@ export function createRenderer(canvas: HTMLCanvasElement, content: Content): Ren
         if (isSlowed(round, bandit)) drawCaught(pen, at);
       }
       for (const { bandit, at } of walking) {
-        if (bandit.health < bandit.type.health) {
+        if (bandit.health < bandit.type.health || bandit.type.boss) {
           const top = at.y - HEALTH_HEIGHTS[bandit.type.look.sprite];
           drawHealth(pen, at.x, top, bandit.health / bandit.type.health);
         }
@@ -237,25 +270,6 @@ export function createRenderer(canvas: HTMLCanvasElement, content: Content): Ren
       aims.clear();
     },
   };
-}
-
-function circle(pen: Pen, x: number, y: number, radius: number, color: string) {
-  pen.beginPath();
-  pen.arc(x, y, radius, 0, TAU);
-  pen.fillStyle = color;
-  pen.fill();
-}
-
-function oval(pen: Pen, x: number, y: number, width: number, height: number, color: string) {
-  pen.beginPath();
-  pen.ellipse(x, y, width / 2, height / 2, 0, 0, TAU);
-  pen.fillStyle = color;
-  pen.fill();
-}
-
-function box(pen: Pen, x: number, y: number, width: number, height: number, color: string) {
-  pen.fillStyle = color;
-  pen.fillRect(x, y, width, height);
 }
 
 /** The same sequence of numbers from 0 to 1 every time, so that the scenery never changes. */
@@ -357,161 +371,10 @@ function drawSpot(pen: Pen, { x, y }: Point, isFree: boolean, isSelected: boolea
   box(pen, x - 0.035, y + 0.09, 0.07, 0.27, "#f3e3c3");
 }
 
-function drawHat(pen: Pen, y: number, color: string) {
-  oval(pen, 0, y, 0.62, 0.17, INK);
-  oval(pen, 0, y - 0.01, 0.55, 0.11, color);
-  box(pen, -0.17, y - 0.24, 0.34, 0.24, INK);
-  box(pen, -0.13, y - 0.2, 0.26, 0.17, color);
-}
-
-function drawPerson(pen: Pen, coat: string, hat: string) {
-  oval(pen, 0, -0.18, 0.46, 0.6, INK);
-  oval(pen, 0, -0.18, 0.37, 0.51, coat);
-  circle(pen, 0, -0.52, 0.19, INK);
-  circle(pen, 0, -0.52, 0.15, "#e3b58c");
-  drawHat(pen, -0.62, hat);
-}
-
-function drawTower(pen: Pen, { x, y }: Point, { look }: TowerType, aim: number) {
-  pen.save();
-  pen.translate(x, y + 0.22);
-  if (look.sprite === "sharpshooter") {
-    // The long coat makes him taller than the others.
-    pen.beginPath();
-    pen.moveTo(-0.17, -0.4);
-    pen.lineTo(0.17, -0.4);
-    pen.lineTo(0.3, 0.12);
-    pen.lineTo(-0.3, 0.12);
-    pen.closePath();
-    pen.fillStyle = look.color;
-    pen.fill();
-    pen.lineWidth = 0.05;
-    pen.strokeStyle = INK;
-    pen.stroke();
-    pen.translate(0, -0.12);
-  }
-  drawPerson(pen, look.color, look.sprite === "dynamiter" ? "#7b4a2a" : "#d9b27a");
-  if (look.sprite === "dynamiter") {
-    // A beard, and sticks of dynamite across the chest.
-    oval(pen, 0, -0.42, 0.28, 0.24, "#8b5a34");
-    for (const left of [-0.14, -0.04, 0.06]) box(pen, left, -0.24, 0.08, 0.2, "#c9302c");
-  }
-  pen.translate(0, -0.2);
-  if (look.sprite === "lasso") {
-    // The rope circles above his head.
-    pen.beginPath();
-    pen.ellipse(0.1, -0.72, 0.42, 0.15, 0, 0, TAU);
-    pen.lineWidth = 0.1;
-    pen.strokeStyle = INK;
-    pen.stroke();
-    pen.lineWidth = 0.05;
-    pen.strokeStyle = "#e9cf94";
-    pen.stroke();
-    box(pen, 0.17, -0.6, 0.06, 0.5, INK);
-    circle(pen, 0.2, -0.56, 0.08, "#e3b58c");
-  } else if (look.sprite === "dynamiter") {
-    drawDynamite(pen, 0.3, -0.12, 0.4);
-    circle(pen, 0.27, -0.03, 0.08, "#e3b58c");
-  } else {
-    const length = look.sprite === "sharpshooter" ? 0.85 : 0.42;
-    pen.rotate(aim);
-    box(pen, 0.05, -0.06, length + 0.07, 0.12, INK);
-    box(pen, 0.09, -0.025, length, 0.05, "#aeb4bb");
-    circle(pen, 0.14, 0, 0.08, "#e3b58c");
-  }
-  pen.restore();
-}
-
-function drawDynamite(pen: Pen, x: number, y: number, angle: number) {
-  pen.save();
-  pen.translate(x, y);
-  pen.rotate(angle);
-  box(pen, -0.17, -0.08, 0.34, 0.16, INK);
-  box(pen, -0.14, -0.05, 0.28, 0.1, "#c9302c");
-  circle(pen, 0.21, 0, 0.05, "#ffd75e");
-  pen.restore();
-}
-
-function drawRope(pen: Pen, from: Point, to: Point) {
-  pen.beginPath();
-  pen.moveTo(from.x + 0.2, from.y - 0.5);
-  pen.lineTo(to.x, to.y);
-  pen.ellipse(to.x, to.y, 0.3, 0.13, 0, 0, TAU);
-  pen.lineWidth = 0.05;
-  pen.strokeStyle = "#f3e3c3";
-  pen.stroke();
-}
-
-/** The rope around a slowed bandit. */
-function drawCaught(pen: Pen, { x, y }: Point) {
-  for (const [width, color] of [[0.13, INK], [0.07, "#f0d79c"]] as const) {
-    pen.beginPath();
-    pen.ellipse(x, y + 0.08, 0.3, 0.1, 0, 0, TAU);
-    pen.lineWidth = width;
-    pen.strokeStyle = color;
-    pen.stroke();
-  }
-}
-
-/** How far above its position the health bar of a bandit is. */
-const HEALTH_HEIGHTS = { bandit: 0.72, rider: 0.98, brute: 1.06 };
-
-function drawBandit(
-  pen: Pen,
-  { x, y }: Point,
-  { look }: BanditType,
-  distance: number,
-  facesLeft: boolean,
-) {
-  const swing = Math.sin(distance * (look.sprite === "rider" ? 6 : 9));
-  pen.save();
-  pen.translate(x, y + 0.3);
-  if (facesLeft) pen.scale(-1, 1);
-  if (look.sprite === "rider") {
-    drawHorse(pen, swing);
-    pen.translate(-0.05, -0.34 - Math.abs(swing) * 0.05);
-    pen.scale(0.85, 0.85);
-  } else {
-    if (look.sprite === "brute") pen.scale(1.4, 1.4);
-    oval(pen, 0, 0.02, 0.5, 0.16, "rgb(60 30 10 / 35%)");
-    box(pen, -0.13 + swing * 0.07, -0.1, 0.1, 0.12, INK);
-    box(pen, 0.03 - swing * 0.07, -0.1, 0.1, 0.12, INK);
-    pen.translate(0, -0.04 - Math.abs(swing) * 0.05);
-    // Broad shoulders.
-    if (look.sprite === "brute") {
-      oval(pen, 0, -0.24, 0.66, 0.4, INK);
-      oval(pen, 0, -0.24, 0.57, 0.31, look.color);
-    }
-  }
-  drawPerson(pen, look.color, "#26222b");
-  // The scarf hides the lower half of the face.
-  pen.beginPath();
-  pen.moveTo(-0.15, -0.5);
-  pen.lineTo(0.15, -0.5);
-  pen.lineTo(0, -0.3);
-  pen.fillStyle = "#c23b2e";
-  pen.fill();
-  pen.restore();
-}
-
-function drawHorse(pen: Pen, swing: number) {
-  oval(pen, 0, 0.02, 0.95, 0.18, "rgb(60 30 10 / 35%)");
-  for (const [left, direction] of [[-0.32, 1], [-0.2, -1], [0.14, 1], [0.26, -1]] as const) {
-    box(pen, left + swing * direction * 0.08, -0.26, 0.08, 0.28, INK);
-  }
-  pen.lineCap = "round";
-  for (const [width, color] of [[0.26, INK], [0.17, "#8a4f2a"]] as const) {
-    pen.beginPath();
-    pen.moveTo(0.28, -0.36);
-    pen.lineTo(0.46, -0.66);
-    pen.lineTo(0.6, -0.6);
-    pen.lineWidth = width;
-    pen.strokeStyle = color;
-    pen.stroke();
-  }
-  oval(pen, 0, -0.34, 0.86, 0.38, INK);
-  oval(pen, 0, -0.34, 0.77, 0.29, "#8a4f2a");
-  box(pen, -0.5, -0.42, 0.12, 0.3, INK);
+function markOf({ level, type, specialisation }: Tower): Mark {
+  if (level === 1) return "none";
+  if (level === 2) return "level2";
+  return specialisation === type.specialisations[0] ? "first" : "second";
 }
 
 function drawHealth(pen: Pen, x: number, y: number, share: number) {

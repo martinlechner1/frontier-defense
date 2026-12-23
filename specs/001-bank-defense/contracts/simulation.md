@@ -23,6 +23,7 @@ step(round: Round): GameEvent[]
 |---------|---------------|
 | `{ kind: "startWave" }` | a wave is running, or the round is over |
 | `{ kind: "build", spot, tower }` | the spot is unknown or occupied, the tower type is unknown, the cash is too low, or the round is over |
+| `{ kind: "upgrade", spot, specialisation? }` | the spot has no tower, the tower is at level 3, the specialisation is missing or unknown at level 2 or given at level 1, the cash is too low, or the round is over |
 | `{ kind: "sell", spot }` | the spot is unknown or empty, or the round is over |
 
 `Result` is `{ ok: true }` or `{ ok: false, reason }`. A rejected command changes nothing.
@@ -36,6 +37,8 @@ Events exist only so that the web layer can show effects. No rule depends on the
 | `shotFired` | spot, position where the shot will land, flight time, kind of effect |
 | `exploded` | position, radius |
 | `banditDefeated` | position, bounty |
+| `healed` | position, radius |
+| `bossAppeared` | name |
 | `goldStolen` | amount |
 | `phaseChanged` | new phase |
 

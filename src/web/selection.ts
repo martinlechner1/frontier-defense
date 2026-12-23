@@ -1,38 +1,46 @@
 import type { Command } from "../sim/round.ts";
+import type { Option } from "./options.ts";
 
-/** What the player has selected. Building always needs a separate confirmation (FR-028). */
+/**
+ * What the player has selected. Whatever costs or sells something always needs a separate
+ * confirmation, so that a single tap never does it.
+ */
 export interface Selection {
   readonly spot: string | undefined;
-  /** The chosen tower type. It stays chosen for the next spot. */
-  readonly tower: string | undefined;
-  /** Selects a spot, or closes the choices if the tap hit none. */
+  /** The id of the chosen option. The last tower stays chosen for the next spot. */
+  readonly choice: string | undefined;
+  /** Selects a spot, or closes the panel if the tap hit none. */
   tapSpot(spot: string | undefined): void;
-  chooseTower(tower: string): void;
-  /** Returns the command to build and closes the choices, or nothing if a choice is missing. */
-  confirmBuild(): Command | undefined;
+  choose(option: string): void;
+  /** Returns the command of the choice and closes the panel, or nothing if it is not possible. */
+  confirm(options: Option[]): Command | undefined;
 }
 
 export function createSelection(): Selection {
   let spot: string | undefined;
-  let tower: string | undefined;
+  let choice: string | undefined;
+  let lastTower: string | undefined;
   return {
     get spot() {
       return spot;
     },
-    get tower() {
-      return tower;
+    get choice() {
+      return choice;
     },
     tapSpot(tapped) {
+      if (tapped !== spot) choice = lastTower;
       spot = tapped;
     },
-    chooseTower(chosen) {
-      tower = chosen;
+    choose(option) {
+      choice = option;
+      if (option.startsWith("build:")) lastTower = option;
     },
-    confirmBuild() {
-      if (spot === undefined || tower === undefined) return undefined;
-      const command: Command = { kind: "build", spot, tower };
+    confirm(options) {
+      const option = options.find((o) => o.id === choice);
+      if (spot === undefined || !option || option.missing > 0) return undefined;
       spot = undefined;
-      return command;
+      choice = lastTower;
+      return option.command;
     },
   };
 }

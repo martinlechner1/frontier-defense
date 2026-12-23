@@ -149,10 +149,10 @@ network.
 
 **Independent Test**: Build, sell, check the refund and build again.
 
-- [ ] T049 [P] [US4] Failing tests for the refund, the free spot, rejected sales, and a shot that lands after the sale, in `tests/sim/selling.test.ts`
-- [ ] T050 [P] [US4] Failing tests that one tap never sells, in `tests/web/selection.test.ts`
-- [ ] T051 [US4] Implement the `sell` command in `src/sim/round.ts`, with `RoundSetup.refundShare` and the refund rule as defined in `data-model.md` (depends on T049)
-- [ ] T052 [US4] Show range and refund of a selected tower and sell in two steps, in `src/web/selection.ts`, `src/web/hud.ts` and `src/web/render.ts` (depends on T050, T051)
+- [X] T049 [P] [US4] Failing tests for the refund, the free spot, rejected sales, and a shot that lands after the sale, in `tests/sim/selling.test.ts`
+- [X] T050 [P] [US4] Failing tests that one tap never sells, in `tests/web/selection.test.ts`
+- [X] T051 [US4] Implement the `sell` command in `src/sim/round.ts`, with `RoundSetup.refundShare` and the refund rule as defined in `data-model.md` (depends on T049)
+- [X] T052 [US4] Show range and refund of a selected tower and sell in two steps, in `src/web/selection.ts`, `src/web/hud.ts` and `src/web/render.ts` (depends on T050, T051)
 
 **Checkpoint**: All user stories work.
 

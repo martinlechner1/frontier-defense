@@ -1,35 +1,78 @@
 /** Content types and their validation. The format is described in contracts/game-data.md. */
 
 export const TOWER_SPRITES = ["gunslinger", "dynamiter", "sharpshooter", "lasso"] as const;
-export const BANDIT_SPRITES = ["bandit", "rider", "brute"] as const;
+export const BANDIT_SPRITES = [
+  "bandit",
+  "rider",
+  "brute",
+  "armoured",
+  "doctor",
+  "stagecoach",
+  "leader",
+] as const;
 /** Closer spots could not be tapped reliably on the smallest phone. */
 export const MIN_SPOT_DISTANCE = 1.5;
 
 export type Effect =
-  | { kind: "damage"; amount: number }
+  | {
+    kind: "damage";
+    amount: number;
+    /** Multiplies the bounty of bandits it defeats. */
+    bountyFactor?: number;
+  }
   | { kind: "blast"; amount: number; radius: number }
-  | { kind: "slow"; factor: number; duration: number };
+  | {
+    kind: "slow";
+    factor: number;
+    duration: number;
+    /** How many bandits are caught at once. 1 if it is missing. */
+    targets?: number;
+  };
 
-export interface TowerType {
-  id: string;
-  name: string;
+/** The complete values of a tower at one level. */
+export interface TowerStats {
   description: string;
   price: number;
   range: number;
   cooldown: number;
   flightTime: number;
   effect: Effect;
+}
+
+export interface Specialisation extends TowerStats {
+  id: string;
+  name: string;
+}
+
+/** The type itself holds the values of level 1. */
+export interface TowerType extends TowerStats {
+  id: string;
+  name: string;
   look: { sprite: typeof TOWER_SPRITES[number]; color: string };
+  /** Level 2. */
+  upgrade: TowerStats;
+  /** The two ways to level 3. */
+  specialisations: [Specialisation, Specialisation];
+  /** Aims at bandits that heal others before all others. */
+  healersFirst?: true;
 }
 
 export interface BanditType {
   id: string;
   name: string;
+  description: string;
   health: number;
   speed: number;
   bounty: number;
   theft: number;
   look: { sprite: typeof BANDIT_SPRITES[number]; color: string };
+  /** Is taken off the damage of every hit. */
+  armour?: number;
+  healing?: { amount: number; interval: number; radius: number };
+  /** Continue on foot when this one is defeated. */
+  passengers?: { bandit: string; count: number };
+  /** Is announced when he appears. */
+  boss?: true;
 }
 
 export interface WaveGroup {
@@ -110,33 +153,57 @@ const object: Rule = (value) =>
 /** For fields that are checked separately. */
 const unchecked: Rule = () => undefined;
 
+const onlyTrue: Rule = (value) =>
+  value === true ? undefined : `must be true or missing, but is ${show(value)}`;
+
 const EFFECT_RULES: Record<Effect["kind"], Rules> = {
   damage: { kind: unchecked, amount: positive },
   blast: { kind: unchecked, amount: positive, radius: positive },
   slow: { kind: unchecked, factor: share, duration: positive },
 };
 
-const TOWER_RULES: Rules = {
-  id: text,
-  name: text,
+const OPTIONAL_EFFECT_RULES: Record<Effect["kind"], Rules> = {
+  damage: { bountyFactor: positiveWhole },
+  blast: {},
+  slow: { targets: positiveWhole },
+};
+
+const STATS_RULES: Rules = {
   description: text,
   price: positiveWhole,
   range: positive,
   cooldown: positive,
   flightTime: notNegative,
   effect: object,
-  look: object,
 };
+
+const SPECIALISATION_RULES: Rules = { id: text, name: text, ...STATS_RULES };
+const TOWER_RULES: Rules = {
+  ...SPECIALISATION_RULES,
+  look: object,
+  upgrade: object,
+  specialisations: unchecked,
+};
+const OPTIONAL_TOWER_RULES: Rules = { healersFirst: onlyTrue };
 
 const BANDIT_RULES: Rules = {
   id: text,
   name: text,
+  description: text,
   health: positive,
   speed: positive,
   bounty: notNegativeWhole,
   theft: positiveWhole,
   look: object,
 };
+const OPTIONAL_BANDIT_RULES: Rules = {
+  armour: positive,
+  healing: object,
+  passengers: object,
+  boss: onlyTrue,
+};
+const HEALING_RULES: Rules = { amount: positive, interval: positive, radius: positive };
+const PASSENGER_RULES: Rules = { bandit: text, count: positiveWhole };
 
 const GROUP_RULES: Rules = {
   bandit: text,
@@ -153,7 +220,12 @@ export function validateContent(files: RawFiles): { content: Content } | { error
   const errors: string[] = [];
   const report = (place: string, problem: string) => errors.push(`${place}: ${problem}`);
 
-  function checkFields(place: string, value: unknown, rules: Rules): value is Entry {
+  function checkFields(
+    place: string,
+    value: unknown,
+    rules: Rules,
+    optional: Rules = {},
+  ): value is Entry {
     if (!isEntry(value)) {
       report(place, "must be an object");
       return false;
@@ -162,8 +234,13 @@ export function validateContent(files: RawFiles): { content: Content } | { error
       const problem = field in value ? rule(value[field]) : "is missing";
       if (problem) report(place, `"${field}" ${problem}`);
     }
+    for (const [field, rule] of Object.entries(optional)) {
+      const problem = field in value ? rule(value[field]) : undefined;
+      if (problem) report(place, `"${field}" ${problem}`);
+    }
     for (const field of Object.keys(value)) {
-      if (!Object.hasOwn(rules, field)) report(place, `unknown field "${field}"`);
+      const isKnown = Object.hasOwn(rules, field) || Object.hasOwn(optional, field);
+      if (!isKnown) report(place, `unknown field "${field}"`);
     }
     return true;
   }
@@ -178,13 +255,19 @@ export function validateContent(files: RawFiles): { content: Content } | { error
   }
 
   /** Checks a list whose entries have an id, and returns the entries that are objects. */
-  function checkNamed(file: string, word: string, value: unknown, rules: Rules) {
+  function checkNamed(
+    file: string,
+    word: string,
+    value: unknown,
+    rules: Rules,
+    optional: Rules = {},
+  ) {
     const ids = new Set<unknown>();
     const checked: { place: string; entry: Entry }[] = [];
     listAt(file, value).forEach((entry, i) => {
       const name = isEntry(entry) && typeof entry.id === "string" ? ` ("${entry.id}")` : "";
       const place = `${file}, ${word} ${i + 1}${name}`;
-      if (!checkFields(place, entry, rules)) return;
+      if (!checkFields(place, entry, rules, optional)) return;
       if (entry.id !== undefined && ids.has(entry.id)) {
         report(place, `the id "${entry.id}" is used twice`);
       }
@@ -203,7 +286,35 @@ export function validateContent(files: RawFiles): { content: Content } | { error
     const kinds = Object.keys(EFFECT_RULES);
     const problem = oneOf(kinds)(effect.kind);
     if (problem) report(`${place}, effect`, `"kind" ${problem}`);
-    else checkFields(`${place}, effect`, effect, EFFECT_RULES[effect.kind as Effect["kind"]]);
+    else {
+      const kind = effect.kind as Effect["kind"];
+      checkFields(`${place}, effect`, effect, EFFECT_RULES[kind], OPTIONAL_EFFECT_RULES[kind]);
+    }
+  }
+
+  function checkLevels(place: string, { upgrade, specialisations }: Entry) {
+    if (isEntry(upgrade)) {
+      checkFields(`${place}, upgrade`, upgrade, STATS_RULES);
+      checkEffect(`${place}, upgrade`, upgrade.effect);
+    }
+    if (specialisations === undefined) return;
+    if (!Array.isArray(specialisations) || specialisations.length !== 2) {
+      report(place, "must have exactly 2 specialisations");
+      return;
+    }
+    const checked = checkNamed(place, "specialisation", specialisations, SPECIALISATION_RULES);
+    for (const { place, entry } of checked) checkEffect(place, entry.effect);
+  }
+
+  function checkTraits(place: string, { healing, passengers }: Entry, all: Entry[]) {
+    if (isEntry(healing)) checkFields(`${place}, healing`, healing, HEALING_RULES);
+    if (!isEntry(passengers)) return;
+    if (!checkFields(`${place}, passengers`, passengers, PASSENGER_RULES)) return;
+    if (typeof passengers.bandit !== "string") return;
+    const type = all.find((bandit) => bandit.id === passengers.bandit);
+    const name = `the bandit "${passengers.bandit}"`;
+    if (!type) report(`${place}, passengers`, `${name} does not exist`);
+    else if (type.passengers) report(`${place}, passengers`, `${name} has passengers itself`);
   }
 
   function checkWaves(banditIds: Set<unknown>) {
@@ -254,14 +365,29 @@ export function validateContent(files: RawFiles): { content: Content } | { error
     }
   }
 
-  for (
-    const { place, entry } of checkNamed("data/towers.json", "entry", files.towers, TOWER_RULES)
-  ) {
+  const towers = checkNamed(
+    "data/towers.json",
+    "entry",
+    files.towers,
+    TOWER_RULES,
+    OPTIONAL_TOWER_RULES,
+  );
+  for (const { place, entry } of towers) {
     checkEffect(place, entry.effect);
     checkLook(place, entry.look, TOWER_SPRITES);
+    checkLevels(place, entry);
   }
-  const bandits = checkNamed("data/bandits.json", "entry", files.bandits, BANDIT_RULES);
-  for (const { place, entry } of bandits) checkLook(place, entry.look, BANDIT_SPRITES);
+  const bandits = checkNamed(
+    "data/bandits.json",
+    "entry",
+    files.bandits,
+    BANDIT_RULES,
+    OPTIONAL_BANDIT_RULES,
+  );
+  for (const { place, entry } of bandits) {
+    checkLook(place, entry.look, BANDIT_SPRITES);
+    checkTraits(place, entry, bandits.map((bandit) => bandit.entry));
+  }
   checkWaves(new Set(bandits.map(({ entry }) => entry.id)));
   checkMap();
   checkFields("data/round.json", files.round, ROUND_RULES);

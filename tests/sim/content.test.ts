@@ -93,6 +93,41 @@ const cases: [string, (f: Files) => void, string][] = [
   ["equal points", (f) => f.map.trail[1] = [0, 2], "trail point 2: is the same as the one before"],
   ["spot outside", (f) => f.map.spots[0]!.x = 17, 'spot 1 ("a"): lies outside the map'],
   ["spots too close", (f) => f.map.spots[1]!.x = 6, 'spot 2 ("b"): is less than 1.5 away from "a"'],
+  ["no upgrade", (f) => delete loose(f.towers[0]).upgrade, '"upgrade" is missing'],
+  [
+    "upgrade price",
+    (f) => f.towers[0]!.upgrade.price = 0,
+    'upgrade: "price" must be a whole number',
+  ],
+  ["upgrade effect", (f) => f.towers[0]!.upgrade.effect = { kind: "ice" }, "upgrade, effect:"],
+  ["one path", (f) => f.towers[0]!.specialisations.pop(), "must have exactly 2 specialisations"],
+  [
+    "equal paths",
+    (f) => f.towers[0]!.specialisations[1]!.id = "fan",
+    'the id "fan" is used twice',
+  ],
+  [
+    "bounty factor",
+    (f) => f.towers[0]!.effect.bountyFactor = 0.5,
+    '"bountyFactor" must be a whole',
+  ],
+  ["healers first", (f) => loose(f.towers[0]).healersFirst = 1, '"healersFirst" must be true'],
+  ["armour", (f) => loose(f.bandits[0]).armour = -1, '"armour" must be greater than 0'],
+  [
+    "healing",
+    (f) => loose(f.bandits[0]).healing = { amount: 1, interval: 0, radius: 1 },
+    'healing: "interval" must be greater than 0',
+  ],
+  [
+    "unknown passenger",
+    (f) => loose(f.bandits[0]).passengers = { bandit: "ghost", count: 1 },
+    'passengers: the bandit "ghost" does not exist',
+  ],
+  [
+    "passengers with passengers",
+    (f) => loose(f.bandits[0]).passengers = { bandit: "bandit", count: 1 },
+    'passengers: the bandit "bandit" has passengers itself',
+  ],
   ["empty vault", (f) => f.round.vault = 0, '"vault" must be a whole number greater than 0'],
   ["refund share", (f) => f.round.refundShare = 1, '"refundShare" must be between 0 and 1'],
 ];
