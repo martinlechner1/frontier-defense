@@ -35,3 +35,30 @@ Deno.test("without targets, a shot hits only the one furthest along the trail", 
   run(round, 0.3);
   assertEquals(health(round), [20, 30, 30]);
 });
+
+/** Three bandits at these places of the trail, which passes just above the tower at x = 5. */
+function hitInCone(cone: number | undefined, places: number[]): number[] {
+  const round = newRound((f) => {
+    f.towers[0]!.effect = { kind: "damage", amount: 10, targets: 3, ...(cone && { cone }) };
+    f.towers[0]!.cooldown = 100;
+    f.waves[0]![0] = { bandit: "bandit", count: places.length, interval: 0.1, delay: 0 };
+  });
+  apply(round, { kind: "startWave" });
+  run(round, 1);
+  round.bandits.forEach((bandit, i) => bandit.distance = places[i]!);
+  apply(round, { kind: "build", spot: "a", tower: "gunslinger" });
+  run(round, 0.3);
+  return health(round);
+}
+
+Deno.test("a shotgun only hits bandits in the direction of the first one (FR-023 of 003)", () => {
+  // The first is ahead of the tower, the second close behind him, and the third on the other side.
+  assertEquals(hitInCone(60, [6, 5.6, 4]), [20, 20, 30]);
+  assertEquals(hitInCone(undefined, [6, 5.6, 4]), [20, 20, 20]);
+});
+
+Deno.test("half of the cone lies on each side of the first bandit (FR-023 of 003)", () => {
+  // Seen from the tower, the other side is about 90 degrees away.
+  assertEquals(hitInCone(150, [6, 4]), [20, 30]);
+  assertEquals(hitInCone(200, [6, 4]), [20, 20]);
+});

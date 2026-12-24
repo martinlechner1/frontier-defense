@@ -40,6 +40,8 @@ const ROUTES = 5;
 const BATTLES = { least: 8, most: 10 };
 /** So many stops without a battle may follow each other. Fewer than there are maps. */
 const MOST_QUIET = 2;
+/** Seconds after the start of the wave, so that others are ahead of him. */
+const MINIBOSS_DELAY = 3;
 /** No wanted gang before this row, as nobody can prepare for one with a single upgrade. */
 const FIRST_WANTED = 3;
 const MAX_ATTEMPTS = 500;
@@ -136,7 +138,8 @@ function drawKinds(content: Content, dice: Dice, places: Place[]): boolean {
   const total = kinds.reduce((sum, kind) => sum + frequency[kind], 0);
   const draw = (column: number): Kind => {
     if (column === 0) return "skirmish";
-    if (column === LAST - 1) return "camp";
+    // The last chance to spend nuggets.
+    if (column === LAST - 1) return "town";
     let value = dice.next() * total;
     const kind = kinds.find((kind) => (value -= frequency[kind]) < 0) ?? "skirmish";
     return column < FIRST_WANTED && kind === "wanted" ? "skirmish" : kind;
@@ -169,7 +172,7 @@ function brokenRules(places: Place[]): number[] {
     if (quiet > MOST_QUIET) wrong.add(id);
     for (const to of next) {
       const there = before[to]!;
-      // The camp there cannot change, so this stop has to.
+      // The town there cannot change, so this stop has to.
       if (places[to]!.column === LAST - 1 && quiet >= MOST_QUIET) wrong.add(id);
       there.least = Math.min(there.least, here.least + own);
       there.towns = Math.min(there.towns, here.towns + town);
@@ -188,11 +191,12 @@ function brokenRules(places: Place[]): number[] {
     here.most = own + Math.max(0, ...next.map((to) => after[to]!.most));
     here.towns = Number(kind === "town") +
       (next.length === 0 ? 0 : Math.min(...next.map((to) => after[to]!.towns)));
-    if (before[id]!.towns + here.towns === 0) wrong.add(id);
+    // One more than the town before the hideout.
+    if (before[id]!.towns + here.towns < 2) wrong.add(id);
     const isTooShort = before[id]!.least + here.least < BATTLES.least;
     if (isTooShort || before[id]!.most + here.most > BATTLES.most) wrong.add(id);
   }
-  // The first row, the camps before the hideout and the hideout itself cannot change.
+  // The first row, the towns before the hideout and the hideout itself cannot change.
   return [...wrong].filter((id) => places[id]!.column > 0 && places[id]!.column < LAST - 1);
 }
 
@@ -329,13 +333,19 @@ export function wavesOf(content: Content, { battle, column, kind }: Stop): WaveG
   const gang = content.gangs.find((gang) => gang.id === battle.gang)!;
   const isWanted = kind === "wanted";
   // Tougher, not more of them, as every outlaw also brings a bounty.
-  const { skirmishStrength, wantedStrength, waveGrowth, stops } = content.run;
-  const health = isWanted ? wantedStrength : kind === "hideout" ? 1 : skirmishStrength;
-  const { bossHealth, strength } = stops[column]!;
+  const { minibosses, skirmishStrength, wantedStrength, waveGrowth, stops } = content.run;
+  const { bossHealth, health: stopHealth, strength } = stops[column]!;
+  const health = stopHealth *
+    (isWanted ? wantedStrength : kind === "hideout" ? 1 : skirmishStrength);
   const isBoss = (id: string) => content.bandits.find((bandit) => bandit.id === id)!.boss;
   const join = (wave: WaveGroup[], i: number) => {
-    const isLast = i === battle.waves - 1;
-    return isWanted && isLast ? [...wave, ...gang.wanted ?? []] : wave;
+    if (!isWanted) return wave;
+    if (i === battle.waves - 1) return [...wave, ...gang.wanted ?? []];
+    const riding = minibosses.filter((miniboss) => miniboss.wave === i + 1);
+    return [
+      ...wave,
+      ...riding.map(({ bandit }) => ({ bandit, count: 1, interval: 1, delay: MINIBOSS_DELAY })),
+    ];
   };
   return gang.waves.slice(0, battle.waves).map(join).map((wave, i) => {
     const progress = i / Math.max(1, battle.waves - 1);

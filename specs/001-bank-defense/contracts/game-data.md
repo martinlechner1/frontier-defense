@@ -28,7 +28,7 @@ illustrate the format. They are not balanced.
         "range": 2.1,
         "cooldown": 1.1,
         "flightTime": 0.1,
-        "effect": { "kind": "damage", "amount": 22, "targets": 3 },
+        "effect": { "kind": "damage", "amount": 22, "targets": 3, "cone": 70 },
         "look": { "sprite": "shotgun", "color": "#7a3b2e" }
       }
     ]
@@ -45,7 +45,7 @@ top. A tower without `upgrades` is final.
 
 | Effect | Optional fields |
 |--------|-----------------|
-| `{ "kind": "damage", "amount": 10 }` | `targets`: bandits hit at once, each with the full amount. `bountyFactor`: multiplies the bounty of defeated bandits. |
+| `{ "kind": "damage", "amount": 10 }` | `targets`: bandits hit at once, each with the full amount. `cone`: in degrees, the others are only hit within this angle around the first. `bountyFactor`: multiplies the bounty of defeated bandits. |
 | `{ "kind": "blast", "amount": 20, "radius": 1.2 }` | `ignoresArmour`: true. `fire`: `{ "amount": 10, "interval": 0.5, "duration": 3 }` lets the ground within the radius burn. |
 | `{ "kind": "slow", "factor": 0.5, "duration": 2 }` | `targets`: bandits caught at once |
 
@@ -116,7 +116,7 @@ come twice as close together and for twice as long.
 ]
 ```
 
-`scenery` is `prairie`, `railway`, `mine` or `canyon`.
+`scenery` is `prairie`, `railway`, `mine`, `canyon`, `goldmine`, `fort` or `camp`.
 
 ## `run.json`
 
@@ -125,9 +125,10 @@ come twice as close together and for twice as long.
   "vault": 1000,
   "refundShare": 0.7,
   "interest": { "share": 0.1, "limit": 50 },
-  "stops": [{ "cash": 175, "strength": 1.25, "bossHealth": 1 }],
+  "stops": [{ "cash": 175, "strength": 1.25, "health": 1, "bossHealth": 1, "bountyLoss": 0.03 }],
   "levels": [{ "power": 1.4, "range": 1.08 }, { "power": 1.9, "range": 1.16 }],
   "waveGrowth": 1.1,
+  "minibosses": [{ "wave": 5, "bandit": "quickdraw-quinn" }],
   "skirmishStrength": 1.1,
   "wantedStrength": 1.35,
   "waves": { "skirmish": [8, 8], "wanted": [15, 15], "hideout": 15 },
@@ -147,9 +148,10 @@ come twice as close together and for twice as long.
 | Field | Meaning |
 |-------|---------|
 | `interest` | After every wave but the last, the player receives this share of the unspent cash, up to the limit. |
-| `stops` | Exactly 15, one for each row of the overworld: the starting cash, the strength and `bossHealth`, which multiplies the health of a wanted boss, there. The example shows only one. |
+| `stops` | Exactly 15, one for each row of the overworld: the starting cash, the strength, `health`, which multiplies the health of all outlaws there, and `bossHealth`, which in addition multiplies that of a wanted boss and of minibosses. `bountyLoss` is the share of every bounty that is lost with each wave, at least 0 and less than 1. Bounties stay whole dollars and at least 1. The example shows only one. |
 | `levels` | Exactly 2: what level 2 and level 3 of every tower are multiplied with, compared with level 1. `power` is for the damage, also of fire, or for the duration of slowing. Damage is rounded to whole numbers, range to one decimal. |
 | `waveGrowth` | How much more health all outlaws, also bosses, have in the last wave than in the first. With 1, it is twice as much. In between it grows evenly. |
+| `minibosses` | Who rides in alone with which wave of every wanted gang, counted from 1. Must be a boss. Not in the last wave, which belongs to the gang's own boss. May be empty. |
 | `skirmishStrength` | Multiplies the health of all outlaws in skirmishes and in ambushes at mystery stops |
 | `wantedStrength` | Multiplies the health of all outlaws in wanted gangs, also of the boss |
 | `buffs` | One goes to a random tower type when a wanted gang is beaten. Exactly one factor each: `power` for damage or how long it slows, `range`, or `cooldown`, where less is faster. |
@@ -200,6 +202,7 @@ data/towers.json, entry 2 ("sharpshooter"): "range" must be greater than 0, but 
 |------|------------|
 | Required fields exist and have the right type. Unknown fields are errors, to catch typing mistakes. | all files |
 | Ids are unique within their list, for towers within the whole tree | towers, bandits, maps, gangs, bonuses, events, spots of a map |
+| Greater than 0 and at most 360 | cone |
 | Greater than 0 | range, cooldown, health, bossHealth, speed, radius, amount, duration, interval, armour, width, height |
 | Whole number greater than 0 | price, count, theft, cash, vault, bountyFactor, targets, interest limit, prices, pay in nuggets (`clean` may be 0) |
 | Whole number of at least 0 | bounty |
@@ -225,12 +228,12 @@ reaches a player.
 
 These are properties of this game version, not of the format. Tests check them:
 
-- There are two base towers, seven bandit types, seven wanted bosses and at least four maps.
+- There are two base towers, seven bandit types, seven wanted bosses, two minibosses and at least seven maps.
 - The tree is the one in User Story 2 of `003-overworld`.
 - The gunslinger is cheaper and shoots faster than the dynamite thrower.
 - The marksman and what he becomes have the longest ranges. The buffalo hunter has the hardest hit.
 - Shotgun Pete and what he becomes hit several bandits, at a shorter range than the gunslinger.
-- Every wave is harder than the one before. A wanted boss has at least five times the health of a brute,
+- Every wave is harder than the one before, not counting minibosses. A wanted boss has at least five times the health of a brute,
   and steals more than any ordinary outlaw and less than the gang leader (`006-longer-battles`).
 - Battles become harder with every stop, and only the gang at the hideout has the gang leader.
 - The rider is faster and weaker than the bandit, and the brute slower and tougher (FR-007).

@@ -5,6 +5,7 @@ import { practiceBattle } from "../../scripts/ai/battles.ts";
 import { fight } from "../../scripts/ai/fighter.ts";
 import { type Luck, redraw } from "../../scripts/ai/luck.ts";
 import { factsOf, playRun } from "../../scripts/ai/runner.ts";
+import { type Variation, variationsOf } from "../../scripts/ai/variations.ts";
 import { shippedContent } from "../content/play.ts";
 
 const content = shippedContent();
@@ -58,4 +59,22 @@ Deno.test("drawing one part of the luck anew leaves the others as they are", () 
   without("dice", ({ luck: _luck, event: _event, ...rest }) => rest);
   without("offers", ({ offers, ...rest }) => ({ ...rest, offers: offers.map(({ kind }) => kind) }));
   assertEquals(redraw(content, stops, 8), stops);
+});
+
+Deno.test("battles are compared on every map and against every possible gang, without changing the run", () => {
+  const style = { habits: {}, curiosity: 0 };
+  const found: Variation[] = [];
+  let wanted: Stop | undefined;
+  const watched = playRun(content, 11, style, undefined, (run, stop) => {
+    if (stop.kind === "wanted") wanted = stop;
+    found.push(...variationsOf(content, run, stop, {}));
+  });
+  assertEquals(watched, playRun(content, 11, style));
+  for (const same of Map.groupBy(found, (v) => v.battle + v.changed).values()) {
+    const names = same.map((v) => v.changed === "map" ? v.map : v.gang);
+    assertEquals(new Set(names).size, names.length);
+    if (same[0]!.changed === "map") assertEquals(names.length, content.maps.length);
+  }
+  if (wanted) assert(found.some((v) => v.changed === "gang" && v.gang === wanted!.battle!.gang));
+  assert(found.length > 0);
 });

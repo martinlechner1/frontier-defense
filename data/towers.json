@@ -55,26 +55,26 @@
       {
         "id": "shotgun-pete",
         "name": "Shotgun Pete",
-        "description": "Every shot hits three bandits. Short range.",
+        "description": "Every shot hits up to three bandits in front of him. Short range.",
         "look": { "sprite": "shotgun", "color": "#7a3b2e" },
         "price": 110,
         "training": [95, 145],
         "range": 2.1,
         "cooldown": 1.1,
         "flightTime": 0.1,
-        "effect": { "kind": "damage", "amount": 22, "targets": 3 },
+        "effect": { "kind": "damage", "amount": 22, "targets": 3, "cone": 70 },
         "upgrades": [
           {
             "id": "double-barrel",
             "name": "Double barrel",
-            "description": "Every shot hits five bandits, and harder.",
+            "description": "Every shot hits up to five bandits in front of him, and harder.",
             "look": { "sprite": "shotgun", "color": "#a3262a" },
             "price": 150,
             "training": [230, 340],
             "range": 2.2,
             "cooldown": 1.1,
             "flightTime": 0.1,
-            "effect": { "kind": "damage", "amount": 28, "targets": 5 }
+            "effect": { "kind": "damage", "amount": 28, "targets": 5, "cone": 70 }
           },
           {
             "id": "fan-shooter",

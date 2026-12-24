@@ -69,7 +69,13 @@ export function rawFiles() {
       spots: [{ id: "a", x: 5, y: 3 }, { id: "b", x: 8, y: 3 }],
     },
     // So little interest that other tests with small amounts of cash never receive any.
-    round: { cash: 100, vault: 200, refundShare: 0.7, interest: { share: 0.001, limit: 50 } },
+    round: {
+      cash: 100,
+      vault: 200,
+      refundShare: 0.7,
+      bountyLoss: 0,
+      interest: { share: 0.001, limit: 50 },
+    },
   };
 }
 
@@ -91,9 +97,16 @@ export function gameFiles({ towers, bandits, waves, map, round }: BattleFiles) {
       vault: round.vault,
       refundShare: round.refundShare,
       interest: round.interest,
-      stops: Array.from({ length: 15 }, () => ({ cash: round.cash, strength: 1, bossHealth: 1 })),
+      stops: Array.from({ length: 15 }, () => ({
+        cash: round.cash,
+        strength: 1,
+        health: 1,
+        bossHealth: 1,
+        bountyLoss: round.bountyLoss,
+      })),
       levels: [{ power: 1.5, range: 1.1 }, { power: 2, range: 1.25 }],
       waveGrowth: 0,
+      minibosses: [] as { wave: number; bandit: string }[],
       skirmishStrength: 1,
       wantedStrength: 1.5,
       waves: { skirmish: [1, 1], wanted: [1, 1], hideout: 1 },

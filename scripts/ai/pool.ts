@@ -4,7 +4,8 @@ import type { Job } from "./worker.ts";
 
 export function createPool(size: number) {
   const url = new URL("./worker.ts", import.meta.url);
-  const idle = Array.from({ length: size }, () => new Worker(url, { type: "module" }));
+  const workers = Array.from({ length: size }, () => new Worker(url, { type: "module" }));
+  const idle = [...workers];
   const waiting: { job: Job; done: (result: unknown) => void }[] = [];
   const next = () => {
     while (idle.length > 0 && waiting.length > 0) {
@@ -27,5 +28,6 @@ export function createPool(size: number) {
         waiting.push({ job, done: done as (result: unknown) => void });
         next();
       }),
+    close: () => workers.forEach((worker) => worker.terminate()),
   };
 }

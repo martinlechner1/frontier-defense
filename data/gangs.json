@@ -442,14 +442,13 @@
         { "bandit": "bandit", "count": 6, "interval": 3.17, "delay": 0 }
       ],
       [
-        { "bandit": "stagecoach", "count": 1, "interval": 1, "delay": 2 },
-        { "bandit": "rider", "count": 4, "interval": 4.75, "delay": 2 },
-        { "bandit": "bandit", "count": 3, "interval": 6, "delay": 0 }
+        { "bandit": "rider", "count": 9, "interval": 2.11, "delay": 2 },
+        { "bandit": "bandit", "count": 8, "interval": 2.38, "delay": 0 }
       ],
       [
-        { "bandit": "stagecoach", "count": 1, "interval": 1, "delay": 2 },
-        { "bandit": "rider", "count": 5, "interval": 3.8, "delay": 2 },
-        { "bandit": "bandit", "count": 4, "interval": 4.75, "delay": 0 }
+        { "bandit": "rider", "count": 8, "interval": 2.38, "delay": 2 },
+        { "bandit": "bandit", "count": 9, "interval": 2.11, "delay": 0 },
+        { "bandit": "brute", "count": 1, "interval": 1, "delay": 3 }
       ],
       [
         { "bandit": "stagecoach", "count": 1, "interval": 1, "delay": 2 },
@@ -457,9 +456,9 @@
         { "bandit": "bandit", "count": 7, "interval": 2.71, "delay": 0 }
       ],
       [
-        { "bandit": "stagecoach", "count": 2, "interval": 6, "delay": 2 },
-        { "bandit": "rider", "count": 7, "interval": 2.71, "delay": 2 },
-        { "bandit": "bandit", "count": 6, "interval": 3.17, "delay": 0 },
+        { "bandit": "stagecoach", "count": 1, "interval": 1, "delay": 2 },
+        { "bandit": "rider", "count": 9, "interval": 2.11, "delay": 2 },
+        { "bandit": "bandit", "count": 8, "interval": 2.38, "delay": 0 },
         { "bandit": "brute", "count": 1, "interval": 1, "delay": 3 }
       ],
       [
@@ -523,30 +522,27 @@
     "waves": [
       [
         { "bandit": "bandit", "count": 5, "interval": 3.8, "delay": 0 },
-        { "bandit": "doctor", "count": 1, "interval": 1, "delay": 4 }
+        { "bandit": "rider", "count": 3, "interval": 6, "delay": 2 }
       ],
       [
-        { "bandit": "bandit", "count": 6, "interval": 3.17, "delay": 0 },
-        { "bandit": "doctor", "count": 1, "interval": 1, "delay": 4 },
-        { "bandit": "brute", "count": 1, "interval": 1, "delay": 3 }
+        { "bandit": "bandit", "count": 7, "interval": 2.71, "delay": 0 },
+        { "bandit": "brute", "count": 1, "interval": 1, "delay": 3 },
+        { "bandit": "rider", "count": 1, "interval": 1, "delay": 2 }
       ],
       [
-        { "bandit": "bandit", "count": 6, "interval": 3.17, "delay": 0 },
-        { "bandit": "doctor", "count": 1, "interval": 1, "delay": 4 },
+        { "bandit": "bandit", "count": 8, "interval": 2.38, "delay": 0 },
         { "bandit": "brute", "count": 1, "interval": 1, "delay": 3 },
         { "bandit": "rider", "count": 2, "interval": 6, "delay": 2 }
       ],
       [
-        { "bandit": "bandit", "count": 9, "interval": 2.11, "delay": 0 },
-        { "bandit": "doctor", "count": 1, "interval": 1, "delay": 4 },
-        { "bandit": "brute", "count": 1, "interval": 1, "delay": 3 },
-        { "bandit": "rider", "count": 3, "interval": 6, "delay": 2 }
-      ],
-      [
-        { "bandit": "bandit", "count": 12, "interval": 1.58, "delay": 0 },
-        { "bandit": "doctor", "count": 1, "interval": 1, "delay": 4 },
+        { "bandit": "bandit", "count": 10, "interval": 1.9, "delay": 0 },
         { "bandit": "brute", "count": 1, "interval": 1, "delay": 3 },
         { "bandit": "rider", "count": 4, "interval": 4.75, "delay": 2 }
+      ],
+      [
+        { "bandit": "bandit", "count": 13, "interval": 1.46, "delay": 0 },
+        { "bandit": "brute", "count": 1, "interval": 1, "delay": 3 },
+        { "bandit": "rider", "count": 5, "interval": 3.8, "delay": 2 }
       ],
       [
         { "bandit": "bandit", "count": 15, "interval": 1.27, "delay": 0 },

@@ -32,11 +32,25 @@ A run without nuggets does not fit any more. The player is told, and a new run s
 
 ## Balance
 
-Measured with `scripts/ai` on runs that no training used:
+`scripts/ai/balance.ts` lets the trained player play 1,000 runs, changes the health of late stops and the
+bounties in the hideout, trains the player again, and repeats this until all targets are met and 1,000 other runs
+confirm it. On 2026-12-24, after the first playtest:
 
-- The trained player wins 91 percent (545 runs), the random one 8 percent (878 runs).
+| | Before the playtest | Target | Now (two sets of 1,000 runs, 7 maps) |
+|---|---|---|---|
+| Trained player wins | 91 percent | 75 (72 to 78) | 73 and 73 |
+| Late skirmishes without a loss | 97 | none, follows from the others | 95 and 95 |
+| Late wanted gangs without a loss | 96 | 75 (70 to 80) | 76 and 74 |
+| Hideout without a loss | 94 | 80 (75 to 85) | 82 and 82 |
+| Cash left before the last wave of the hideout | $2,700 | $350 (250 to 450) | $287 and $306 |
+
+- A first attempt with 88 percent for skirmishes and 65 for wanted gangs did not converge in 8 rounds. Late
+  battles that hard only leave about 60 percent of won runs.
+- Bounties that shrink from the first stop on made the beginning harder: 44 instead of 33 percent of random runs
+  ended by the third stop. So they only shrink from the fourth stop on.
 - With the luck of a run drawn anew part by part, the offered upgrades and the gangs decide most, maps and
-  events little. More than a third of all losses came from wanted gangs at the third stop. They now start at
-  the fourth.
-- A player arrives in town with about 210 nuggets, and everything there costs about 440 (SC-001). The trained
-  player buys upgrades in 29 percent of its visits, a bonus in 34, a buff in 53 and the doctor in 20 (SC-003).
+  events little.
+- The waves of a won run take 42 minutes on average (204 runs), as it now has 10 battles instead of 9. The test
+  allows 45, so that 20 of the 65 minutes of SC-003 of 008 remain for building and choosing. How long people
+  really take for that has not been measured.
+- A player arrives in town with about 195 nuggets, and everything there costs about 425 (SC-001).

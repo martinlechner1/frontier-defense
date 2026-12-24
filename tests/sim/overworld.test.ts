@@ -57,10 +57,10 @@ Deno.test("every trail has 8 to 10 battles and never three quiet stops in a row 
   }
 });
 
-Deno.test("100 overworlds: skirmishes first, a camp before the hideout, no early gangs (FR-005)", () => {
+Deno.test("100 overworlds: skirmishes first, a town before the hideout, no early gangs (FR-005)", () => {
   for (const stops of worlds) {
     assert(at(stops, 0).every((stop) => stop.kind === "skirmish"));
-    assert(at(stops, 13).every((stop) => stop.kind === "camp"));
+    assert(at(stops, 13).every((stop) => stop.kind === "town"));
     assert([1, 2].flatMap((i) => at(stops, i)).every((stop) => stop.kind !== "wanted"));
   }
 });
@@ -73,8 +73,8 @@ Deno.test("100 overworlds: no two towns, camps or wanted gangs in a row (FR-006)
   }
 });
 
-Deno.test("100 overworlds: every trail passes a town (FR-007 of 009)", () => {
-  assert(paths.every((path) => path.some((stop) => stop.kind === "town")));
+Deno.test("100 overworlds: every trail passes a town before the last one (FR-007 of 009)", () => {
+  assert(paths.every((path) => path.slice(0, 13).some((stop) => stop.kind === "town")));
 });
 
 Deno.test("two battles in a row are on different maps (US5 of 003)", () => {
@@ -225,6 +225,43 @@ Deno.test("all outlaws become tougher during a battle, also bosses (FR-019 of 00
   const short = { ...battle, waves: 2 };
   const last = wavesOf(content, { kind: "hideout", column: 2, battle: short } as Stop).at(-1)!;
   assertEquals(last.map((group) => group.toughness), [2, 2]);
+});
+
+Deno.test("outlaws at later stops have more health in every kind of battle (FR-022 of 008)", () => {
+  const raw = rawFiles();
+  raw.waves = [[{ bandit: "bandit", count: 1, interval: 1, delay: 0 }]];
+  const game = gameFiles(raw);
+  Object.assign(game.run, { skirmishStrength: 2, wantedStrength: 3 });
+  game.run.stops.forEach((stop, i) => stop.health = 1 + i);
+  const content = contentFrom(game);
+  const battle = { gang: "gang", map: "plain", waves: 1 };
+  const toughness = (kind: string, column: number) =>
+    wavesOf(content, { kind, column, battle } as Stop)[0]![0]!.toughness;
+  assertEquals([toughness("skirmish", 1), toughness("skirmish", 4)], [4, 10]);
+  assertEquals([toughness("wanted", 4), toughness("hideout", 14)], [15, 15]);
+});
+
+Deno.test("minibosses join their waves of a wanted gang only (FR-023 of 008)", () => {
+  const raw = rawFiles();
+  raw.waves = [1, 2, 3, 4].map(() => [{ bandit: "bandit", count: 1, interval: 1, delay: 0 }]);
+  const game = gameFiles(raw);
+  game.run.minibosses = [{ wave: 2, bandit: "quinn" }, { wave: 4, bandit: "quinn" }];
+  game.run.waves = { skirmish: [4, 4], wanted: [4, 4], hideout: 4 };
+  game.run.wantedStrength = 1;
+  game.run.stops.forEach((stop) => Object.assign(stop, { strength: 3, bossHealth: 2 }));
+  const content = contentFrom({
+    ...game,
+    bandits: [...raw.bandits, { ...raw.bandits[0], id: "quinn", boss: true }],
+  });
+  const battle = { gang: "gang", map: "plain", waves: 4 };
+  const quinns = (kind: string) =>
+    wavesOf(content, { kind, column: 2, battle } as Stop).map((wave) =>
+      wave.filter((group) => group.bandit === "quinn")
+        .map(({ count, toughness }) => [count, toughness])
+    );
+  // The last wave belongs to the gang's own boss.
+  assertEquals(quinns("wanted"), [[], [[1, 2]], [], []]);
+  for (const kind of ["skirmish", "hideout"]) assertEquals(quinns(kind).flat(), [], kind);
 });
 
 Deno.test("a wanted boss and his escort join only the last wave of a wanted gang (006)", () => {

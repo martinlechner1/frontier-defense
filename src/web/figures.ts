@@ -226,7 +226,7 @@ function drawBottle(pen: Pen, x: number, y: number, color: string) {
   circle(pen, x, y, 0.08, color);
 }
 
-function drawFlame(pen: Pen, x: number, y: number, size: number) {
+export function drawFlame(pen: Pen, x: number, y: number, size: number) {
   for (const [part, color] of [[1, "#d9481f"], [0.6, "#ffb52e"]] as const) {
     const s = size * part;
     pen.beginPath();
@@ -315,6 +315,8 @@ const BOSSES: Partial<Record<BanditSprite, { base: BaseSprite; scale: number; to
   ike: { base: "armoured", scale: 1.75, top: 0.3 },
   sal: { base: "stagecoach", scale: 1.3, top: 0.65 },
   rattlesnake: { base: "doctor", scale: 1.7 },
+  quinn: { base: "bandit", scale: 1.45 },
+  slab: { base: "brute", scale: 1.25 },
 };
 const figureOf = (sprite: BanditSprite) =>
   BOSSES[sprite] ?? { base: sprite as BaseSprite, scale: 1, top: 0 };
@@ -380,6 +382,8 @@ export function drawBandit(
     if (sprite === "mule") drawMuleEars(pen);
     if (sprite === "ike") drawSpikes(pen);
     if (sprite === "rattlesnake") drawSnake(pen);
+    if (sprite === "quinn") drawPistols(pen);
+    if (sprite === "slab") drawLog(pen);
   }
   pen.restore();
 }
@@ -440,6 +444,26 @@ function drawEyePatch(pen: Pen) {
   circle(pen, 0.07, -0.55, 0.055, INK);
   box(pen, -0.2, -0.33, 0.4, 0.08, "#e7d3a6");
   box(pen, 0.08, -0.28, 0.08, 0.2, "#e7d3a6");
+}
+
+/** Quickdraw Quinn: a white hat band and a pistol in each hand. */
+function drawPistols(pen: Pen) {
+  box(pen, -0.17, -0.74, 0.34, 0.06, "#f4efe4");
+  for (const side of [-1, 1]) {
+    box(pen, side * 0.3 - 0.11, -0.3, 0.22, 0.09, INK);
+    box(pen, side * 0.3 - 0.09, -0.285, 0.18, 0.045, "#e8edf0");
+    box(pen, side * 0.25 - 0.035, -0.25, 0.07, 0.12, INK);
+  }
+}
+
+/** Slab Sawyer: a whole log across his shoulders, and a red beard. */
+function drawLog(pen: Pen) {
+  oval(pen, 0, -0.41, 0.26, 0.2, "#a5482a");
+  box(pen, -0.46, -0.36, 0.92, 0.16, INK);
+  box(pen, -0.43, -0.335, 0.86, 0.11, "#a9774a");
+  box(pen, -0.3, -0.3, 0.34, 0.02, "#7c5230");
+  oval(pen, 0.43, -0.28, 0.12, 0.17, INK);
+  oval(pen, 0.43, -0.28, 0.08, 0.12, "#e8c896");
 }
 
 /** Coyote Kate: a long red braid. */
@@ -565,7 +589,7 @@ function drawCoach(pen: Pen, color: string, distance: number) {
   }
 }
 
-function drawHorse(pen: Pen, swing: number) {
+export function drawHorse(pen: Pen, swing: number) {
   oval(pen, 0, 0.02, 0.95, 0.18, "rgb(60 30 10 / 35%)");
   for (const [left, direction] of [[-0.32, 1], [-0.2, -1], [0.14, 1], [0.26, -1]] as const) {
     box(pen, left + swing * direction * 0.08, -0.26, 0.08, 0.28, INK);

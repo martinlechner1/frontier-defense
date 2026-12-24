@@ -92,16 +92,18 @@ knowingly.
   gold for the vault.
 - **FR-005**: The vault MUST only be filled by camps, the doctor and events. Wanted gangs MUST NOT fill it.
 - **FR-006**: The nuggets MUST be visible on the overworld and in every dialog that uses them.
-- **FR-007**: Every trail MUST pass at least one town, so that nuggets always have a use.
+- **FR-007**: Every trail MUST pass a town right before the hideout and at least one before that, so that
+  nuggets always have a use.
 - **FR-008**: All amounts and prices MUST be changeable without changing code.
 
 ## Success Criteria *(mandatory)*
 
 - **SC-001**: With average nuggets, a player can buy at most half of what a town offers, measured by price.
-- **SC-002**: The trained player wins at least 90 percent of simulated runs, and a random player about 10
-  percent (5 to 15). The trained player plays every battle once and without knowing the waves in advance. The
-  owner on 2026-12-24: "95% win rate for perfect decisions is fine. It can still stay a bit random", and "No
-  re-tries per battle please. 91% is good enough to playtest with humans".
+- **SC-002**: The trained player wins about 75 percent of simulated runs (72 to 78), and a random player hardly
+  ever, but the first three stops are no harder for it than on 2026-12-24. The trained player plays every
+  battle once and without knowing the waves in advance. *(Until the first playtest the targets were 90 and 10
+  percent. The owner then said: "Whole game. I think we need to tune the latter events a bit to be more
+  difficult. It was never even close and I had way too much money".)*
 - **SC-003**: Every kind of offer in town is bought by the trained player in at least 10 percent of its visits.
 - **SC-004**: After two runs, the owner says that they had to choose in town.
 

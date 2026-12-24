@@ -88,5 +88,88 @@
       { "id": "dry-creek", "x": 1.4, "y": 8.2 },
       { "id": "rim", "x": 4.3, "y": 1.2 }
     ]
+  },
+  {
+    "id": "goldmine",
+    "name": "Gold Mine",
+    "look": { "ground": "#8d7565", "trail": "#b0926f", "scenery": "goldmine" },
+    "width": 16,
+    "height": 9,
+    "trail": [
+      [-0.5, 1.6],
+      [3.4, 1.6],
+      [3.4, 7.3],
+      [6, 7.3],
+      [6, 1.6],
+      [9.6, 1.6],
+      [9.6, 7.3],
+      [12.2, 7.3],
+      [12.2, 3.4],
+      [14.4, 3.4]
+    ],
+    "spots": [
+      { "id": "main-shaft", "x": 4.8, "y": 4 },
+      { "id": "deep-vein", "x": 7.6, "y": 3.1 },
+      { "id": "long-gallery", "x": 10.8, "y": 6 },
+      { "id": "winch", "x": 11, "y": 3.5 },
+      { "id": "nugget-corner", "x": 4.8, "y": 1.9 },
+      { "id": "old-gallery", "x": 2.2, "y": 3.2 },
+      { "id": "sluice", "x": 8.4, "y": 7.9 },
+      { "id": "stamp-mill", "x": 13.6, "y": 7.6 },
+      { "id": "weigh-house", "x": 12.8, "y": 2.1 },
+      { "id": "bunkhouse", "x": 2.6, "y": 8.3 },
+      { "id": "timber-yard", "x": 7.3, "y": 5.3 }
+    ]
+  },
+  {
+    "id": "fort-worth",
+    "name": "Fort Worth",
+    "look": { "ground": "#cfb27f", "trail": "#b18c5c", "scenery": "fort" },
+    "width": 16,
+    "height": 9,
+    "trail": [[-0.5, 1.5], [13.4, 1.5], [13.4, 7.3], [3, 7.3], [3, 4.7], [8.8, 4.7]],
+    "spots": [
+      { "id": "stockyard", "x": 5.2, "y": 6 },
+      { "id": "parade-ground", "x": 7.8, "y": 6.1 },
+      { "id": "barracks", "x": 7.2, "y": 3.1 },
+      { "id": "west-tower", "x": 4.6, "y": 3.1 },
+      { "id": "north-gate", "x": 11.4, "y": 2.8 },
+      { "id": "south-gate", "x": 11.4, "y": 6.1 },
+      { "id": "cattle-pen", "x": 14.8, "y": 4.6 },
+      { "id": "chisholm-trail", "x": 1.6, "y": 6.7 },
+      { "id": "corral", "x": 14.8, "y": 2 },
+      { "id": "river-ford", "x": 14.6, "y": 7.7 },
+      { "id": "mess-hall", "x": 9.6, "y": 6 }
+    ]
+  },
+  {
+    "id": "comanche-camp",
+    "name": "Comanche Camp",
+    "look": { "ground": "#bdb070", "trail": "#a08a54", "scenery": "camp" },
+    "width": 16,
+    "height": 9,
+    "trail": [
+      [4.6, 9.5],
+      [4.6, 4.6],
+      [2, 4.6],
+      [2, 1.8],
+      [11.8, 1.8],
+      [11.8, 4.4],
+      [7.6, 4.4],
+      [7.6, 7.1],
+      [14.4, 7.1]
+    ],
+    "spots": [
+      { "id": "horse-herd", "x": 10.6, "y": 3 },
+      { "id": "council-fire", "x": 7.8, "y": 3.2 },
+      { "id": "tall-tipi", "x": 4.6, "y": 3.4 },
+      { "id": "creek", "x": 6.2, "y": 5.9 },
+      { "id": "drying-racks", "x": 11, "y": 5.7 },
+      { "id": "cottonwood", "x": 3.2, "y": 5.8 },
+      { "id": "east-meadow", "x": 13, "y": 4.3 },
+      { "id": "lookout-hill", "x": 13.4, "y": 1.9 },
+      { "id": "reed-bank", "x": 10.8, "y": 8.3 },
+      { "id": "shallow-water", "x": 7.2, "y": 8.2 }
+    ]
   }
 ]

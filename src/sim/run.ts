@@ -92,12 +92,14 @@ export function battleOf(content: Content, run: Run): Battle {
   const owned = bonuses.filter((bonus) => run.bonuses.includes(bonus.id));
   const sum = (field: "cash" | "interest" | "limit") =>
     owned.reduce((total, bonus) => total + (bonus[field] ?? 0), 0);
+  const { cash, bountyLoss } = stops[stop.column]!;
   return {
     map: content.maps.find((map) => map.id === stop.battle!.map)!,
     waves: wavesOf(content, stop),
-    cash: stops[stop.column]!.cash + sum("cash"),
+    cash: cash + sum("cash"),
     vault: run.vault,
     refundShare,
+    bountyLoss,
     interest: {
       share: interest.share + sum("interest"),
       limit: interest.limit + sum("limit"),

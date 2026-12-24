@@ -7,6 +7,7 @@ import { practiceBattle } from "./battles.ts";
 import { fight, type Habits } from "./fighter.ts";
 import { type Luck, redraw } from "./luck.ts";
 import { playRun, type Style } from "./runner.ts";
+import { type Variation, variationsOf } from "./variations.ts";
 
 export type Job =
   | { kind: "practice"; habits: Habits; seeds: number[] }
@@ -21,6 +22,8 @@ export type Job =
     /** Plays every run again for each of these, with only this part of the luck drawn anew. */
     redraw?: Luck[];
   }
+  /** Replays battles of these runs on other maps and against other gangs. */
+  | { kind: "variations"; style: Style; seeds: number[]; only?: Variation["changed"] }
   /** The simulated player of the tests, for comparison. */
   | { kind: "random"; first: number; every: number; count: number; until: number };
 
@@ -46,6 +49,16 @@ scope.onmessage = ({ data: job }) => {
       const battle = battleFor(seed);
       return battle.vault - fight(content, battle, job.habits).vault;
     }));
+    return;
+  }
+  if (job.kind === "variations") {
+    const found: Variation[] = [];
+    for (const seed of job.seeds) {
+      playRun(content, seed, job.style, undefined, (run, stop) => {
+        found.push(...variationsOf(content, run, stop, job.style.habits, job.only));
+      });
+    }
+    scope.postMessage(found);
     return;
   }
   const results: unknown[] = [];

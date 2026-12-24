@@ -46,13 +46,16 @@ for (const [kind, list] of count(battles, ({ kind, column }) => `${kind} ${part(
   );
 }
 
-console.log("Stolen in each wave on average, and the cash left at the end:");
-for (const [kind, list] of count(battles, ({ kind }) => kind)) {
-  const waves = list[0]!.stolenAt.map((_, i) =>
-    (list.reduce((sum, { stolenAt }) => sum + (stolenAt[i] ?? 0), 0) / list.length).toFixed(0)
-  );
-  const cash = list.reduce((sum, battle) => sum + battle.cash, 0) / list.length;
-  console.log(`  waves of ${kind}: ${waves.join(" ")}, cash ${cash.toFixed(0)}`);
+console.log("In each wave on average: what was stolen, and the cash left after buying before it:");
+for (const [kind, list] of count(battles, ({ kind, column }) => `${kind} ${part(column)}`)) {
+  const waves = Math.max(...list.map(({ stolenAt }) => stolenAt.length));
+  const row = (of: (battle: typeof list[number]) => number[]) =>
+    Array.from({ length: waves }, (_, i) => {
+      const reached = list.map((battle) => of(battle)[i]).filter((value) => value !== undefined);
+      return (reached.reduce((sum, value) => sum + value, 0) / (reached.length || 1)).toFixed(0);
+    }).join(" ");
+  console.log(`  ${kind}: stolen ${row(({ stolenAt }) => stolenAt)}`);
+  console.log(`  ${" ".repeat(kind.length)}  cash ${row(({ cashAt }) => cashAt)}`);
 }
 
 console.log("Towers at the end of a battle, when their type was unlocked:");

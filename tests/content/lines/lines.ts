@@ -28,6 +28,7 @@ function hideout(map: string): Battle {
     cash: run.stops[column]!.cash,
     vault: run.vault,
     refundShare: run.refundShare,
+    bountyLoss: run.stops[column]!.bountyLoss,
     interest: run.interest,
     unlocked: content.towers.flatMap(linesOf).flat().map((type) => type.id),
     buffs: [],

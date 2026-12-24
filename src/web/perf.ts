@@ -32,6 +32,7 @@ function createLargestWave(content: Content): Round {
     cash: 1e6,
     vault: 1e6,
     refundShare: run.refundShare,
+    bountyLoss: 0,
     interest: run.interest,
     unlocked: lines.flat().map((type) => type.id),
     buffs: [],

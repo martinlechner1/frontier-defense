@@ -32,13 +32,13 @@
   {
     "id": "armoured",
     "name": "Armoured outlaw",
-    "description": "His iron plate takes 5 off every hit. Hard hits work best.",
+    "description": "His iron plate takes 6 off every hit. Hard hits work best.",
     "look": { "sprite": "armoured", "color": "#7d8791" },
     "health": 86,
     "speed": 0.8,
     "bounty": 11,
     "theft": 80,
-    "armour": 5
+    "armour": 6
   },
   {
     "id": "doctor",
@@ -49,14 +49,14 @@
     "speed": 0.85,
     "bounty": 11,
     "theft": 50,
-    "healing": { "amount": 40, "interval": 2, "radius": 1.7 }
+    "healing": { "amount": 25, "interval": 2, "radius": 1.7 }
   },
   {
     "id": "stagecoach",
     "name": "Stagecoach",
     "description": "Sturdy. Five bandits jump out when it is destroyed.",
     "look": { "sprite": "stagecoach", "color": "#8c3b2a" },
-    "health": 405,
+    "health": 330,
     "speed": 0.65,
     "bounty": 15,
     "theft": 300,
@@ -65,14 +65,36 @@
   {
     "id": "leader",
     "name": "Gang leader",
-    "description": "The boss. His breastplate takes 20 off every hit, and he steals 500 dollars.",
+    "description": "The boss. His breastplate takes 24 off every hit, and he steals 500 dollars.",
     "look": { "sprite": "leader", "color": "#1f1b24" },
     "health": 2600,
     "speed": 0.5,
     "bounty": 60,
     "theft": 500,
     "boss": true,
-    "armour": 20
+    "armour": 24
+  },
+  {
+    "id": "quickdraw-quinn",
+    "name": "Quickdraw Quinn",
+    "description": "Rides with wanted gangs. Quick for someone so tough.",
+    "look": { "sprite": "quinn", "color": "#2f5d7c" },
+    "health": 290,
+    "speed": 0.85,
+    "bounty": 20,
+    "theft": 200,
+    "boss": true
+  },
+  {
+    "id": "slab-sawyer",
+    "name": "Slab Sawyer",
+    "description": "Rides with wanted gangs. Slow, but very hard to stop.",
+    "look": { "sprite": "slab", "color": "#6f4b3a" },
+    "health": 540,
+    "speed": 0.5,
+    "bounty": 25,
+    "theft": 250,
+    "boss": true
   },
   {
     "id": "dusty-dan",
@@ -112,7 +134,7 @@
     "name": "Midnight Jack",
     "description": "Leads the Night Riders and brings more of them along.",
     "look": { "sprite": "jack", "color": "#23202c" },
-    "health": 1240,
+    "health": 1490,
     "speed": 0.7,
     "bounty": 40,
     "theft": 320,
@@ -121,26 +143,26 @@
   {
     "id": "iron-ike",
     "name": "Iron Ike",
-    "description": "Leads the Iron Brothers. His plate takes 5 off every hit.",
+    "description": "Leads the Iron Brothers. His plate takes 6 off every hit.",
     "look": { "sprite": "ike", "color": "#98a2ab" },
     "health": 1260,
     "speed": 0.6,
     "bounty": 40,
     "theft": 320,
     "boss": true,
-    "armour": 5
+    "armour": 6
   },
   {
     "id": "stagecoach-sal",
     "name": "Stagecoach Sal",
-    "description": "Leads the Stage Robbers. Eight bandits sit in her coach.",
+    "description": "Leads the Stage Robbers. Six bandits sit in her coach.",
     "look": { "sprite": "sal", "color": "#7b2f45" },
     "health": 1240,
     "speed": 0.6,
     "bounty": 40,
     "theft": 320,
     "boss": true,
-    "passengers": { "bandit": "bandit", "count": 8 }
+    "passengers": { "bandit": "bandit", "count": 6 }
   },
   {
     "id": "doc-rattlesnake",
@@ -152,6 +174,6 @@
     "bounty": 40,
     "theft": 320,
     "boss": true,
-    "healing": { "amount": 50, "interval": 2, "radius": 2.2 }
+    "healing": { "amount": 35, "interval": 2, "radius": 2.2 }
   }
 ]

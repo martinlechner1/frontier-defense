@@ -28,6 +28,16 @@ which pays for more towers.
 **Fourth change on 2026-12-24, at the owner's request**: "Let's orient the overworld left to right instead
 of top to bottom." Before, it ran from top to bottom on upright screens (FR-020).
 
+**Fifth change on 2026-12-24, at the owner's request**: "I think we need to tune the latter events a bit to be
+more difficult. It was never even close and I had way too much money", "For the wanted stages we want some
+minibosses in 5/10" and "Armor in general can be a bit stronger". This added FR-021 to FR-023, raised armour
+from 5 to 6 (24 instead of 20 for the gang leader), and lowered the win rates in SC-002 of
+`009-separate-money`.
+
+**Sixth change on 2026-12-24, at the owner's request**: "There often is not enough opportunity to spend the
+nuggets closer to the end". The last town was at stop 11 or 12 on average, and 18 percent of overworlds had
+none after stop 10. The stop before the hideout is now a town instead of a camp (FR-005).
+
 Today every stop leads to nearly all stops of the next column, so a choice hardly limits what comes
 later, and there are only three kinds of stops. This feature makes the overworld longer and turns it
 into separate trails that split and meet again. Choosing a trail decides several stops at once, so it
@@ -113,7 +123,7 @@ battles easier and the vault emptier.
   first stops MUST exist.
 - **FR-004**: Every trail MUST contain 8 to 10 battles, including the hideout and without counting
   battles behind mystery stops. No more than two stops without a battle may follow each other.
-- **FR-005**: The first row MUST consist of skirmishes, and the row before the hideout of camps. Wanted
+- **FR-005**: The first row MUST consist of skirmishes, and the row before the hideout of towns. Wanted
   gangs MUST NOT appear in the first three rows. *(Two until `009-separate-money`, where more than a third of
   all losses of the trained player happened at the third stop.)*
 - **FR-006**: Two towns, two camps or two wanted gangs MUST NOT follow each other directly on a trail.
@@ -140,6 +150,15 @@ battles easier and the vault emptier.
 - **FR-018**: The stats in the battle panel MUST include the buffs.
 - **FR-019**: During every battle, outlaws MUST become tougher without paying more.
 - **FR-020**: The overworld MUST run from left to right on all screens, upright and in landscape.
+- **FR-021**: From the fourth stop on, bounties MUST shrink with every wave of a battle, so that money stays
+  scarce until the end. The first three stops stay as they are.
+- **FR-022**: From the fifth stop on, all outlaws MUST have more health at every further stop, and wanted
+  bosses even more. The number of outlaws MUST NOT grow for this, as each of them pays a bounty.
+- **FR-023**: One miniboss each MUST ride in with waves 5 and 10 of every wanted gang. He MUST be announced, and
+  be tougher than a brute and weaker than the gang's boss, who still comes in the last wave.
+- **FR-024**: Which gang the player meets MUST NOT decide a battle. Outside the hideout, doctors and
+  stagecoaches MUST NOT come before wave 6, as nobody can afford enough towers for them earlier, least of all
+  together with the first miniboss.
 - **FR-013**: Kinds of stops, prices, events and their frequency MUST be changeable without changing code.
 
 ## Success Criteria *(mandatory)*

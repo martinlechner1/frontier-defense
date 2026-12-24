@@ -27,8 +27,18 @@ export const BANDIT_SPRITES = [
   "ike",
   "sal",
   "rattlesnake",
+  "quinn",
+  "slab",
 ] as const;
-export const SCENERIES = ["prairie", "railway", "mine", "canyon"] as const;
+export const SCENERIES = [
+  "prairie",
+  "railway",
+  "mine",
+  "canyon",
+  "goldmine",
+  "fort",
+  "camp",
+] as const;
 /** Closer spots could not be tapped reliably on the smallest phone. */
 export const MIN_SPOT_DISTANCE = 1.5;
 /** On every trail through the overworld, with the hideout. */
@@ -40,6 +50,8 @@ export type Effect =
     amount: number;
     /** How many bandits are hit at once, each with the full amount. 1 if it is missing. */
     targets?: number;
+    /** In degrees. The others are only hit within this angle around the first. All around if missing. */
+    cone?: number;
     /** Multiplies the bounty of bandits it defeats. */
     bountyFactor?: number;
   }
@@ -191,14 +203,23 @@ export interface RunRules {
   /** Paid after every wave but the last: a share of the unspent cash, up to a limit. */
   interest: { share: number; limit: number };
   /**
-   * One entry for each row of the overworld. The strength multiplies the number of outlaws, bossHealth the
-   * health of a wanted boss.
+   * One entry for each row of the overworld. The strength multiplies the number of outlaws, health
+   * the health of all of them, and bossHealth that of a wanted boss in addition.
    */
-  stops: { cash: number; strength: number; bossHealth: number }[];
+  stops: {
+    cash: number;
+    strength: number;
+    health: number;
+    bossHealth: number;
+    /** The share of every bounty that is lost with each wave, so that money stays scarce. */
+    bountyLoss: number;
+  }[];
   /** What a tower of level 2 and of level 3 is multiplied with, compared with level 1. */
   levels: [LevelGain, LevelGain];
   /** How much more health all outlaws have in the last wave than in the first, as a share. */
   waveGrowth: number;
+  /** They ride in alone with these waves of every wanted battle, before the gang's own boss. */
+  minibosses: { wave: number; bandit: string }[];
   /** Multiplies the health of all outlaws in skirmishes and ambushes. */
   skirmishStrength: number;
   /** Multiplies the health of all outlaws in wanted gangs. */
@@ -301,7 +322,11 @@ const EFFECT_RULES: Record<Effect["kind"], Rules> = {
 };
 
 const OPTIONAL_EFFECT_RULES: Record<Effect["kind"], Rules> = {
-  damage: { targets: positiveWhole, bountyFactor: positiveWhole },
+  damage: {
+    targets: positiveWhole,
+    cone: numberRule("greater than 0 and at most 360", (n) => n > 0 && n <= 360),
+    bountyFactor: positiveWhole,
+  },
   blast: { ignoresArmour: onlyTrue, fire: object },
   slow: { targets: positiveWhole },
 };
@@ -391,6 +416,7 @@ const RUN_RULES: Rules = {
   stops: unchecked,
   levels: unchecked,
   waveGrowth: notNegative,
+  minibosses: unchecked,
   skirmishStrength: positive,
   wantedStrength: positive,
   waves: object,
@@ -403,8 +429,15 @@ const RUN_RULES: Rules = {
   buffs: unchecked,
 };
 const INTEREST_RULES: Rules = { share, limit: positiveWhole };
-const STOP_RULES: Rules = { cash: positiveWhole, strength: positive, bossHealth: positive };
+const STOP_RULES: Rules = {
+  cash: positiveWhole,
+  strength: positive,
+  health: positive,
+  bossHealth: positive,
+  bountyLoss: numberRule("at least 0 and less than 1", (n) => n >= 0 && n < 1),
+};
 const LEVEL_RULES: Rules = { power: positive, range: positive };
+const MINIBOSS_RULES: Rules = { wave: positiveWhole, bandit: text };
 const WAVES_RULES: Rules = { skirmish: waveNumbers, wanted: waveNumbers, hideout: positiveWhole };
 const GOLD_RULES: Rules = { camp: positiveWhole, doctor: positiveWhole };
 const NUGGET_RULES: Rules = {
@@ -474,12 +507,12 @@ export function validateContent(files: RawFiles): { content: Content } | { error
     return true;
   }
 
-  function listAt(place: string, value: unknown): unknown[] {
+  function listAt(place: string, value: unknown, least = 1): unknown[] {
     if (!Array.isArray(value)) {
       report(place, "must be a list");
       return [];
     }
-    if (value.length === 0) report(place, "must have at least 1 entry");
+    if (value.length < least) report(place, `must have at least ${least} entry`);
     return value;
   }
 
@@ -532,7 +565,7 @@ export function validateContent(files: RawFiles): { content: Content } | { error
     }
   }
 
-  function checkRun(run: unknown) {
+  function checkRun(run: unknown, bandits: Entry[]) {
     const place = "data/run.json";
     if (!checkFields(place, run, RUN_RULES)) return;
     if (!Array.isArray(run.stops) || run.stops.length !== STOPS) {
@@ -545,6 +578,13 @@ export function validateContent(files: RawFiles): { content: Content } | { error
     } else {
       run.levels.forEach((gain, i) => checkFields(`${place}, level ${i + 2}`, gain, LEVEL_RULES));
     }
+    listAt(`${place}, minibosses`, run.minibosses, 0).forEach((entry, i) => {
+      const where = `${place}, miniboss ${i + 1}`;
+      if (!checkFields(where, entry, MINIBOSS_RULES)) return;
+      const type = bandits.find((bandit) => bandit.id === entry.bandit);
+      if (!type) report(where, `the bandit "${entry.bandit}" does not exist`);
+      else if (!type.boss) report(where, `the bandit "${entry.bandit}" must be a boss`);
+    });
     if (isEntry(run.waves)) checkFields(`${place}, waves`, run.waves, WAVES_RULES);
     if (isEntry(run.gold)) checkFields(`${place}, gold`, run.gold, GOLD_RULES);
     if (isEntry(run.nuggets)) checkFields(`${place}, nuggets`, run.nuggets, NUGGET_RULES);
@@ -708,7 +748,7 @@ export function validateContent(files: RawFiles): { content: Content } | { error
   for (const { place, entry } of checkNamed("data/maps.json", "entry", files.maps, MAP_RULES)) {
     checkMap(place, entry);
   }
-  checkRun(files.run);
+  checkRun(files.run, bandits.map(({ entry }) => entry));
   checkEvents(files.events);
 
   return errors.length > 0 ? { errors } : { content: files as Content };

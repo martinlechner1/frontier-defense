@@ -56,6 +56,10 @@ export interface Outcome {
   towers: string[];
   /** What was stolen in each wave. */
   stolenAt: number[];
+  /** What was left after buying at the start of each wave. */
+  cashAt: number[];
+  /** How long the battle was in the simulation. */
+  steps: number;
 }
 
 const covered = new Map<string, number>();
@@ -73,6 +77,7 @@ export function fight(content: Content, battle: Battle, habits: Habits): Outcome
   const round = createRound(content, battle);
   const bought: string[] = [];
   const stolenAt = battle.waves.map(() => 0);
+  const cashAt: number[] = [];
   const h = (name: string) => habits[name] ?? 0;
   const free = [...battle.map.spots];
   const owned: Owned[] = [];
@@ -214,6 +219,7 @@ export function fight(content: Content, battle: Battle, habits: Habits): Outcome
     }
     if (round.phase === "building") {
       apply(round, { kind: "startWave" });
+      cashAt.push(round.cash);
       threat = threatOf(content, battle, round.wave - 1);
       open = plan();
     }
@@ -226,6 +232,8 @@ export function fight(content: Content, battle: Battle, habits: Habits): Outcome
     cash: round.cash,
     bought,
     stolenAt,
+    cashAt,
+    steps: round.step,
     towers: round.towers.map((tower) => `${tower.type.id}${tower.level}`),
   };
 }

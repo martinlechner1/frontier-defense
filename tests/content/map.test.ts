@@ -1,4 +1,4 @@
-import { assert } from "@std/assert";
+import { assert, assertEquals } from "@std/assert";
 import type { GameMap } from "../../src/sim/content.ts";
 import { familyOf, reach, shippedContent, stretches } from "./play.ts";
 
@@ -6,8 +6,9 @@ const { maps, towers } = shippedContent();
 const RANGE = towers.find((tower) => tower.id === "gunslinger")!.range;
 const RANGES = towers.flatMap(familyOf).map((tower) => tower.range);
 
-Deno.test("there are at least four battle maps (FR-015 of 003)", () => {
-  assert(maps.length >= 4);
+Deno.test("there are at least seven battle maps, each with its own scenery (FR-015 of 003)", () => {
+  assert(maps.length >= 7);
+  assertEquals(new Set(maps.map(({ look }) => look.scenery)).size, maps.length);
 });
 
 for (const map of maps) testMap(map);

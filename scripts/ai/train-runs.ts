@@ -47,7 +47,13 @@ function learn(samples: { facts: Facts; result: number }[]): Values {
   return Object.fromEntries(names.map((name, i) => [name, rows[i]![size]!]));
 }
 
+/** Goes on with what is known. Delete the file to start from nothing. */
 let values: Values | undefined;
+try {
+  values = JSON.parse(Deno.readTextFileSync(file("values")));
+} catch {
+  // The first training.
+}
 /** What was learned last is not always best, as a player who nearly always wins sees few mistakes. */
 let best: { values: Values; won: number } | undefined;
 const batches: Report[][] = [];

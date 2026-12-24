@@ -79,6 +79,8 @@ export interface Battle {
   readonly cash: number;
   readonly vault: number;
   readonly refundShare: number;
+  /** The share of every bounty that is lost with each wave. */
+  readonly bountyLoss: number;
   readonly interest: { readonly share: number; readonly limit: number };
   /** The upgrades that the player may use. */
   readonly unlocked: readonly string[];
@@ -436,7 +438,7 @@ function damage(
   bandit.health -= Math.max(1, hit.amount - armour);
   if (bandit.health > 0) return;
   round.bandits = round.bandits.filter((other) => other !== bandit);
-  const bounty = type.bounty * (hit.bountyFactor ?? 1);
+  const bounty = bountyOf(round, type.bounty) * (hit.bountyFactor ?? 1);
   round.cash += bounty;
   events.push({
     kind: "banditDefeated",
@@ -463,8 +465,13 @@ function fireTowers(round: Round, events: GameEvent[]) {
     const inRange = inOrder.filter((b) => isWithin(positions.get(b)!, spot, stats.range));
     const healer = type.healersFirst && inRange.find((bandit) => bandit.type.healing);
     const count = effect.kind === "blast" ? 1 : effect.targets ?? 1;
-    const targets = healer ? [healer] : inRange.slice(0, count);
-    if (targets.length === 0) continue;
+    const [first] = inRange;
+    if (!first) continue;
+    const cone = effect.kind === "damage" ? effect.cone : undefined;
+    const inCone = cone === undefined
+      ? inRange
+      : inRange.filter((b) => isInCone(positions.get(b)!, positions.get(first)!, spot, cone));
+    const targets = healer ? [healer] : inCone.slice(0, count);
     tower.readyAt = round.step + toSteps(stats.cooldown);
     for (const target of targets) shoot(round, tower, target, events);
   }
@@ -477,6 +484,21 @@ function shoot(round: Round, { spot, type, stats }: Tower, target: Bandit, event
   const aim = positionAt(round.trail, target.distance + speedOf(round, target) * flight);
   round.shots.push({ effect, target: target.number, aim, landsAt: round.step + flight });
   events.push({ kind: "shotFired", spot, target: aim, flightTime, effect: effect.kind });
+}
+
+/** Later waves pay less, but always whole dollars and never nothing. */
+function bountyOf({ battle, wave }: Round, bounty: number): number {
+  const share = 1 - battle.bountyLoss * (wave - 1);
+  return Math.max(Math.min(1, bounty), Math.round(bounty * share));
+}
+
+/** Whether two points lie in the same direction, seen from here. The cone is in degrees. */
+function isInCone(point: Point, middle: Point, from: Point, cone: number): boolean {
+  const [ax, ay] = [point.x - from.x, point.y - from.y];
+  const [bx, by] = [middle.x - from.x, middle.y - from.y];
+  const lengths = Math.sqrt((ax ** 2 + ay ** 2) * (bx ** 2 + by ** 2));
+  // The small margin keeps the first bandit in his own cone in spite of rounding.
+  return ax * bx + ay * by >= lengths * (Math.cos(cone / 2 * Math.PI / 180) - 1e-9);
 }
 
 function isWithin(a: Point, b: Point, distance: number): boolean {

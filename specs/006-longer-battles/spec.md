@@ -85,8 +85,9 @@ A wanted gang ends with a fight against its boss, whose name and face are on the
   health MUST grow with the stop.
 - **FR-005**: Bosses MUST be recognisable by size and shape and differ from each other in at least one
   property.
-- **FR-006**: No boss may leave a path without an answer. A gunslinger MUST do at least half of the damage
-  of its shot to every wanted boss.
+- **FR-006**: No boss may leave a path without an answer. A gunslinger MUST do at least 40 percent of the
+  damage of its shot to every wanted boss, and more than half from level 2 on. *(Was half at every level
+  until the owner said on 2026-12-24: "Armor in general can be a bit stronger".)*
 - **FR-007**: A wanted boss MUST steal more than any ordinary outlaw and less than the gang leader.
 - **FR-008**: All values MUST be changeable without changing code.
 

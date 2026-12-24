@@ -15,7 +15,7 @@
 
 ## Creating the overworld (`src/sim/overworld.ts`)
 
-1. **Trails**: five routes walk from the first row to the camps on 5 lanes. Each step goes straight on or
+1. **Trails**: five routes walk from the first row to the last towns on 5 lanes. Each step goes straight on or
    to a neighbouring lane, but never across an existing trail. The first three routes start on different
    lanes. Where routes share a stop, trails meet and split.
 2. **Kinds**: drawn at random with the frequencies from the data. Then stops that break a rule (FR-004 to

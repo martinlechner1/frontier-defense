@@ -182,7 +182,8 @@ different trails and building spots.
 - **FR-020**: Which tower can become which other MUST be changeable without changing code.
 - **FR-022**: Every upgrade path MUST begin at one of the two base towers.
 - **FR-023**: A shot of Shotgun Pete MUST hit several bandits in range at once, each with its full
-  damage.
+  damage, but only within a cone around the first one. *(Cone added on 2026-12-24: "Shotgun Pete should only
+  shoot like a shotgun in a cone.")*
 - **FR-021**: No battle may depend on an upgrade that the path to it does not offer. Outlaws that need
   a certain answer, such as armour, MUST NOT appear before such an answer could be unlocked.
 
@@ -197,7 +198,9 @@ different trails and building spots.
 
 **Battles**
 
-- **FR-015**: There MUST be at least four different battle maps.
+- **FR-015**: There MUST be at least seven different battle maps, each with its own scenery. *(Four until
+  2026-12-24, when the owner said: "We need more map styles. Goldmine, Fort Worth, native Americans camp come to
+  mind". The camp shows tipis, horses and a fire, but no people, and the attackers are outlaws as everywhere.)*
 - **FR-016**: A battle MUST have 3 to 5 waves. All other battle rules stay as they are. *Replaced by
   FR-001 of `006-longer-battles`: 6, 8 or 10 waves.*
 

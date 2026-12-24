@@ -68,6 +68,10 @@ Deno.test("Shotgun Pete hits several bandits at short range (FR-023 of 003)", ()
     assert(type.range < tower("gunslinger").range, type.id);
   }
   assert(targets(tower("double-barrel")) > targets(tower("shotgun-pete")));
+  for (const id of ["shotgun-pete", "double-barrel"]) {
+    const { effect } = tower(id);
+    assert(effect.kind === "damage" && effect.cone !== undefined && effect.cone <= 90, id);
+  }
   assert(tower("fan-shooter").cooldown < tower("shotgun-pete").cooldown);
 });
 
@@ -87,7 +91,8 @@ Deno.test("every bandit type belongs to a gang", () => {
     ...gang.waves.flat(),
     ...gang.wanted ?? [],
   ]);
-  assertEquals(new Set(groups.map((group) => group.bandit)).size, bandits.length);
+  const all = [...groups, ...shippedContent().run.minibosses];
+  assertEquals(new Set(all.map((entry) => entry.bandit)).size, bandits.length);
 });
 
 Deno.test("training makes every tower better, and level 3 costs more than level 2 (007)", () => {

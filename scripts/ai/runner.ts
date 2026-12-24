@@ -38,6 +38,8 @@ export interface Report {
   vault: number;
   /** How many stops were reached. */
   reached: number;
+  /** How long all battles were in the simulation. */
+  steps: number;
   unlocked: string[];
   bonuses: string[];
   battles: {
@@ -50,6 +52,7 @@ export interface Report {
     stolen: number;
     towers: string[];
     stolenAt: number[];
+    cashAt: number[];
     cash: number;
   }[];
   visited: Stop["kind"][];
@@ -173,6 +176,8 @@ export function playRun(
   style: Style,
   /** Changes the overworld before the run starts. */
   change: (stops: Stop[]) => Stop[] = (stops) => stops,
+  /** Is called before each battle. */
+  watch: (run: Run, stop: Stop) => void = () => {},
 ): Report {
   const { habits, values, curiosity } = style;
   const random = createRandom(seed * 31 + 7);
@@ -183,6 +188,7 @@ export function playRun(
     won: false,
     vault: 0,
     reached: 0,
+    steps: 0,
     unlocked: run.unlocked,
     bonuses: run.bonuses,
     battles: [],
@@ -201,8 +207,10 @@ export function playRun(
     report.visited.push(stop.kind);
     travel(run, stop.id);
     if (run.phase === "battle") {
+      watch(run, stop);
       const battle = battleOf(content, run);
       const outcome = fight(content, battle, habits);
+      report.steps += outcome.steps;
       report.battles.push({
         column: stop.column,
         kind: stop.kind,
@@ -212,6 +220,7 @@ export function playRun(
         stolen: battle.vault - outcome.vault,
         towers: outcome.towers,
         stolenAt: outcome.stolenAt,
+        cashAt: outcome.cashAt,
         cash: outcome.cash,
       });
       finishBattle(content, run, outcome.vault);

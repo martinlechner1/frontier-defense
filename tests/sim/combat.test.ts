@@ -69,6 +69,25 @@ Deno.test("a defeated bandit disappears and pays its bounty", () => {
   assertEquals([round.cash, round.bandits.length], [58, 1]);
 });
 
+Deno.test("bounties shrink with every wave, but never to nothing (FR-021 of 008)", () => {
+  const bounties = (bountyLoss: number) => {
+    const round = newRound((f) => {
+      f.bandits[0]!.health = 10;
+      f.round.bountyLoss = bountyLoss;
+      f.waves = [1, 2, 3].map(() => [{ bandit: "bandit", count: 1, interval: 1, delay: 0 }]);
+    });
+    build(round);
+    return round.battle.waves.map(() => {
+      start(round);
+      const event = finishWave(round).find((event) => event.kind === "banditDefeated");
+      return event?.kind === "banditDefeated" ? event.bounty : undefined;
+    });
+  };
+  // In whole dollars: 8, then 6 and 4.
+  assertEquals(bounties(0.25), [8, 6, 4]);
+  assertEquals(bounties(0.9), [8, 1, 1]);
+});
+
 Deno.test("two shots landing together pay the bounty only once", () => {
   const round = newRound((f) => {
     f.bandits[0]!.health = 10;

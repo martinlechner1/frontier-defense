@@ -149,6 +149,7 @@ const cases: [string, (f: Files) => void, string][] = [
     (f) => f.towers[0]!.upgrades![1]!.id = "fan",
     'the id "fan" is used twice',
   ],
+  ["cone", (f) => f.towers[0]!.effect.cone = 400, '"cone" must be greater than 0 and at most 360'],
   ["targets", (f) => f.towers[0]!.effect.targets = 0, '"targets" must be a whole number greater'],
   [
     "fire",
@@ -214,6 +215,26 @@ const runCases: [string, (f: ReturnType<typeof gameFiles>) => void, string][] = 
   ["scenery", (f) => f.maps[0]!.look.scenery = "sea", 'look: "scenery" must be one of'],
   ["cash of a stop", (f) => f.run.stops[2]!.cash = 0, 'run.json, stop 3: "cash" must be a whole'],
   ["strength", (f) => f.run.stops[5]!.strength = 0, 'stop 6: "strength" must be greater than 0'],
+  ["health", (f) => f.run.stops[1]!.health = 0, 'stop 2: "health" must be greater than 0'],
+  ["bounty loss", (f) => f.run.stops[1]!.bountyLoss = 1, 'stop 2: "bountyLoss" must be at least 0'],
+  [
+    "miniboss that does not exist",
+    (f) => f.run.minibosses = [{ wave: 5, bandit: "nobody" }],
+    'miniboss 1: the bandit "nobody" does not exist',
+  ],
+  [
+    "miniboss who is no boss",
+    (f) => f.run.minibosses = [{ wave: 5, bandit: "bandit" }],
+    'miniboss 1: the bandit "bandit" must be a boss',
+  ],
+  [
+    "wave of a miniboss",
+    (f) => {
+      loose(f).bandits[0].boss = true;
+      f.run.minibosses = [{ wave: 0, bandit: "bandit" }];
+    },
+    'miniboss 1: "wave" must be a whole number',
+  ],
   ["boss health", (f) => f.run.stops[1]!.bossHealth = 0, 'stop 2: "bossHealth" must be greater'],
   ["wanted group", (f) => wanted(f, [{ bandit: "ghost" }]), '"ghost" does not exist'],
   [

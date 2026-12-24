@@ -72,6 +72,18 @@ Deno.test("a battle uses the vault, the cash of the stop and the unlocks of the 
   assertEquals([battle.unlocked, battle.map.id], [["pete"], "plain"]);
 });
 
+Deno.test("a battle uses the shrinking bounties of its stop (FR-021 of 008)", () => {
+  const game = gameFiles(rawFiles());
+  game.run.stops.forEach((stop, i) => stop.bountyLoss = i / 100);
+  const run = testRun();
+  travel(run, 0);
+  assertEquals(battleOf(contentFrom(game), run).bountyLoss, 0);
+  finishBattle(content, run, 200);
+  choose(content, run, 0);
+  travel(run, 1);
+  assertEquals(battleOf(contentFrom(game), run).bountyLoss, 0.01);
+});
+
 Deno.test("a line gives its next step that is still locked", () => {
   const run = testRun();
   const first = () => gainsAt(run, 1)[0];

@@ -2,6 +2,7 @@
 
 import type { GameMap, Spot } from "../sim/content.ts";
 import { type GameEvent, isSlowed, type Round, speedOf, STEPS_PER_SECOND } from "../sim/round.ts";
+import { fixedNumbers, scatter } from "./scenery.ts";
 import { createTrail, type Point, positionAt, type Trail } from "../sim/trail.ts";
 import {
   box,
@@ -75,7 +76,8 @@ interface Layout {
 function createLayout({ width, height, trail }: GameMap, isUpright: boolean): Layout {
   if (isUpright) {
     const placed = createTrail(trail.map(([x, y]) => [y, x]));
-    const bank = { x: placed.points.at(-1)!.x - BANK_WIDTH / 2, y: width - 0.05 };
+    const end = placed.points.at(-1)!;
+    const bank = { x: end.x - BANK_WIDTH / 2, y: end.y + 1.55 };
     const place = ({ x, y }: Point) => ({ x: y, y: x });
     return { width: height, height: width, place, trail: placed, bank };
   }
@@ -271,12 +273,6 @@ export function createRenderer(canvas: HTMLCanvasElement, firstMap: GameMap): Re
   };
 }
 
-/** The same sequence of numbers from 0 to 1 every time, so that the scenery never changes. */
-function fixedNumbers(seed: number): () => number {
-  let value = seed;
-  return () => (value = value * 48271 % 2147483647) / 2147483647;
-}
-
 function drawBackground(pen: Pen, layout: Layout, { look, spots }: GameMap) {
   const { width, height, trail, bank, place } = layout;
   box(pen, 0, 0, width, height, look.ground);
@@ -291,23 +287,9 @@ function drawBackground(pen: Pen, layout: Layout, { look, spots }: GameMap) {
   const middle = bank.x + BANK_WIDTH / 2;
   const occupied = [{ x: middle, y: bank.y }, { x: middle, y: bank.y - 1.4 }, ...spots.map(place)];
   for (let d = 0; d < trail.length; d += 0.3) occupied.push(positionAt(trail, d));
-  const things = SCENERY[look.scenery];
-  for (let tries = 0, placed = 0; tries < 400 && placed < 16; tries++) {
-    const at = { x: 0.4 + next() * (width - 0.8), y: 0.8 + next() * (height - 1.1) };
-    if (occupied.some((other) => Math.hypot(other.x - at.x, other.y - at.y) < 1.15)) continue;
-    occupied.push(at);
-    things[placed++ % things.length]!(pen, at);
-  }
+  scatter(pen, look.scenery, width, height, occupied, next);
   drawBank(pen, bank);
 }
-
-/** What stands around on each kind of map. */
-const SCENERY: Record<GameMap["look"]["scenery"], ((pen: Pen, at: Point) => void)[]> = {
-  prairie: [drawCactus, drawCactus, drawRock],
-  railway: [drawCrate, drawCactus, drawRails, drawCrate],
-  mine: [drawRock, drawCart, drawCrate],
-  canyon: [drawButte, drawRock, drawCactus],
-};
 
 function drawTrail(pen: Pen, points: readonly Point[], color: string) {
   pen.lineJoin = "round";
@@ -326,64 +308,6 @@ function drawTrail(pen: Pen, points: readonly Point[], color: string) {
   line(0.98, color);
   line(0.5, "rgb(80 35 5 / 14%)", [0.02, 0.5]);
   line(0.42, color);
-}
-
-function drawCrate(pen: Pen, { x, y }: Point) {
-  oval(pen, x, y + 0.04, 0.8, 0.22, "rgb(60 30 10 / 25%)");
-  box(pen, x - 0.33, y - 0.52, 0.66, 0.56, INK);
-  box(pen, x - 0.28, y - 0.47, 0.56, 0.46, "#a8743f");
-  box(pen, x - 0.28, y - 0.3, 0.56, 0.04, INK);
-  box(pen, x - 0.28, y - 0.15, 0.56, 0.04, INK);
-}
-
-function drawRails(pen: Pen, { x, y }: Point) {
-  for (let i = -2; i <= 2; i++) box(pen, x + i * 0.22 - 0.05, y - 0.32, 0.1, 0.44, "#6b4a30");
-  for (const top of [-0.25, 0]) box(pen, x - 0.58, y + top, 1.16, 0.06, "#5c6167");
-}
-
-function drawCart(pen: Pen, { x, y }: Point) {
-  oval(pen, x, y + 0.06, 0.9, 0.22, "rgb(60 30 10 / 25%)");
-  for (const [dx, color] of [[-0.18, "#d9a93a"], [0.02, "#8f6f55"], [0.2, "#d9a93a"]] as const) {
-    circle(pen, x + dx, y - 0.48, 0.15, INK);
-    circle(pen, x + dx, y - 0.48, 0.11, color);
-  }
-  box(pen, x - 0.4, y - 0.46, 0.8, 0.42, INK);
-  box(pen, x - 0.35, y - 0.41, 0.7, 0.32, "#6d7278");
-  for (const dx of [-0.22, 0.22]) circle(pen, x + dx, y, 0.12, INK);
-}
-
-function drawButte(pen: Pen, { x, y }: Point) {
-  oval(pen, x, y + 0.04, 1.1, 0.26, "rgb(60 30 10 / 25%)");
-  box(pen, x - 0.42, y - 0.62, 0.84, 0.66, "#9c4f30");
-  box(pen, x - 0.3, y - 0.92, 0.6, 0.32, "#b5623d");
-  box(pen, x - 0.42, y - 0.42, 0.84, 0.08, "#c97c50");
-  box(pen, x - 0.3, y - 0.78, 0.6, 0.06, "#d79064");
-}
-
-function drawCactus(pen: Pen, { x, y }: Point) {
-  oval(pen, x, y + 0.02, 0.6, 0.18, "rgb(60 30 10 / 25%)");
-  pen.lineCap = "round";
-  pen.lineJoin = "round";
-  for (const [width, color] of [[0.24, "#2f5a34"], [0.15, "#4c8a4c"]] as const) {
-    pen.lineWidth = width;
-    pen.strokeStyle = color;
-    pen.beginPath();
-    pen.moveTo(x, y - 0.05);
-    pen.lineTo(x, y - 0.75);
-    pen.moveTo(x, y - 0.3);
-    pen.lineTo(x - 0.24, y - 0.3);
-    pen.lineTo(x - 0.24, y - 0.5);
-    pen.moveTo(x, y - 0.22);
-    pen.lineTo(x + 0.24, y - 0.22);
-    pen.lineTo(x + 0.24, y - 0.42);
-    pen.stroke();
-  }
-}
-
-function drawRock(pen: Pen, { x, y }: Point) {
-  oval(pen, x, y + 0.06, 0.8, 0.24, "rgb(60 30 10 / 25%)");
-  oval(pen, x, y - 0.1, 0.62, 0.42, "#8f6f55");
-  oval(pen, x - 0.06, y - 0.17, 0.4, 0.22, "#ab8a6c");
 }
 
 function drawBank(pen: Pen, { x, y }: Point) {
