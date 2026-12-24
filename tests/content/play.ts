@@ -14,6 +14,7 @@ import {
   isOver,
   type Round,
   step,
+  trainingPrice,
 } from "../../src/sim/round.ts";
 
 export function shippedContent(): Content {
@@ -42,9 +43,10 @@ export function playBattle(content: Content, battle: Battle, orders: Command[]):
 
 function priceOf(command: Command, { content, towers }: Round): number {
   if (command.kind === "build") return content.towers.find((t) => t.id === command.tower)!.price;
-  if (command.kind !== "upgrade") return 0;
-  const { type } = towers.find((tower) => tower.spot.id === command.spot)!;
-  return type.upgrades!.find((t) => t.id === command.tower)!.price;
+  if (command.kind !== "upgrade" && command.kind !== "train") return 0;
+  const tower = towers.find((tower) => tower.spot.id === command.spot)!;
+  if (command.kind === "train") return trainingPrice(tower) ?? 0;
+  return tower.type.upgrades!.find((t) => t.id === command.tower)!.price;
 }
 
 /** How much of the trail is within range of a point, separately for each uninterrupted stretch. */

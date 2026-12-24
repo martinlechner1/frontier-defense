@@ -1,5 +1,7 @@
 import { STEPS_PER_SECOND } from "../sim/round.ts";
 
+/** How much faster than the seconds in the game data a battle runs at 1x speed. */
+export const PACE = 2;
 const STEP_MS = 1000 / STEPS_PER_SECOND;
 /** Longer gaps are skipped, so that the game never has to catch up for long. */
 const MAX_GAP_MS = 250;
@@ -31,7 +33,7 @@ export function createClock(): Clock {
     speed: 1,
     advance(nowMs) {
       if (isPaused) return 0;
-      waiting += Math.min(nowMs - (last ?? nowMs), MAX_GAP_MS) * this.speed;
+      waiting += Math.min(nowMs - (last ?? nowMs), MAX_GAP_MS) * PACE * this.speed;
       last = nowMs;
       // The tiny addition keeps rounding errors from delaying a step by a whole frame.
       const steps = Math.floor(waiting / STEP_MS + 1e-6);

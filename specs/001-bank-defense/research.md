@@ -24,8 +24,9 @@
 ## 3. Time and determinism
 
 - **Decision**: The simulation advances in steps of 1/60 s. The web layer collects elapsed time and
-  runs as many steps as are due: two or four times as many at 2x and 4x speed, none while paused. At most 0.25 s is
-  made up per frame.
+  runs as many steps as are due: 120 per second at 1x speed, two or four times as many at 2x and 4x,
+  none while paused. At most 0.25 s is made up per frame. Seconds in the game data are therefore half a
+  second on the screen at 1x.
 - **Rationale**: The result depends only on the content and on which command was given at which step.
   A higher speed and 30 or 120 frames per second therefore cannot change the outcome.
 - **Details**: Waves are fully defined by data, so no random source is built. If one is ever needed, it

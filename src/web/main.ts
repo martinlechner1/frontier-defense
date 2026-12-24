@@ -198,7 +198,7 @@ function startGame(content: Content) {
       round,
       partOfStep: clock.partOfStep,
       selectedSpot: selection.spot,
-      chosenRange: options.find((option) => option.id === selection.choice)?.range,
+      chosenRange: options.find((option) => option.id === selection.choice)?.stats?.range,
     });
     // On the other half of the map, so that the spot stays visible.
     const panelAtBottom = renderer.isInUpperHalf(selection.spot);

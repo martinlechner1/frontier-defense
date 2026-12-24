@@ -9,6 +9,7 @@ import type {
   TowerType,
   WaveGroup,
 } from "./content.ts";
+import { type Stats, statsAt } from "./levels.ts";
 import { createTrail, type Point, positionAt, type Trail } from "./trail.ts";
 
 export const STEPS_PER_SECOND = 60;
@@ -21,9 +22,11 @@ export interface Tower {
   readonly spot: Spot;
   /** Changes with every upgrade. */
   type: TowerType;
-  /** 1 for a base tower, and 1 more with every upgrade. */
+  /** How well trained it is, from 1 to 3. A new type starts at 1. */
   level: number;
-  /** All cash paid for it, including upgrades. */
+  /** What it can do at its level. */
+  stats: Stats;
+  /** All cash paid for it, including upgrades and training. */
   paid: number;
   /** The step from which on the tower can shoot again. */
   readyAt: number;
@@ -106,6 +109,7 @@ export type Command =
   | { kind: "build"; spot: string; tower: string }
   /** The tower is the type that the one on the spot becomes. */
   | { kind: "upgrade"; spot: string; tower: string }
+  | { kind: "train"; spot: string }
   | { kind: "sell"; spot: string };
 
 export type Result = { ok: true } | { ok: false; reason: string };
@@ -153,6 +157,8 @@ export function apply(round: Round, command: Command): Result {
       return build(round, command.spot, command.tower);
     case "upgrade":
       return upgrade(round, command.spot, command.tower);
+    case "train":
+      return train(round, command.spot);
     case "sell":
       return sell(round, command.spot);
   }
@@ -242,7 +248,8 @@ function build(round: Round, spotId: string, towerId: string): Result {
   if (round.towers.some((t) => t.spot === spot)) return rejected("the spot is occupied");
   if (round.cash < type.price) return rejected("not enough cash");
   round.cash -= type.price;
-  round.towers.push({ spot, type, level: 1, paid: type.price, readyAt: round.step });
+  const stats = statsAt(round.content, type, 1);
+  round.towers.push({ spot, type, level: 1, stats, paid: type.price, readyAt: round.step });
   return { ok: true };
 }
 
@@ -256,8 +263,29 @@ function upgrade(round: Round, spotId: string, towerId: string): Result {
   round.cash -= type.price;
   tower.paid += type.price;
   tower.type = type;
-  tower.level++;
+  setLevel(round, tower, 1);
   return { ok: true };
+}
+
+/** What the next level of a tower costs, or nothing if there is none. */
+export const trainingPrice = ({ type, level }: Tower): number | undefined =>
+  type.training[level - 1];
+
+function train(round: Round, spotId: string): Result {
+  const tower = round.towers.find((t) => t.spot.id === spotId);
+  if (!tower) return rejected("no tower here");
+  const price = trainingPrice(tower);
+  if (price === undefined) return rejected("the tower is fully trained");
+  if (round.cash < price) return rejected("not enough cash");
+  round.cash -= price;
+  tower.paid += price;
+  setLevel(round, tower, tower.level + 1);
+  return { ok: true };
+}
+
+function setLevel(round: Round, tower: Tower, level: number) {
+  tower.level = level;
+  tower.stats = statsAt(round.content, tower.type, level);
 }
 
 /** What the player gets back for a tower, in whole dollars. */
@@ -415,9 +443,9 @@ function fireTowers(round: Round, events: GameEvent[]) {
   const inOrder = [...round.bandits].sort((a, b) => b.distance - a.distance);
   for (const tower of round.towers) {
     if (tower.readyAt > round.step) continue;
-    const { spot, type } = tower;
-    const { effect } = type;
-    const inRange = inOrder.filter((b) => isWithin(positions.get(b)!, spot, type.range));
+    const { spot, type, stats } = tower;
+    const { effect } = stats;
+    const inRange = inOrder.filter((b) => isWithin(positions.get(b)!, spot, stats.range));
     const healer = type.healersFirst && inRange.find((bandit) => bandit.type.healing);
     const count = effect.kind === "blast" ? 1 : effect.targets ?? 1;
     const targets = healer ? [healer] : inRange.slice(0, count);
@@ -427,8 +455,9 @@ function fireTowers(round: Round, events: GameEvent[]) {
   }
 }
 
-function shoot(round: Round, { spot, type }: Tower, target: Bandit, events: GameEvent[]) {
-  const { effect, flightTime } = type;
+function shoot(round: Round, { spot, type, stats }: Tower, target: Bandit, events: GameEvent[]) {
+  const { effect } = stats;
+  const { flightTime } = type;
   const flight = toSteps(flightTime);
   const aim = positionAt(round.trail, target.distance + speedOf(round, target) * flight);
   round.shots.push({ effect, target: target.number, aim, landsAt: round.step + flight });

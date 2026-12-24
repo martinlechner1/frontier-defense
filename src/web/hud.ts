@@ -2,7 +2,9 @@
 
 import type { Content } from "../sim/content.ts";
 import { previewWave } from "../sim/preview.ts";
-import { type GameEvent, nextInterest, type Round } from "../sim/round.ts";
+import { type GameEvent, nextInterest, type Round, type Tower } from "../sim/round.ts";
+import { LEVELS, type Stats } from "../sim/levels.ts";
+import { compare } from "./stats.ts";
 import type { Speed } from "./clock.ts";
 import { drawPortrait } from "./figures.ts";
 import { type Option, towerAt } from "./options.ts";
@@ -54,6 +56,7 @@ export function createHud(content: Content, actions: HudActions): Hud {
   const paused = element("paused");
   const panel = element("choices");
   const panelTitle = element("panel-title");
+  const stats = element("stats");
   const optionList = element("options");
   const optionInfo = element("option-info");
   const confirm = element<HTMLButtonElement>("confirm");
@@ -112,7 +115,7 @@ export function createHud(content: Content, actions: HudActions): Hud {
 
   /** Builds the buttons only when the options change: a button replaced during a tap loses the tap. */
   function buildOptions(options: Option[]) {
-    const key = options.map((option) => option.command.kind + option.id).join();
+    const key = options.map(({ id, name }) => id + name).join();
     if (key === shownOptions) return;
     shownOptions = key;
     optionButtons = options.map((option) => {
@@ -128,6 +131,34 @@ export function createHud(content: Content, actions: HudActions): Hud {
     optionList.replaceChildren(...optionButtons);
   }
 
+  function showTitle(tower: Tower | undefined) {
+    panelTitle.replaceChildren();
+    if (!tower) return;
+    const stars = document.createElement("span");
+    stars.className = "stars";
+    stars.role = "img";
+    stars.ariaLabel = `level ${tower.level} of ${LEVELS}`;
+    stars.append("★".repeat(tower.level));
+    const missing = document.createElement("span");
+    missing.append("★".repeat(LEVELS - tower.level));
+    stars.append(missing);
+    panelTitle.append(tower.type.name, " ", stars);
+  }
+
+  /** What the tower can do now, or what a purchase would change. */
+  function showStats(now: Stats | undefined, then: Stats | undefined) {
+    const after = then ?? now;
+    const changes = after ? compare(now, after) : [];
+    stats.replaceChildren(...changes.map(({ name, before, now }) => {
+      const item = document.createElement("li");
+      const value = document.createElement("strong");
+      value.textContent = before === undefined ? now : `${before} → ${now}`;
+      item.classList.toggle("changed", before !== undefined);
+      item.append(`${name} `, value);
+      return item;
+    }));
+  }
+
   function showPanel({ round, selection, options, panelAtBottom }: HudView) {
     panel.hidden = options.length === 0;
     if (options.length === 0) return;
@@ -139,14 +170,16 @@ export function createHud(content: Content, actions: HudActions): Hud {
     });
 
     const tower = towerAt(round, selection.spot);
-    panelTitle.textContent = tower ? `${tower.type.name}, level ${tower.level}` : "";
     const chosen = options.find((option) => option.id === selection.choice);
+    showTitle(tower);
+    showStats(tower?.stats, chosen?.stats);
     if (!chosen) optionInfo.textContent = tower ? tower.type.description : "Choose a tower.";
     else if (chosen.missing === 0) {
+      const level = chosen.losesLevel ? " Starts at level 1 again." : "";
       const cost = chosen.interestLost > 0
         ? ` Costs ${dollars(chosen.interestLost)} interest.`
         : "";
-      optionInfo.textContent = chosen.description + cost;
+      optionInfo.textContent = chosen.description + level + cost;
     } else {
       optionInfo.textContent = `${chosen.description} You need ${dollars(chosen.missing)} more.`;
     }

@@ -50,6 +50,7 @@ simulation uses no random numbers of its own.
 | `{ kind: "startWave" }` | a wave is running, or the round is over |
 | `{ kind: "build", spot, tower }` | the spot is unknown or occupied, the tower type is unknown, the cash is too low, or the round is over |
 | `{ kind: "upgrade", spot, tower }` | the spot has no tower, its tower cannot become this type, the upgrade is locked, the cash is too low, or the round is over |
+| `{ kind: "train", spot }` | the spot has no tower, the tower has level 3, the cash is too low, or the round is over |
 | `{ kind: "sell", spot }` | the spot is unknown or empty, or the round is over |
 
 `Result` is `{ ok: true }` or `{ ok: false, reason }`. A rejected command changes nothing.

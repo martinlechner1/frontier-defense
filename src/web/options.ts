@@ -1,4 +1,5 @@
 import type { TowerType } from "../sim/content.ts";
+import { type Stats, statsAt } from "../sim/levels.ts";
 import {
   type Command,
   isOver,
@@ -6,6 +7,7 @@ import {
   refundFor,
   type Round,
   type Tower,
+  trainingPrice,
 } from "../sim/round.ts";
 
 import { dollars } from "./page.ts";
@@ -17,8 +19,10 @@ export interface Option {
   description: string;
   /** Missing for selling. */
   price?: number;
-  /** The range the tower would have. */
-  range?: number;
+  /** What the tower could do then. Missing for selling. */
+  stats?: Stats;
+  /** The tower is trained, and this would take it back to level 1. */
+  losesLevel: boolean;
   /** How much less interest the bank would pay next if this were bought now. */
   interestLost: number;
   /** How much cash is missing. 0 if it is enough. */
@@ -34,30 +38,54 @@ export const towerAt = (round: Round, spot: string | undefined): Tower | undefin
 /** What is possible at a spot right now: building, or upgrading and selling. */
 export function optionsFor(round: Round, spot: string | undefined): Option[] {
   if (spot === undefined || isOver(round)) return [];
-  const purchase = (kind: "build" | "upgrade", type: TowerType): Option => {
-    const { id, name, description, price, range } = type;
+  const purchase = (
+    { price, ...rest }: Omit<Option, "interestLost" | "missing"> & { price: number },
+  ): Option => {
     return {
-      id: `${kind}:${id}`,
-      name,
-      description,
+      ...rest,
       price,
-      range,
       interestLost: nextInterest(round) - nextInterest(round, Math.max(0, round.cash - price)),
       missing: Math.max(0, price - round.cash),
-      confirm: kind === "build" ? "Build" : "Upgrade",
-      command: { kind, spot, tower: id },
     };
   };
+  const become = (kind: "build" | "upgrade", type: TowerType, losesLevel: boolean): Option =>
+    purchase({
+      id: `${kind}:${type.id}`,
+      name: type.name,
+      description: type.description,
+      price: type.price,
+      stats: statsAt(round.content, type, 1),
+      losesLevel,
+      confirm: kind === "build" ? "Build" : "Upgrade",
+      command: { kind, spot, tower: type.id },
+    });
 
   const tower = towerAt(round, spot);
-  if (!tower) return round.content.towers.map((type) => purchase("build", type));
+  if (!tower) return round.content.towers.map((type) => become("build", type, false));
   const options = (tower.type.upgrades ?? [])
     .filter((type) => round.battle.unlocked.includes(type.id))
-    .map((type) => purchase("upgrade", type));
+    .map((type) => become("upgrade", type, tower.level > 1));
+  const canChange = options.length > 0;
+  const price = trainingPrice(tower);
+  if (price !== undefined) {
+    options.unshift(purchase({
+      id: "train",
+      name: `Level ${tower.level + 1}`,
+      description: (tower.stats.effect.kind === "slow"
+        ? "Slows for longer and reaches further."
+        : "More damage and range.") + (canChange ? " Lost if the type changes." : ""),
+      price,
+      stats: statsAt(round.content, tower.type, tower.level + 1),
+      losesLevel: false,
+      confirm: "Train",
+      command: { kind: "train", spot },
+    }));
+  }
   options.push({
     id: "sell",
     name: "Sell",
     description: `You get ${dollars(refundFor(round, tower))} back.`,
+    losesLevel: false,
     interestLost: 0,
     missing: 0,
     confirm: "Sell",

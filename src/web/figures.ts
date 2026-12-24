@@ -152,7 +152,7 @@ export function drawTower(
     circle(pen, 0.27, -0.03, 0.08, "#e3b58c");
   }
   pen.restore();
-  drawMark(pen, x, y + 0.44, level);
+  drawStars(pen, x, y + 0.44, level);
 }
 
 function drawClothes(pen: Pen, sprite: TowerSprite) {
@@ -221,31 +221,23 @@ export function drawFire(pen: Pen, { x, y }: Point, radius: number, now: number,
   pen.globalAlpha = 1;
 }
 
-/** The sign in front of an upgraded tower: a chevron for level 2 and a star for level 3. */
-function drawMark(pen: Pen, x: number, y: number, level: number) {
-  if (level === 1) return;
-  pen.lineCap = "round";
+/** The level of a tower: one to three sheriff's stars in front of it. */
+function drawStars(pen: Pen, x: number, y: number, level: number) {
   pen.lineJoin = "round";
-  for (const [width, color] of [[0.17, INK], [0.08, "#ffd75e"]] as const) {
+  for (let star = 0; star < level; star++) {
+    const middle = x + (star - (level - 1) / 2) * 0.32;
     pen.beginPath();
-    if (level === 2) {
-      pen.moveTo(x - 0.16, y + 0.05);
-      pen.lineTo(x, y - 0.07);
-      pen.lineTo(x + 0.16, y + 0.05);
-    } else {
-      for (let i = 0; i <= 10; i++) {
-        const radius = i % 2 === 0 ? 0.2 : 0.09;
-        const angle = i * TAU / 10 - TAU / 4;
-        pen.lineTo(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius);
-      }
+    for (let i = 0; i < 10; i++) {
+      const radius = i % 2 === 0 ? 0.17 : 0.08;
+      const angle = i * TAU / 10 - TAU / 4;
+      pen.lineTo(middle + Math.cos(angle) * radius, y + Math.sin(angle) * radius);
     }
-    pen.lineWidth = width;
-    pen.strokeStyle = color;
+    pen.closePath();
+    pen.lineWidth = 0.09;
+    pen.strokeStyle = INK;
     pen.stroke();
-    if (level > 2 && color !== INK) {
-      pen.fillStyle = color;
-      pen.fill();
-    }
+    pen.fillStyle = "#ffd75e";
+    pen.fill();
   }
 }
 

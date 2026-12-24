@@ -5,6 +5,7 @@
     "description": "Cheap and steady. Hits one bandit at a time.",
     "look": { "sprite": "gunslinger", "color": "#b5522b" },
     "price": 50,
+    "training": [30, 45],
     "range": 2.4,
     "cooldown": 0.8,
     "flightTime": 0.12,
@@ -17,6 +18,7 @@
         "look": { "sprite": "marksman", "color": "#3d5a80" },
         "healersFirst": true,
         "price": 145,
+        "training": [115, 175],
         "range": 4.2,
         "cooldown": 2.9,
         "flightTime": 0.08,
@@ -29,6 +31,7 @@
             "look": { "sprite": "marksman", "color": "#6b4a2f" },
             "healersFirst": true,
             "price": 170,
+            "training": [220, 330],
             "range": 5,
             "cooldown": 5.2,
             "flightTime": 0.08,
@@ -41,6 +44,7 @@
             "look": { "sprite": "marksman", "color": "#2b2b33" },
             "healersFirst": true,
             "price": 190,
+            "training": [230, 345],
             "range": 4.7,
             "cooldown": 3.2,
             "flightTime": 0.08,
@@ -54,6 +58,7 @@
         "description": "Every shot hits three bandits. Short range.",
         "look": { "sprite": "shotgun", "color": "#7a3b2e" },
         "price": 110,
+        "training": [95, 145],
         "range": 2.1,
         "cooldown": 1.1,
         "flightTime": 0.1,
@@ -65,10 +70,11 @@
             "description": "Every shot hits five bandits, and harder.",
             "look": { "sprite": "shotgun", "color": "#a3262a" },
             "price": 150,
+            "training": [230, 340],
             "range": 2.2,
             "cooldown": 1.1,
             "flightTime": 0.1,
-            "effect": { "kind": "damage", "amount": 39, "targets": 5 }
+            "effect": { "kind": "damage", "amount": 31, "targets": 5 }
           },
           {
             "id": "fan-shooter",
@@ -76,10 +82,11 @@
             "description": "Two guns, very fast. Weak against armour.",
             "look": { "sprite": "fan", "color": "#c9862b" },
             "price": 140,
+            "training": [215, 320],
             "range": 2.2,
             "cooldown": 0.22,
             "flightTime": 0.1,
-            "effect": { "kind": "damage", "amount": 16, "targets": 2 }
+            "effect": { "kind": "damage", "amount": 14, "targets": 2 }
           }
         ]
       },
@@ -89,6 +96,7 @@
         "description": "Slows bandits down instead of shooting.",
         "look": { "sprite": "lasso", "color": "#a5732f" },
         "price": 40,
+        "training": [55, 80],
         "range": 2.5,
         "cooldown": 1,
         "flightTime": 0.2,
@@ -100,6 +108,7 @@
             "description": "Catches four bandits at once.",
             "look": { "sprite": "lasso", "color": "#c0392b" },
             "price": 80,
+            "training": [100, 155],
             "range": 2.9,
             "cooldown": 0.9,
             "flightTime": 0.2,
@@ -111,6 +120,7 @@
             "description": "Slows one bandit almost to a stop.",
             "look": { "sprite": "lasso", "color": "#4c5866" },
             "price": 55,
+            "training": [85, 130],
             "range": 2.6,
             "cooldown": 0.8,
             "flightTime": 0.2,
@@ -126,6 +136,7 @@
     "description": "A small blast that hits groups. Slow.",
     "look": { "sprite": "dynamiter", "color": "#4f6b3a" },
     "price": 120,
+    "training": [70, 110],
     "range": 2.2,
     "cooldown": 2.4,
     "flightTime": 0.55,
@@ -137,6 +148,7 @@
         "description": "A much larger blast for whole gangs.",
         "look": { "sprite": "keg", "color": "#5d7f8c" },
         "price": 150,
+        "training": [160, 245],
         "range": 2.5,
         "cooldown": 2.3,
         "flightTime": 0.6,
@@ -148,14 +160,15 @@
             "description": "The ground keeps burning after the blast.",
             "look": { "sprite": "fire", "color": "#8a2f1c" },
             "price": 160,
+            "training": [300, 450],
             "range": 2.6,
             "cooldown": 2.6,
             "flightTime": 0.6,
             "effect": {
               "kind": "blast",
-              "amount": 50,
+              "amount": 45,
               "radius": 1.6,
-              "fire": { "amount": 12, "interval": 0.5, "duration": 3 }
+              "fire": { "amount": 11, "interval": 0.5, "duration": 3 }
             }
           }
         ]
@@ -166,6 +179,7 @@
         "description": "Strong, but with a tiny blast.",
         "look": { "sprite": "nitro", "color": "#3f8f7a" },
         "price": 155,
+        "training": [165, 250],
         "range": 2.4,
         "cooldown": 2.4,
         "flightTime": 0.5,
@@ -177,6 +191,7 @@
             "description": "A strong blast that ignores armour.",
             "look": { "sprite": "miner", "color": "#5a4a7a" },
             "price": 200,
+            "training": [285, 430],
             "range": 2.5,
             "cooldown": 2.4,
             "flightTime": 0.5,

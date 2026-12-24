@@ -155,18 +155,48 @@ button:focus-visible {
 }
 
 #panel-title {
-  flex-basis: 100%;
   font-size: 14px;
+  white-space: nowrap;
 }
 
 #panel-title:empty {
   display: none;
 }
 
+#panel-title .stars {
+  color: var(--gold);
+  letter-spacing: 1px;
+}
+
+#panel-title .stars span {
+  color: var(--ink);
+}
+
+/* Next to the title if there is enough space, otherwise below it. */
+#stats {
+  flex: 1 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+#stats:empty {
+  display: none;
+}
+
+#stats .changed strong {
+  color: var(--gold);
+}
+
 #options {
   flex-basis: 100%;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
   gap: 6px;
 }
 
@@ -525,6 +555,14 @@ button:focus-visible {
     aspect-ratio: 9 / 16;
   }
 
+  /* As wide as the screen, as the map is often narrower. */
+  #choices {
+    left: 50%;
+    right: auto;
+    width: calc(100dvw - var(--left) - var(--right) - 12px);
+    transform: translateX(-50%);
+  }
+
   #side {
     width: 100%;
     max-width: 560px;
@@ -548,10 +586,6 @@ button:focus-visible {
 
   #pace {
     grid-template-columns: 84px 58px;
-  }
-
-  #options {
-    grid-template-columns: repeat(2, 1fr);
   }
 
   #overworld {

@@ -62,6 +62,12 @@ const cases: [string, (f: Files) => void, string][] = [
   ],
   ["duplicate bandit", (f) => f.bandits.push(f.bandits[0]!), 'the id "bandit" is used twice'],
   ["duplicate spot", (f) => f.map.spots[1]!.id = "a", 'the id "a" is used twice'],
+  ["training", (f) => f.towers[0]!.training = [30], '"training" must be two whole numbers greater'],
+  [
+    "free training",
+    (f) => f.towers[0]!.upgrades![0]!.training = [0, 5],
+    '"training" must be two whole numbers greater than 0',
+  ],
   ["cooldown", (f) => f.towers[0]!.cooldown = 0, '"cooldown" must be greater than 0'],
   ["negative flight", (f) => f.towers[0]!.flightTime = -1, '"flightTime" must be at least 0'],
   [

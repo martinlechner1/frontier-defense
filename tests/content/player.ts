@@ -2,7 +2,15 @@
 
 import type { Content } from "../../src/sim/content.ts";
 import type { Stop } from "../../src/sim/overworld.ts";
-import { apply, type Command, createRound, isOver, type Round, step } from "../../src/sim/round.ts";
+import {
+  apply,
+  type Command,
+  createRound,
+  isOver,
+  type Round,
+  step,
+  trainingPrice,
+} from "../../src/sim/round.ts";
 import {
   battleOf,
   createRun,
@@ -75,14 +83,22 @@ function fight(round: Round, random: Random) {
           price: next.price,
         }))
     );
+    // Training is lost with a change of type, so only towers that cannot change are trained.
+    const trainings = round.towers.flatMap((tower) => {
+      const price = trainingPrice(tower);
+      const canChange = tower.type.upgrades?.some((next) => battle.unlocked.includes(next.id));
+      if (price === undefined || canChange) return [];
+      return [{ command: { kind: "train", spot: tower.spot.id } as const, price }];
+    });
+    const better = [...upgrades, ...trainings];
     const spot = spots.find((id) => !round.towers.some((tower) => tower.spot.id === id));
-    const mayBuild = round.towers.length < 2 || upgrades.length === 0 || random() > upgradeShare;
+    const mayBuild = round.towers.length < 2 || better.length === 0 || random() > upgradeShare;
     if (spot && mayBuild) {
       const isBlast = round.towers.length > 0 && random() < blastShare;
       const { id, price } = content.towers[isBlast ? 1 : 0]!;
       return { command: { kind: "build", spot, tower: id }, price };
     }
-    return upgrades.length > 0 ? pick(upgrades, random) : undefined;
+    return better.length > 0 ? pick(better, random) : undefined;
   }
 
   let order = nextOrder();

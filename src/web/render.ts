@@ -204,7 +204,7 @@ export function createRenderer(canvas: HTMLCanvasElement, firstMap: GameMap): Re
       const selected = map.spots.find((spot) => spot.id === selectedSpot);
       if (selected) {
         const tower = round.towers.find((tower) => tower.spot === selected);
-        if (tower) drawRange(place(selected), tower.type.range);
+        if (tower) drawRange(place(selected), tower.stats.range);
         if (chosenRange) drawRange(place(selected), chosenRange);
       }
       for (const { at, radius, endsAt } of round.fires) {

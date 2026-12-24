@@ -1,6 +1,7 @@
 import { assert, assertEquals } from "@std/assert";
 import { files } from "../../src/data.ts";
 import { linesOf, type TowerType, validateContent } from "../../src/sim/content.ts";
+import { type Stats, statsAt } from "../../src/sim/levels.ts";
 import { familyOf, shippedContent } from "./play.ts";
 
 Deno.test("the shipped game data is valid", () => {
@@ -87,4 +88,15 @@ Deno.test("every bandit type belongs to a gang", () => {
     ...gang.wanted ?? [],
   ]);
   assertEquals(new Set(groups.map((group) => group.bandit)).size, bandits.length);
+});
+
+Deno.test("training makes every tower better, and level 3 costs more than level 2 (007)", () => {
+  const content = shippedContent();
+  for (const type of all) {
+    const [first, second, third] = [1, 2, 3].map((level) => statsAt(content, type, level));
+    const power = ({ effect }: Stats) => effect.kind === "slow" ? effect.duration : effect.amount;
+    assert(power(first!) < power(second!) && power(second!) < power(third!), type.name);
+    assert(first!.range < second!.range && second!.range < third!.range, type.name);
+    assert(type.training[0] < type.training[1], type.name);
+  }
 });

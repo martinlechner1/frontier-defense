@@ -14,6 +14,7 @@ export interface RawTower {
   name: string;
   description: string;
   price: number;
+  training: number[];
   range: number;
   cooldown: number;
   flightTime: number;
@@ -27,6 +28,7 @@ const tower = (id: string, price: number, amount: number, upgrades?: RawTower[])
   name: id,
   description: `This is the ${id}.`,
   price,
+  training: [30, 60],
   range: 2,
   cooldown: 1,
   flightTime: 0.1,
@@ -90,6 +92,7 @@ export function gameFiles({ towers, bandits, waves, map, round }: BattleFiles) {
       refundShare: round.refundShare,
       interest: round.interest,
       stops: Array.from({ length: 6 }, () => ({ cash: round.cash, strength: 1, bossHealth: 1 })),
+      levels: [{ power: 1.5, range: 1.1 }, { power: 2, range: 1.25 }],
       wantedStrength: 1.5,
       waves: { skirmish: [1, 1], wanted: [1, 1], hideout: 1 },
       gold: { wanted: 20, town: 80, instead: 10 },

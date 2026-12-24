@@ -213,7 +213,8 @@ screen, switch on flight mode and play again.
 - **FR-023**: Every action MUST be possible by touch alone and with the mouse alone. No information
   may depend on hovering. On a desktop computer, pausing MUST also have a key.
 - **FR-024**: The player MUST be able to pause, resume and switch between 1x, 2x and 4x speed
-  with a single button. The speed stays until the player changes it.
+  with a single button. The speed stays until the player changes it. *On 2026-12-24 the owner doubled
+  all three: 1x is as fast as 2x was before.*
 - **FR-025**: Tower types, bandit types and building spots MUST be distinguishable by shape, not only
   by colour.
 - **FR-028**: Building and selling MUST each take two steps, so that a single accidental tap never

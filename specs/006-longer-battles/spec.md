@@ -94,7 +94,8 @@ A wanted gang ends with a fight against its boss, whose name and face are on the
 
 - **SC-001**: The difficulty of a whole run stays as it is: 35 to 55 percent of simulated runs win, and
   no single line of upgrades wins at the hideout.
-- **SC-002**: A won run takes 40 to 50 minutes at 1x speed and less than 30 minutes at 2x.
+- **SC-002**: A won run takes 40 to 50 minutes at 1x speed and less than 30 minutes at 2x. *Since the
+  owner doubled the speed on 2026-12-24, 1x is what 2x was: less than 30 minutes.*
 - **SC-003**: The largest wave holds 60 frames per second on the owner's PC and iPhone.
 - **SC-004**: After a run, the owner says that battles build up and that wanted gangs feel special.
 

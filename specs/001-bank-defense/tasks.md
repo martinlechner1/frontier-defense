@@ -140,6 +140,7 @@ network.
 - [X] T048 [US3] Add buttons for pause and speed and a pause key in `src/web/hud.ts` and `src/web/main.ts`, with building possible while paused (depends on T047)
 
 - [X] T057 [US3] Add 4x speed: one button goes from 1x to 2x, 4x and back, with failing tests first in `tests/web/clock.test.ts` and `tests/sim/determinism.test.ts`
+- [X] T058 [US3] Double all speeds: 1x is as fast as 2x was before, with failing tests first in `tests/web/clock.test.ts`
 
 **Checkpoint**: The outcome is the same at all speeds.
 

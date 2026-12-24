@@ -12,6 +12,7 @@ illustrate the format. They are not balanced.
     "name": "Gunslinger",
     "description": "Cheap and steady. Hits one bandit at a time.",
     "price": 50,
+    "training": [30, 45],
     "range": 2.5,
     "cooldown": 0.8,
     "flightTime": 0.1,
@@ -23,6 +24,7 @@ illustrate the format. They are not balanced.
         "name": "Shotgun Pete",
         "description": "Every shot hits three bandits. Short range.",
         "price": 110,
+        "training": [95, 145],
         "range": 2.1,
         "cooldown": 1.1,
         "flightTime": 0.1,
@@ -37,6 +39,9 @@ illustrate the format. They are not balanced.
 The outer list holds the towers that can be built on an empty spot. `upgrades` lists what a tower can
 become, in the same format and to any depth. The player chooses one of them and pays its `price` on
 top. A tower without `upgrades` is final.
+
+`training` holds what level 2 and level 3 of this type cost. All values are those of level 1. `levels` in
+`run.json` says how much stronger the other two are.
 
 | Effect | Optional fields |
 |--------|-----------------|
@@ -120,7 +125,8 @@ come twice as close together and for twice as long.
   "vault": 1000,
   "refundShare": 0.7,
   "interest": { "share": 0.1, "limit": 50 },
-  "stops": [{ "cash": 400, "strength": 1.3, "bossHealth": 1 }],
+  "stops": [{ "cash": 400, "strength": 1.4, "bossHealth": 1 }],
+  "levels": [{ "power": 1.4, "range": 1.08 }, { "power": 1.9, "range": 1.16 }],
   "wantedStrength": 1.15,
   "waves": { "skirmish": [6, 6], "wanted": [8, 8], "hideout": 10 },
   "gold": { "wanted": 350, "town": 450, "instead": 100 },
@@ -135,6 +141,7 @@ come twice as close together and for twice as long.
 |-------|---------|
 | `interest` | After every wave but the last, the player receives this share of the unspent cash, up to the limit. |
 | `stops` | Exactly 6: the starting cash, the strength and `bossHealth`, which multiplies the health of a wanted boss, at each stop of a path. The example shows only one. |
+| `levels` | Exactly 2: what level 2 and level 3 of every tower are multiplied with, compared with level 1. `power` is for the damage, also of fire, or for the duration of slowing. Damage is rounded to whole numbers, range to one decimal. |
 | `wantedStrength` | Multiplies the strength for wanted gangs |
 | `waves` | The smallest and the largest number of waves |
 | `gold` | For the vault: for a wanted gang, offered in towns, and instead of an unlock that is already owned |
@@ -165,6 +172,7 @@ data/towers.json, entry 2 ("sharpshooter"): "range" must be greater than 0, but 
 | Exactly one boss, and he comes alone | `wanted` of a gang |
 | At least one gang for every stop | gangs |
 | Exactly 6 stops | run |
+| Exactly two prices in `training`, and exactly 2 `levels` | towers, run |
 | At least two trail points, no two equal points in a row | maps |
 | Spots lie inside the map and at least 1.5 units apart | maps |
 | The sprite name is known | look |

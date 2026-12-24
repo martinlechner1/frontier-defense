@@ -23,7 +23,7 @@ Deno.test("an upgrade costs its price and turns the tower into the new type on i
   assertEquals(upgrade(round, "marksman"), { ok: true });
   const [tower] = round.towers;
   assertEquals([round.towers.length, tower!.spot.id, tower!.type.id], [1, "a", "marksman"]);
-  assertEquals([tower!.level, round.cash, tower!.paid], [2, 1000 - 50 - 45, 95]);
+  assertEquals([tower!.level, round.cash, tower!.paid], [1, 1000 - 50 - 45, 95]);
 });
 
 Deno.test("each type offers its own upgrades", () => {
@@ -31,7 +31,7 @@ Deno.test("each type offers its own upgrades", () => {
   assertEquals(upgrade(round, "pete"), { ok: true });
   assertEquals(upgrade(round, "double"), { ok: true });
   const tower = round.towers[0]!;
-  assertEquals([tower.type.id, tower.level, round.cash], ["double", 3, 1000 - 50 - 40 - 70]);
+  assertEquals([tower.type.id, tower.level, round.cash], ["double", 1, 1000 - 50 - 40 - 70]);
 });
 
 Deno.test("upgrades that are not possible change nothing", () => {

@@ -44,6 +44,9 @@ export function testLinesThrough(id: string) {
   lines.forEach(testLine);
 }
 
+/** Tests both base towers without any change of type, only trained. */
+export const testBaseTowers = () => content.towers.forEach((base) => testLine([base]));
+
 function testLine(line: TowerType[]) {
   const [base, ...upgrades] = line;
   const last = line.at(-1)!;
@@ -55,15 +58,23 @@ function testLine(line: TowerType[]) {
         const build = (spot: string): Command => ({ kind: "build", spot, tower: base!.id });
         const improve = (spot: string): Command[] =>
           upgrades.map((type) => ({ kind: "upgrade", spot, tower: type.id }));
-        // Builds some towers first, improves them, and then goes on one by one.
-        for (const first of [0, 2, 3, 4, 5, spots.length]) {
-          const order = [
-            ...spots.slice(0, first).map(build),
-            ...spots.slice(0, first).flatMap(improve),
-            ...spots.slice(first).flatMap((spot) => [build(spot), ...improve(spot)]),
-          ];
-          const { phase } = playBattle(content, battle, order);
-          assertEquals(phase, "lost", `${map.id}, ${first} first: ${spots}`);
+        const train = (
+          spot: string,
+        ): Command[] => [{ kind: "train", spot }, { kind: "train", spot }];
+        // Builds some towers first, improves them, and then goes on one by one. Trains each tower at
+        // once or all of them in the end.
+        for (const first of [0, 3, 5, spots.length]) {
+          for (const trainsAtOnce of [true, false]) {
+            const finish = (spot: string) => [...improve(spot), ...trainsAtOnce ? train(spot) : []];
+            const order = [
+              ...spots.slice(0, first).map(build),
+              ...spots.slice(0, first).flatMap(finish),
+              ...spots.slice(first).flatMap((spot) => [build(spot), ...finish(spot)]),
+              ...trainsAtOnce ? [] : spots.flatMap(train),
+            ];
+            const { phase } = playBattle(content, battle, order);
+            assertEquals(phase, "lost", `${map.id}, ${first} first, ${trainsAtOnce}: ${spots}`);
+          }
         }
       }
     }

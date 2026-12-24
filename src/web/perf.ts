@@ -55,10 +55,14 @@ export function measureFrames(content: Content) {
   const clock = createClock();
   const gaps: number[] = [];
   let last: number | undefined;
+  let elapsed = 0;
   let most = 0;
 
   function frame(now: number) {
-    if (last !== undefined) gaps.push(now - last);
+    if (last !== undefined) {
+      gaps.push(now - last);
+      elapsed += now - last;
+    }
     last = now;
     for (let due = clock.advance(now); due > 0; due--) renderer.show(step(round), round);
     renderer.draw({
@@ -69,15 +73,14 @@ export function measureFrames(content: Content) {
     });
     most = Math.max(most, round.bandits.length);
     if (gaps.length % 60 === 0) report.textContent = summary();
-    if (round.step < SECONDS * 60 && round.phase === "wave") requestAnimationFrame(frame);
+    if (elapsed < SECONDS * 1000 && round.phase === "wave") requestAnimationFrame(frame);
     else report.textContent = `Done. ${summary()}`;
   }
 
   function summary(): string {
-    const total = gaps.reduce((sum, gap) => sum + gap, 0);
     const sorted = gaps.toSorted((a, b) => a - b);
     const slow = sorted[Math.floor(sorted.length * 0.99)] ?? 0;
-    const rate = Math.round(gaps.length / total * 1000);
+    const rate = Math.round(gaps.length / elapsed * 1000);
     return `${rate} frames per second, slowest 1%: ${Math.round(slow)} ms, ` +
       `up to ${most} outlaws`;
   }

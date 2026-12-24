@@ -67,6 +67,8 @@ export interface TowerType {
   look: { sprite: typeof TOWER_SPRITES[number]; color: string };
   /** For an upgrade, what is paid on top. */
   price: number;
+  /** What level 2 and level 3 cost. */
+  training: [number, number];
   range: number;
   cooldown: number;
   flightTime: number;
@@ -143,6 +145,12 @@ export interface Bonus {
   interest?: number;
 }
 
+export interface LevelGain {
+  /** For the damage, or for how long a tower slows. */
+  power: number;
+  range: number;
+}
+
 export interface RunRules {
   vault: number;
   /** The share of all paid cash that selling a tower returns. */
@@ -154,6 +162,8 @@ export interface RunRules {
    * health of a wanted boss.
    */
   stops: { cash: number; strength: number; bossHealth: number }[];
+  /** What a tower of level 2 and of level 3 is multiplied with, compared with level 1. */
+  levels: [LevelGain, LevelGain];
   /** Multiplies the strength of the stop for wanted gangs. */
   wantedStrength: number;
   /** The smallest and the largest number of waves. */
@@ -249,12 +259,18 @@ const OPTIONAL_EFFECT_RULES: Record<Effect["kind"], Rules> = {
 
 const FIRE_RULES: Rules = { amount: positive, interval: positive, duration: positive };
 
+const twoPrices: Rule = (value) =>
+  Array.isArray(value) && value.length === 2 && value.every((price) => !positiveWhole(price))
+    ? undefined
+    : "must be two whole numbers greater than 0";
+
 const TOWER_RULES: Rules = {
   id: text,
   name: text,
   description: text,
   look: object,
   price: positiveWhole,
+  training: twoPrices,
   range: positive,
   cooldown: positive,
   flightTime: notNegative,
@@ -324,6 +340,7 @@ const RUN_RULES: Rules = {
   refundShare: share,
   interest: object,
   stops: unchecked,
+  levels: unchecked,
   wantedStrength: positive,
   waves: object,
   gold: object,
@@ -331,6 +348,7 @@ const RUN_RULES: Rules = {
 };
 const INTEREST_RULES: Rules = { share, limit: positiveWhole };
 const STOP_RULES: Rules = { cash: positiveWhole, strength: positive, bossHealth: positive };
+const LEVEL_RULES: Rules = { power: positive, range: positive };
 const WAVES_RULES: Rules = { skirmish: waveNumbers, wanted: waveNumbers, hideout: positiveWhole };
 const GOLD_RULES: Rules = { wanted: positiveWhole, town: positiveWhole, instead: positiveWhole };
 const BONUS_RULES: Rules = { id: text, name: text, description: text };
@@ -430,6 +448,11 @@ export function validateContent(files: RawFiles): { content: Content } | { error
       report(place, `must have exactly ${STOPS} stops`);
     } else {
       run.stops.forEach((stop, i) => checkFields(`${place}, stop ${i + 1}`, stop, STOP_RULES));
+    }
+    if (!Array.isArray(run.levels) || run.levels.length !== 2) {
+      report(place, 'must have exactly 2 "levels", for level 2 and level 3');
+    } else {
+      run.levels.forEach((gain, i) => checkFields(`${place}, level ${i + 2}`, gain, LEVEL_RULES));
     }
     if (isEntry(run.waves)) checkFields(`${place}, waves`, run.waves, WAVES_RULES);
     if (isEntry(run.gold)) checkFields(`${place}, gold`, run.gold, GOLD_RULES);

@@ -25,21 +25,21 @@ Deno.test("an empty spot offers the base towers only", () => {
 
 Deno.test("each type offers what it can become, and always selling", () => {
   const round = withTower(1000);
-  assertEquals(ids(round, "a"), ["upgrade:pete", "upgrade:marksman", "sell"]);
+  assertEquals(ids(round, "a"), ["train", "upgrade:pete", "upgrade:marksman", "sell"]);
   apply(round, { kind: "upgrade", spot: "a", tower: "pete" });
-  assertEquals(ids(round, "a"), ["upgrade:fan", "upgrade:double", "sell"]);
+  assertEquals(ids(round, "a"), ["train", "upgrade:fan", "upgrade:double", "sell"]);
   apply(round, { kind: "upgrade", spot: "a", tower: "fan" });
-  assertEquals(ids(round, "a"), ["sell"]);
+  assertEquals(ids(round, "a"), ["train", "sell"]);
 });
 
 Deno.test("a locked upgrade is not offered (US2 of 003)", () => {
   const round = newRound((f) => f.round.cash = 1000, ["marksman"]);
   apply(round, { kind: "build", spot: "a", tower: "gunslinger" });
-  assertEquals(ids(round, "a"), ["upgrade:marksman", "sell"]);
+  assertEquals(ids(round, "a"), ["train", "upgrade:marksman", "sell"]);
 });
 
 Deno.test("every offered command is accepted if the cash is there", () => {
-  for (const id of ["upgrade:pete", "upgrade:marksman", "sell"]) {
+  for (const id of ["train", "upgrade:pete", "upgrade:marksman", "sell"]) {
     const round = withTower(1000);
     const option = optionsFor(round, "a").find((o) => o.id === id)!;
     assertEquals([option.missing, apply(round, option.command)], [0, { ok: true }]);
@@ -67,4 +67,22 @@ Deno.test("a purchase names the interest it costs, up to the limit", () => {
   };
   // The gunslinger costs 50.
   assertEquals([lost(240), lost(900), lost(520), lost(5)], [5, 0, 3, 0]);
+});
+
+Deno.test("training is offered until level 3 (US1 of 007)", () => {
+  const round = withTower(1000);
+  const train = () => optionsFor(round, "a").find((o) => o.id === "train");
+  assertEquals([train()!.name, train()!.price, train()!.stats?.range], ["Level 2", 30, 2.2]);
+  apply(round, train()!.command);
+  assertEquals([train()!.name, train()!.price, train()!.stats?.range], ["Level 3", 60, 2.5]);
+  apply(round, train()!.command);
+  assertEquals(train(), undefined);
+});
+
+Deno.test("a change of type warns that the training is lost (Edge Cases of 007)", () => {
+  const round = withTower(1000);
+  const pete = () => optionsFor(round, "a").find((o) => o.id === "upgrade:pete")!;
+  assertEquals(pete().losesLevel, false);
+  apply(round, { kind: "train", spot: "a" });
+  assertEquals([pete().losesLevel, pete().stats?.range], [true, 2]);
 });
