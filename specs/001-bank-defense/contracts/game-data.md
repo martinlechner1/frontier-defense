@@ -135,7 +135,7 @@ come twice as close together and for twice as long.
   "finale": { "skirmish": [0.05, 0.4], "wanted": -0.3 },
   "minibosses": [{ "wave": 5, "bandit": "quickdraw-quinn" }],
   "skirmishStrength": 1.1,
-  "wantedStrength": 1.35,
+  "wantedStrength": 1.33,
   "waves": { "skirmish": [8, 8], "wanted": [15, 15], "hideout": 15 },
   "gold": { "camp": 450, "doctor": 300 },
   "nuggets": { "skirmish": 40, "wanted": 90, "clean": 20, "instead": 40 },

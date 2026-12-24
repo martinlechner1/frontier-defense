@@ -340,28 +340,27 @@
     "to": 14,
     "waves": [
       [
-        { "bandit": "bandit", "count": 5, "interval": 3.8, "delay": 0 },
+        { "bandit": "bandit", "count": 6, "interval": 3.8, "delay": 0 },
         { "bandit": "armoured", "count": 1, "interval": 1, "delay": 1 }
       ],
       [
-        { "bandit": "bandit", "count": 6, "interval": 3.17, "delay": 0 },
+        { "bandit": "bandit", "count": 8, "interval": 3.17, "delay": 0 },
         { "bandit": "armoured", "count": 1, "interval": 1, "delay": 1 }
       ],
       [
-        { "bandit": "bandit", "count": 7, "interval": 2.71, "delay": 0 },
+        { "bandit": "bandit", "count": 9, "interval": 2.71, "delay": 0 },
         { "bandit": "armoured", "count": 1, "interval": 1, "delay": 1 },
         { "bandit": "rider", "count": 3, "interval": 6, "delay": 2 }
       ],
       [
-        { "bandit": "bandit", "count": 9, "interval": 2.11, "delay": 0 },
+        { "bandit": "bandit", "count": 10, "interval": 2.11, "delay": 0 },
         { "bandit": "armoured", "count": 2, "interval": 6, "delay": 1 },
         { "bandit": "rider", "count": 3, "interval": 6, "delay": 2 }
       ],
       [
         { "bandit": "bandit", "count": 10, "interval": 1.9, "delay": 0 },
         { "bandit": "armoured", "count": 2, "interval": 6, "delay": 1 },
-        { "bandit": "rider", "count": 4, "interval": 4.75, "delay": 2 },
-        { "bandit": "brute", "count": 1, "interval": 1, "delay": 3 }
+        { "bandit": "rider", "count": 4, "interval": 4.75, "delay": 2 }
       ],
       [
         { "bandit": "bandit", "count": 14, "interval": 1.36, "delay": 0 },
@@ -397,13 +396,13 @@
         { "bandit": "bandit", "count": 28, "interval": 0.79, "delay": 0 },
         { "bandit": "rider", "count": 10, "interval": 2.2, "delay": 2 },
         { "bandit": "armoured", "count": 6, "interval": 2.93, "delay": 1 },
-        { "bandit": "brute", "count": 1, "interval": 1, "delay": 3 }
+        { "bandit": "brute", "count": 1, "interval": 6, "delay": 3 }
       ],
       [
         { "bandit": "bandit", "count": 29, "interval": 0.79, "delay": 0 },
         { "bandit": "rider", "count": 11, "interval": 2.09, "delay": 2 },
         { "bandit": "armoured", "count": 6, "interval": 3.07, "delay": 1 },
-        { "bandit": "brute", "count": 1, "interval": 1, "delay": 3 }
+        { "bandit": "brute", "count": 1, "interval": 6, "delay": 3 }
       ],
       [
         { "bandit": "bandit", "count": 30, "interval": 0.8, "delay": 0 },
@@ -437,11 +436,11 @@
     "waves": [
       [
         { "bandit": "rider", "count": 4, "interval": 4.75, "delay": 2 },
-        { "bandit": "bandit", "count": 4, "interval": 4.75, "delay": 0 }
+        { "bandit": "bandit", "count": 5, "interval": 4.75, "delay": 0 }
       ],
       [
         { "bandit": "rider", "count": 6, "interval": 3.17, "delay": 2 },
-        { "bandit": "bandit", "count": 5, "interval": 3.8, "delay": 0 }
+        { "bandit": "bandit", "count": 6, "interval": 3.8, "delay": 0 }
       ],
       [
         { "bandit": "rider", "count": 8, "interval": 2.38, "delay": 2 },
@@ -464,26 +463,25 @@
       [
         { "bandit": "stagecoach", "count": 1, "interval": 1, "delay": 2 },
         { "bandit": "rider", "count": 9, "interval": 2.11, "delay": 2 },
-        { "bandit": "bandit", "count": 8, "interval": 2.38, "delay": 0 },
-        { "bandit": "brute", "count": 1, "interval": 1, "delay": 3 }
+        { "bandit": "bandit", "count": 8, "interval": 2.38, "delay": 0 }
       ],
       [
-        { "bandit": "stagecoach", "count": 2, "interval": 6, "delay": 2 },
+        { "bandit": "stagecoach", "count": 1, "interval": 6, "delay": 2 },
         { "bandit": "rider", "count": 11, "interval": 1.73, "delay": 2 },
         { "bandit": "bandit", "count": 9, "interval": 2.11, "delay": 0 },
-        { "bandit": "brute", "count": 1, "interval": 1, "delay": 3 }
+        { "bandit": "brute", "count": 2, "interval": 6, "delay": 3 }
       ],
       [
         { "bandit": "rider", "count": 12, "interval": 1.67, "delay": 2 },
         { "bandit": "bandit", "count": 9, "interval": 2.22, "delay": 0 },
         { "bandit": "stagecoach", "count": 2, "interval": 6, "delay": 2 },
-        { "bandit": "brute", "count": 3, "interval": 5.33, "delay": 3 }
+        { "bandit": "brute", "count": 2, "interval": 5.33, "delay": 3 }
       ],
       [
         { "bandit": "rider", "count": 12, "interval": 1.75, "delay": 2 },
         { "bandit": "bandit", "count": 10, "interval": 2.1, "delay": 0 },
         { "bandit": "stagecoach", "count": 2, "interval": 6, "delay": 2 },
-        { "bandit": "brute", "count": 3, "interval": 5.6, "delay": 3 }
+        { "bandit": "brute", "count": 2, "interval": 5.6, "delay": 3 }
       ],
       [
         { "bandit": "rider", "count": 13, "interval": 1.69, "delay": 2 },
@@ -559,13 +557,13 @@
       ],
       [
         { "bandit": "bandit", "count": 21, "interval": 0.9, "delay": 0 },
-        { "bandit": "doctor", "count": 2, "interval": 6, "delay": 4 },
+        { "bandit": "doctor", "count": 1, "interval": 6, "delay": 4 },
         { "bandit": "brute", "count": 1, "interval": 1, "delay": 3 },
         { "bandit": "rider", "count": 7, "interval": 2.71, "delay": 2 }
       ],
       [
         { "bandit": "bandit", "count": 28, "interval": 0.68, "delay": 0 },
-        { "bandit": "doctor", "count": 3, "interval": 4.67, "delay": 4 },
+        { "bandit": "doctor", "count": 1, "interval": 6, "delay": 4 },
         { "bandit": "brute", "count": 2, "interval": 6, "delay": 3 },
         { "bandit": "rider", "count": 10, "interval": 1.9, "delay": 2 }
       ],

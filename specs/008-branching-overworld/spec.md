@@ -46,6 +46,9 @@ This added FR-025 and FR-026.
 **Eighth change on 2026-12-24, at the owner's request**: "I think we can make the wanted stages slightly easier
 and normal stages slightly harder. In particular the last waves." This added FR-029.
 
+**Ninth change on 2026-12-24, after the owner played**: "Stop 9 wanted seems relatively strong right now." Only the
+numbers changed: smoother waves of three gangs and less health at stops 8 to 10 (plan of 009).
+
 Today every stop leads to nearly all stops of the next column, so a choice hardly limits what comes
 later, and there are only three kinds of stops. This feature makes the overworld longer and turns it
 into separate trails that split and meet again. Choosing a trail decides several stops at once, so it

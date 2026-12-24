@@ -53,6 +53,18 @@ After that, the overworld became more varied, an eighth map came, and the last w
 | Stolen in a skirmish, early / middle / late | $54 / $66 / $20 | $70 / $74 / $40 |
 | Stolen by a wanted gang, early / middle / late | $350 / $177 / $79 | $247 / $135 / $57 |
 
+The owner then found the wanted gang at stop 9 too strong. Three gangs that first appear around stop 8 had sudden
+jumps in waves 5 to 10, just when the health of all outlaws rose as well. Those waves are now smoother (fewer brutes,
+doctors and coaches, a few more bandits at the beginning), and health at stops 8 to 10 rises more slowly. Wanted
+gangs at stop 9, every possible gang against the same towns:
+
+| | Before | Now |
+|---|---|---|
+| Stolen, trained player | $189 (120 battles) | $68 (105) |
+| Stolen, trained player with random upgrades | $341 (110) | $200 (70) |
+| Vault emptied, with random upgrades | 16 percent | 7 |
+| Trained player wins the run | 70 (±4) | 76 (±6, 217 runs) |
+
 - A first attempt with 88 percent for skirmishes and 65 for wanted gangs did not converge in 8 rounds. Late
   battles that hard only leave about 60 percent of won runs.
 - Bounties that shrink from the first stop on made the beginning harder: 44 instead of 33 percent of random runs
