@@ -5,7 +5,8 @@ import { LANES, type Stop, wavesOf } from "../sim/overworld.ts";
 import { currentStop, reachable, type Run } from "../sim/run.ts";
 import { drawCamp, drawMystery, drawPortrait, drawTown } from "./figures.ts";
 import { dollars, element, nuggets } from "./page.ts";
-import { buffDescription, rewardName } from "./rewards.ts";
+import { buffChips } from "./buffs.ts";
+import { rewardName } from "./rewards.ts";
 
 export interface JourneyActions {
   ride(stop: number): void;
@@ -136,7 +137,10 @@ export function createJourney(content: Content, actions: JourneyActions): Journe
     if (stop.kind === "town") drawTown(canvas);
     else if (stop.kind === "camp") drawCamp(canvas);
     else if (isUnknown(run, stop) || !stop.battle) drawMystery(canvas);
-    else drawPortrait(canvas, outlawsAt(stop)[0]!);
+    else if (stop.kind === "wanted") drawPortrait(canvas, outlawsAt(stop)[0]!);
+    else drawPortrait(canvas, gangAt(stop)!);
+    // The ground shows on which map they fight.
+    if (stop.kind === "skirmish") button.style.background = mapAt(stop)!.look.ground;
     if (stop.kind === "wanted") writeWanted(canvas);
     button.append(canvas);
     button.addEventListener("click", () => {
@@ -148,6 +152,9 @@ export function createJourney(content: Content, actions: JourneyActions): Journe
 
   const isUnknown = (run: Run, stop: Stop) =>
     stop.kind === "mystery" && !run.path.includes(stop.id);
+
+  const gangAt = ({ battle }: Stop) => content.gangs.find((gang) => gang.id === battle?.gang);
+  const mapAt = ({ battle }: Stop) => content.maps.find((map) => map.id === battle?.map);
 
   /** The most special ones first. */
   function outlawsAt(stop: Stop): BanditType[] {
@@ -173,6 +180,7 @@ export function createJourney(content: Content, actions: JourneyActions): Journe
     const outlaws = element("stop-outlaws");
     const canRide = stop !== undefined && reachable(run).includes(stop);
     ride.disabled = !canRide;
+    element("run-buffs").replaceChildren(...stop ? [] : buffChips(content, run.buffs, true));
     if (!stop) {
       element("stop-title").textContent = "Where to?";
       element("stop-place").textContent = "Tap a stop to see what waits there.";
@@ -188,8 +196,8 @@ export function createJourney(content: Content, actions: JourneyActions): Journe
       outlaws.replaceChildren();
       return;
     }
-    const gang = content.gangs.find((gang) => gang.id === stop.battle?.gang);
-    const battleMap = content.maps.find((map) => map.id === stop.battle?.map)!;
+    const gang = gangAt(stop);
+    const battleMap = mapAt(stop)!;
     // The poster names the boss, and the line below his gang.
     const boss = stop.kind === "wanted" && outlawsAt(stop).find((type) => type.boss);
     element("stop-title").textContent = boss
@@ -222,11 +230,7 @@ export function createJourney(content: Content, actions: JourneyActions): Journe
       ...run.unlocked.map((tower) => rewardName(content, { kind: "upgrade", tower })),
       ...run.bonuses.map((bonus) => rewardName(content, { kind: "bonus", bonus })),
     ];
-    const buffs = run.buffs.map((buff) => buffDescription(content, buff));
-    const unlocks = names.length > 0
-      ? `You have: ${names.join(", ")}.`
-      : "You have no upgrades yet.";
-    return [unlocks, ...buffs.map((buff) => `${buff}.`)].join("\n");
+    return names.length > 0 ? `You have: ${names.join(", ")}.` : "You have no upgrades yet.";
   }
 
   return {

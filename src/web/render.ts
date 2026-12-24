@@ -6,7 +6,9 @@ import { fixedNumbers, scatter } from "./scenery.ts";
 import { createTrail, type Point, positionAt, type Trail } from "../sim/trail.ts";
 import {
   box,
+  type BuffLook,
   circle,
+  drawBadge,
   drawBandit,
   drawCaught,
   drawDynamite,
@@ -18,6 +20,7 @@ import {
   oval,
   type Pen,
 } from "./figures.ts";
+import { lookOf } from "./rewards.ts";
 
 export interface View {
   round: Round;
@@ -93,6 +96,7 @@ export function createRenderer(canvas: HTMLCanvasElement, firstMap: GameMap): Re
   let map = firstMap;
   /** What each tower last aimed at, by spot. */
   const aims = new Map<string, Point>();
+  const buffLooks = new Map<string, BuffLook[]>();
   let layout = createLayout(map, false);
   let effects: Effect[] = [];
   let scale = 1;
@@ -162,6 +166,17 @@ export function createRenderer(canvas: HTMLCanvasElement, firstMap: GameMap): Re
     pen.globalAlpha = 1;
   }
 
+  /** The kinds of buffs that count for this type in the battle. */
+  function looksFor({ content, battle }: Round, type: string): BuffLook[] {
+    let looks = buffLooks.get(type);
+    if (!looks) {
+      const own = battle.buffs.filter(({ tower }) => tower === type);
+      looks = [...new Set(own.map(({ buff }) => lookOf(content, buff)))];
+      buffLooks.set(type, looks);
+    }
+    return looks;
+  }
+
   function drawRange({ x, y }: Point, range: number) {
     circle(pen, x, y, range, "rgb(255 255 255 / 16%)");
     pen.strokeStyle = "rgb(255 255 255 / 75%)";
@@ -222,6 +237,10 @@ export function createRenderer(canvas: HTMLCanvasElement, firstMap: GameMap): Re
         const target = aims.get(spot.id);
         const aim = target ? place(target) : { x: at.x, y: at.y + 1 };
         drawTower(pen, at, type, Math.atan2(aim.y - at.y, aim.x - at.x), tower.level);
+        // Next to his shoulder, one below the other.
+        looksFor(round, type.id).forEach((look, i) =>
+          drawBadge(pen, at.x - 0.48, at.y - 0.42 + i * 0.36, 0.38, look)
+        );
       }
       const walking = round.bandits.map((bandit) => {
         // Between two steps, the bandit is drawn where it is on its way to the next one.
@@ -268,6 +287,7 @@ export function createRenderer(canvas: HTMLCanvasElement, firstMap: GameMap): Re
       map = nextMap;
       effects = [];
       aims.clear();
+      buffLooks.clear();
       resize();
     },
   };

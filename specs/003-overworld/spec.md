@@ -198,7 +198,9 @@ different trails and building spots.
 
 **Battles**
 
-- **FR-015**: There MUST be at least seven different battle maps, each with its own scenery. *(Four until
+- **FR-028**: On at least one map the trail MUST cross itself, with at least three spots at the crossing. *(Added at
+  the owner's request on 2026-12-24: "We can also have a map with a crossing".)*
+- **FR-015**: There MUST be at least eight different battle maps, each with its own scenery. *(Four until
   2026-12-24, when the owner said: "We need more map styles. Goldmine, Fort Worth, native Americans camp come to
   mind". The camp shows tipis, horses and a fire, but no people, and the attackers are outlaws as everywhere.)*
 - **FR-016**: A battle MUST have 3 to 5 waves. All other battle rules stay as they are. *Replaced by

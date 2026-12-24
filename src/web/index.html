@@ -41,6 +41,7 @@
             <dd id="interest"></dd>
           </div>
         </dl>
+        <ul id="buffs" aria-label="Buffs for the rest of this run"></ul>
         <button id="open-preview" type="button" aria-label="What the next wave brings">
           <canvas width="96" height="96"></canvas>
         </button>
@@ -70,6 +71,7 @@
           <p id="stop-place"></p>
           <div id="stop-outlaws"></div>
           <p id="stop-note"></p>
+          <ul id="run-buffs" aria-label="Buffs for the rest of this run"></ul>
         </div>
         <div id="journey-buttons">
           <button id="ride" type="button">Ride here</button>
@@ -80,6 +82,7 @@
     <section id="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" hidden>
       <h1 id="dialog-title"></h1>
       <p id="dialog-text"></p>
+      <div id="dialog-report"></div>
       <div id="dialog-choices"></div>
     </section>
     <section id="data-errors" hidden>

@@ -92,7 +92,14 @@ export function gameFiles({ towers, bandits, waves, map, round }: BattleFiles) {
       look: { ground: "#dca866", trail: "#c99257", scenery: "prairie" },
       ...map,
     }],
-    gangs: [{ id: "gang", name: "The gang", from: 1, to: 15, waves }],
+    gangs: [{
+      id: "gang",
+      name: "The gang",
+      look: { sprite: "bandit", color: "#3f3a44" },
+      from: 1,
+      to: 15,
+      waves,
+    }],
     run: {
       vault: round.vault,
       refundShare: round.refundShare,
@@ -106,6 +113,7 @@ export function gameFiles({ towers, bandits, waves, map, round }: BattleFiles) {
       })),
       levels: [{ power: 1.5, range: 1.1 }, { power: 2, range: 1.25 }],
       waveGrowth: 0,
+      finale: { skirmish: [0, 0], wanted: 0 },
       minibosses: [] as { wave: number; bandit: string }[],
       skirmishStrength: 1,
       wantedStrength: 1.5,

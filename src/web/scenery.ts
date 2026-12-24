@@ -21,6 +21,7 @@ const SCENERY: Record<Scenery, ((pen: Pen, at: Point) => void)[]> = {
   goldmine: [drawShaft, drawGold, drawLantern, drawRock, drawGold],
   fort: [drawPalisade, drawLonghorn, drawHay, drawPalisade, drawCactus],
   camp: [drawTipi, drawGrazing, drawTipi, drawCampfire, drawGrass],
+  graves: [drawGravestone, drawDeadTree, drawWoodenCross, drawGravestone, drawRock],
 };
 
 /** Draws what stands around on a map, wherever there is room. */
@@ -257,4 +258,63 @@ function drawGrass(pen: Pen, { x, y }: Point) {
     pen.lineTo(x + lean, y - 0.36 + Math.abs(lean) * 0.4);
   }
   pen.stroke();
+}
+
+/** The mound in front of a grave. */
+function drawMound(pen: Pen, x: number, y: number) {
+  oval(pen, x, y + 0.06, 0.86, 0.3, "rgb(60 30 10 / 30%)");
+  oval(pen, x, y + 0.02, 0.72, 0.22, "#7d5f45");
+}
+
+function drawGravestone(pen: Pen, { x, y }: Point) {
+  drawMound(pen, x, y);
+  for (const [grown, color] of [[0.05, INK], [0, "#a9a59c"]] as const) {
+    pen.beginPath();
+    pen.moveTo(x - 0.24 - grown, y + grown);
+    pen.lineTo(x - 0.24 - grown, y - 0.48);
+    pen.arc(x, y - 0.48, 0.24 + grown, Math.PI, 0);
+    pen.lineTo(x + 0.24 + grown, y + grown);
+    pen.closePath();
+    pen.fillStyle = color;
+    pen.fill();
+  }
+  for (const [top, width] of [[-0.5, 0.22], [-0.36, 0.28], [-0.22, 0.18]] as const) {
+    box(pen, x - width / 2, y + top, width, 0.05, "#6f6b64");
+  }
+}
+
+function drawWoodenCross(pen: Pen, { x, y }: Point) {
+  drawMound(pen, x, y);
+  box(pen, x - 0.1, y - 0.9, 0.2, 0.94, INK);
+  box(pen, x - 0.32, y - 0.7, 0.64, 0.2, INK);
+  box(pen, x - 0.05, y - 0.85, 0.1, 0.85, "#a8743f");
+  box(pen, x - 0.27, y - 0.65, 0.54, 0.1, "#a8743f");
+}
+
+function drawDeadTree(pen: Pen, { x, y }: Point) {
+  oval(pen, x, y + 0.03, 0.7, 0.2, "rgb(60 30 10 / 25%)");
+  pen.lineCap = "round";
+  pen.lineJoin = "round";
+  for (const [wider, color] of [[0.09, INK], [0, "#7a6351"]] as const) {
+    pen.strokeStyle = color;
+    pen.lineWidth = 0.13 + wider;
+    pen.beginPath();
+    pen.moveTo(x, y);
+    pen.lineTo(x + 0.02, y - 0.6);
+    pen.stroke();
+    pen.lineWidth = 0.06 + wider;
+    pen.beginPath();
+    for (
+      const [fromY, toX, toY, endX, endY] of [
+        [-0.42, -0.3, -0.66, -0.3, -0.9],
+        [-0.55, 0.26, -0.78, 0.44, -0.8],
+        [-0.6, -0.02, -0.9, 0.1, -1.12],
+      ] as const
+    ) {
+      pen.moveTo(x + 0.01, y + fromY);
+      pen.lineTo(x + toX, y + toY);
+      pen.lineTo(x + endX, y + endY);
+    }
+    pen.stroke();
+  }
 }

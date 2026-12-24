@@ -245,6 +245,72 @@ button:focus-visible {
   pointer-events: none;
 }
 
+#buffs,
+#run-buffs {
+  padding: 0;
+  list-style: none;
+}
+
+/* Three next to each other fit on the smallest phone in landscape. */
+#buffs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(clamp(25px, 2.6vw, 36px), 1fr));
+  gap: 3px;
+}
+
+#run-buffs {
+  display: grid;
+  gap: 4px;
+}
+
+#buffs:empty,
+#run-buffs:empty {
+  display: none;
+}
+
+#buffs li {
+  position: relative;
+}
+
+#buffs canvas {
+  display: block;
+  width: 100%;
+  border-radius: 6px;
+  background: var(--plank);
+}
+
+#buffs span {
+  position: absolute;
+  top: -2px;
+  right: -1px;
+  padding: 0 2px;
+  border-radius: 4px;
+  background: var(--ink);
+  font-size: 11px;
+  font-weight: bold;
+}
+
+#run-buffs li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#run-buffs canvas {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  background: var(--plank);
+}
+
+#panel-title canvas {
+  width: 20px;
+  height: 20px;
+  margin-left: 4px;
+  vertical-align: -4px;
+}
+
 #open-preview {
   align-self: center;
   width: 52px;
@@ -548,8 +614,75 @@ button:focus-visible {
   font-size: 22px;
 }
 
-#dialog-text:empty {
+#dialog-text:empty,
+#dialog-report:empty {
   display: none;
+}
+
+#dialog-report {
+  display: grid;
+  gap: 12px;
+  font-size: 17px;
+  font-variant-numeric: lining-nums tabular-nums;
+  text-align: left;
+}
+
+#dialog-report dl {
+  display: block;
+}
+
+#dialog-report dl > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 4px;
+}
+
+#dialog-report dl > div + div {
+  border-top: 1px solid rgb(43 26 16 / 20%);
+}
+
+#dialog-report dt {
+  font-size: 16px;
+  opacity: 1;
+}
+
+#dialog-report dd {
+  font-size: 20px;
+  font-weight: bold;
+}
+
+#dialog-report .bad {
+  color: #a03320;
+}
+
+#dialog-report .good {
+  color: #3f6b2a;
+}
+
+#dialog-report .prize {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 2px solid var(--gold);
+  border-radius: 8px;
+  background: rgb(255 255 255 / 45%);
+}
+
+#dialog-report .prize canvas {
+  flex: none;
+  width: 52px;
+  height: 52px;
+}
+
+#dialog-report .prize :is(small, strong, span) {
+  display: block;
+}
+
+#dialog-report .prize small {
+  font-size: 13px;
 }
 
 #dialog-choices {
@@ -630,6 +763,26 @@ button:focus-visible {
 
   #start-wave {
     width: 96px;
+  }
+
+  /* A row of its own above the numbers. The map becomes a little smaller for it, if it has to. */
+  #game:has(#buffs:not(:empty)) {
+    --row: 102px;
+  }
+
+  #side:has(#buffs:not(:empty)) {
+    position: relative;
+    padding-top: 40px;
+  }
+
+  #buffs {
+    position: absolute;
+    top: 4px;
+    left: 8px;
+    right: 8px;
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 32px);
   }
 
   #pace {

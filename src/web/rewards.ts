@@ -1,6 +1,7 @@
 import { type Buff, type Content, linesOf, type TowerType } from "../sim/content.ts";
 import type { TowerBuff } from "../sim/round.ts";
 import type { Choice, Reward } from "../sim/run.ts";
+import type { BuffLook } from "./figures.ts";
 import { dollars, nuggets } from "./page.ts";
 
 const towerOf = (content: Content, id: string): TowerType =>
@@ -78,6 +79,64 @@ function gainOf(content: Content, id: string, type?: TowerType): string {
 export function buffDescription(content: Content, { tower, buff }: TowerBuff): string {
   const type = towerOf(content, tower);
   return `${buffOf(content, buff).name} for ${type.name}: ${gainOf(content, buff, type)}`;
+}
+
+export interface ReportLine {
+  label: string;
+  value: string;
+  mood?: "good" | "bad";
+}
+
+/** What a battle cost and earned, one line for each number. */
+export function battleReport(
+  { stolen, vault, pay }: {
+    stolen: number;
+    vault: number;
+    pay: { nuggets: number; extra: number };
+  },
+): ReportLine[] {
+  return [
+    stolen > 0
+      ? { label: "Stolen", value: `−${dollars(stolen)}`, mood: "bad" }
+      : { label: "Stolen", value: "Nothing", mood: "good" },
+    { label: "Left in the vault", value: dollars(vault) },
+    ...(pay.nuggets > 0 ? [{ label: "Nuggets earned", value: nuggets(pay.nuggets) }] : []),
+    ...(pay.extra > 0
+      ? [{ label: "Clean battle", value: nuggets(pay.extra), mood: "good" } as const]
+      : []),
+  ];
+}
+
+/** The part of a tower that a buff improves. */
+export function lookOf(content: Content, id: string): BuffLook {
+  const { power, range } = buffOf(content, id);
+  return power ? "power" : range ? "range" : "cooldown";
+}
+
+/** All buffs of a run. The same one for the same tower is counted instead of listed again. */
+export function buffList(content: Content, buffs: readonly TowerBuff[]) {
+  return [...Map.groupBy(buffs, ({ tower, buff }) => `${tower} ${buff}`).values()].map((same) => {
+    const [first] = same;
+    const { tower, buff } = first!;
+    const count = same.length;
+    return {
+      type: towerOf(content, tower),
+      look: lookOf(content, buff),
+      count,
+      description: buffDescription(content, first!) + (count > 1 ? `, ${count} times` : ""),
+    };
+  });
+}
+
+/** The reward for a wanted gang, to show it with its tower. */
+export function buffReport(content: Content, { tower, buff }: TowerBuff) {
+  const type = towerOf(content, tower);
+  return {
+    type,
+    look: lookOf(content, buff),
+    title: buffOf(content, buff).name,
+    text: `${type.name}: ${gainOf(content, buff, type)}`,
+  };
 }
 
 /** One entry for each tower type that a buff can go to. */

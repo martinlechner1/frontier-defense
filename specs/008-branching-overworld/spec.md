@@ -38,6 +38,14 @@ from 5 to 6 (24 instead of 20 for the gang leader), and lowered the win rates in
 nuggets closer to the end". The last town was at stop 11 or 12 on average, and 18 percent of overworlds had
 none after stop 10. The stop before the hideout is now a town instead of a camp (FR-005).
 
+**Seventh change on 2026-12-24, at the owner's request**: "That doesn't feel very random", with a picture in which
+14 of 18 stops looked the same. Skirmishes of all early gangs had the same picture, all stops of a row had the
+same map, up to seven skirmishes followed each other, and 41 percent of splits led to only one kind of stop.
+This added FR-025 and FR-026.
+
+**Eighth change on 2026-12-24, at the owner's request**: "I think we can make the wanted stages slightly easier
+and normal stages slightly harder. In particular the last waves." This added FR-029.
+
 Today every stop leads to nearly all stops of the next column, so a choice hardly limits what comes
 later, and there are only three kinds of stops. This feature makes the overworld longer and turns it
 into separate trails that split and meet again. Choosing a trail decides several stops at once, so it
@@ -140,8 +148,8 @@ battles easier and the vault emptier.
 - **FR-015**: After every battle except the last, the player MUST be able to pick one of two different
   options, even if upgrades offered there are already unlocked. Camps offer two options as well, events two
   or more, and towns sell up to three.
-- **FR-016**: Outlaws of a wanted gang MUST have clearly more health than in a skirmish at the same stop,
-  compared at the beginning and at the end of the battle,
+- **FR-016**: Outlaws of a wanted gang MUST have clearly more health than in a skirmish at the same stop when the
+  battle begins, and all outlaws of its last wave together more than those of the last wave of a skirmish,
   without paying more. Their number MUST NOT grow for this.
 - **FR-017**: Beating a wanted gang MUST give one random tower type a buff for the rest of the run: more
   damage, more range or faster shots. For towers that slow, more damage means slowing for longer. Only types
@@ -159,6 +167,18 @@ battles easier and the vault emptier.
 - **FR-024**: Which gang the player meets MUST NOT decide a battle. Outside the hideout, doctors and
   stagecoaches MUST NOT come before wave 6, as nobody can afford enough towers for them earlier, least of all
   together with the first miniboss.
+- **FR-025**: No more than two skirmishes may follow each other on a trail. Where a trail splits, it MUST lead to
+  at least two kinds of stops, except before the last towns. Battles to which a split leads MUST be on different
+  maps, and against different gangs where possible.
+- **FR-026**: The overworld MUST show every gang with a picture of its own, and the ground of the map on which a
+  skirmish takes place.
+- **FR-027**: During every battle, the player MUST see all buffs of the run as icons with their tower and how often
+  they have them, and on the map which towers they improve. The overworld, the gunsmith and the report after a
+  battle MUST show the same icons. *(Added at the owner's request on 2026-12-24: "I wanna have some icons for the
+  permanent buffs and see them on each map".)*
+- **FR-029**: The last waves of skirmishes MUST be tougher than FR-019 alone makes them, a little at the first
+  stops and more at later ones, and the last waves of wanted gangs weaker, also their bosses. The first half of
+  a battle MUST stay nearly the same.
 - **FR-013**: Kinds of stops, prices, events and their frequency MUST be changeable without changing code.
 
 ## Success Criteria *(mandatory)*

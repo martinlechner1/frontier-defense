@@ -24,8 +24,8 @@ Deno.test("the same commands at the same steps give the same state", () => {
 });
 
 Deno.test("a different moment gives a different state", () => {
-  // Early enough and too late for the first bandits to come past.
-  assertNotEquals(play(600), play(1500));
+  // The later tower is built at the very end, when it cannot hit anyone any more.
+  assertNotEquals(play(600), play(1990));
 });
 
 Deno.test("2x speed, 4x speed and pauses do not change the outcome (US3)", () => {

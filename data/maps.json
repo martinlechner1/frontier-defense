@@ -171,5 +171,25 @@
       { "id": "reed-bank", "x": 10.8, "y": 8.3 },
       { "id": "shallow-water", "x": 7.2, "y": 8.2 }
     ]
+  },
+  {
+    "id": "boot-hill",
+    "name": "Boot Hill Crossing",
+    "look": { "ground": "#a8a183", "trail": "#867a5f", "scenery": "graves" },
+    "width": 16,
+    "height": 9,
+    "trail": [[-0.5, 4.4], [10.6, 4.4], [10.6, 1.6], [6.4, 1.6], [6.4, 7.2], [14.4, 7.2]],
+    "spots": [
+      { "id": "crossing-north", "x": 5.1, "y": 3.1 },
+      { "id": "crossing-south", "x": 5.1, "y": 5.75 },
+      { "id": "chapel", "x": 7.75, "y": 3.05 },
+      { "id": "hanging-tree", "x": 9.3, "y": 3 },
+      { "id": "undertaker", "x": 11.6, "y": 5.9 },
+      { "id": "west-gate", "x": 2.3, "y": 3.1 },
+      { "id": "old-graves", "x": 2.6, "y": 5.7 },
+      { "id": "widows-rest", "x": 12, "y": 3 },
+      { "id": "east-wall", "x": 13.4, "y": 5.6 },
+      { "id": "potters-field", "x": 9, "y": 8.4 }
+    ]
   }
 ]

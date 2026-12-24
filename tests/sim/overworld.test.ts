@@ -77,6 +77,36 @@ Deno.test("100 overworlds: every trail passes a town before the last one (FR-007
   assert(paths.every((path) => path.slice(0, 13).some((stop) => stop.kind === "town")));
 });
 
+Deno.test("100 overworlds: never three skirmishes in a row on a trail (FR-025)", () => {
+  for (const stops of worlds) {
+    const isSkirmish = (id: number) => stops[id]!.kind === "skirmish";
+    for (const stop of stops.filter((stop) => isSkirmish(stop.id))) {
+      for (const id of stop.next.filter(isSkirmish)) {
+        assert(!stops[id]!.next.some(isSkirmish), `after ${stop.id} and ${id}`);
+      }
+    }
+  }
+});
+
+Deno.test("100 overworlds: a split leads to different kinds of stops, gangs and maps (FR-025)", () => {
+  let same = 0;
+  let pairs = 0;
+  for (const stops of worlds) {
+    for (const { column, next } of stops.filter((stop) => stop.next.length > 1)) {
+      // The row of towns is always the same.
+      if (column === 12) continue;
+      const ways = next.map((id) => stops[id]!);
+      assert(new Set(ways.map((stop) => stop.kind)).size > 1, `after row ${column + 1}`);
+      const battles = ways.flatMap(({ battle }) => battle ? [battle] : []);
+      if (battles.length < 2) continue;
+      pairs++;
+      assertEquals(new Set(battles.map(({ map }) => map)).size, battles.length);
+      if (new Set(battles.map(({ gang }) => gang)).size < battles.length) same++;
+    }
+  }
+  assert(same < pairs / 20, `${same} of ${pairs} splits lead to the same gang twice`);
+});
+
 Deno.test("two battles in a row are on different maps (US5 of 003)", () => {
   for (const path of paths) {
     const maps = path.flatMap((stop) => stop.battle ? [stop.battle.map] : []);
@@ -225,6 +255,24 @@ Deno.test("all outlaws become tougher during a battle, also bosses (FR-019 of 00
   const short = { ...battle, waves: 2 };
   const last = wavesOf(content, { kind: "hideout", column: 2, battle: short } as Stop).at(-1)!;
   assertEquals(last.map((group) => group.toughness), [2, 2]);
+});
+
+Deno.test("the last waves have a strength of their own for each kind of battle (FR-029 of 008)", () => {
+  const raw = rawFiles();
+  raw.waves = [1, 2, 3].map(() => [{ bandit: "bandit", count: 1, interval: 1, delay: 0 }]);
+  const game = gameFiles(raw);
+  Object.assign(game.run, { waveGrowth: 2, skirmishStrength: 1, wantedStrength: 1 });
+  game.run.waves = { skirmish: [3, 3], wanted: [3, 3], hideout: 3 };
+  game.run.finale = { skirmish: [0, 13], wanted: -1 };
+  const content = contentFrom(game);
+  const battle = { gang: "gang", map: "plain", waves: 3 };
+  const toughness = (kind: string, column: number) =>
+    wavesOf(content, { kind, column, battle } as Stop).map(([group]) => group!.toughness ?? 1);
+  // Hardly any difference in the middle of the battle, and more of it at later stops.
+  assertEquals(toughness("skirmish", 0), [1, 2, 3]);
+  assertEquals(toughness("skirmish", 13), [1, 2 + 13 / 16, 16]);
+  assertEquals(toughness("wanted", 13), [1, 2 - 1 / 16, 2]);
+  assertEquals(toughness("hideout", 14), [1, 2, 3]);
 });
 
 Deno.test("outlaws at later stops have more health in every kind of battle (FR-022 of 008)", () => {

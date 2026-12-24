@@ -7,6 +7,7 @@ import { LEVELS, type Stats } from "../sim/levels.ts";
 import { compare } from "./stats.ts";
 import type { Speed } from "./clock.ts";
 import { drawPortrait } from "./figures.ts";
+import { buffChips, buffIcons } from "./buffs.ts";
 import { type Option, towerAt } from "./options.ts";
 import { dollars, element } from "./page.ts";
 import type { Selection } from "./selection.ts";
@@ -63,6 +64,7 @@ export function createHud(content: Content, actions: HudActions): Hud {
   const openPreview = element("open-preview");
   const preview = element("preview");
   const news = element("news");
+  const buffs = element("buffs");
 
   startWave.addEventListener("click", () => {
     preview.hidden = true;
@@ -79,6 +81,8 @@ export function createHud(content: Content, actions: HudActions): Hud {
   element("close-preview").addEventListener("click", () => preview.hidden = true);
 
   let shown = "";
+  /** The battle whose buffs are visible. They do not change until it ends. */
+  let shownBattle: Round["battle"] | undefined;
   /** The battle and the wave that the preview shows. */
   let shownWave = "";
   const met = new Set<string>();
@@ -131,7 +135,7 @@ export function createHud(content: Content, actions: HudActions): Hud {
     optionList.replaceChildren(...optionButtons);
   }
 
-  function showTitle(tower: Tower | undefined) {
+  function showTitle({ battle }: Round, tower: Tower | undefined) {
     panelTitle.replaceChildren();
     if (!tower) return;
     const stars = document.createElement("span");
@@ -142,7 +146,8 @@ export function createHud(content: Content, actions: HudActions): Hud {
     const missing = document.createElement("span");
     missing.append("★".repeat(LEVELS - tower.level));
     stars.append(missing);
-    panelTitle.append(tower.type.name, " ", stars);
+    const icons = buffIcons(content, battle.buffs, tower.type.id);
+    panelTitle.append(tower.type.name, " ", stars, ...icons);
   }
 
   /** What the tower can do now, or what a purchase would change. */
@@ -171,7 +176,7 @@ export function createHud(content: Content, actions: HudActions): Hud {
 
     const tower = towerAt(round, selection.spot);
     const chosen = options.find((option) => option.id === selection.choice);
-    showTitle(tower);
+    showTitle(round, tower);
     showStats(tower?.stats, chosen?.stats);
     if (!chosen) optionInfo.textContent = tower ? tower.type.description : "Choose a tower.";
     else if (chosen.missing === 0) {
@@ -222,6 +227,10 @@ export function createHud(content: Content, actions: HudActions): Hud {
         .concat(isPaused, speed, optionIds).join();
       if (state === shown) return;
       shown = state;
+      if (round.battle !== shownBattle) {
+        shownBattle = round.battle;
+        buffs.replaceChildren(...buffChips(content, shownBattle.buffs));
+      }
       wave.textContent = `${number}/${round.battle.waves.length}`;
       vault.textContent = dollars(gold);
       cash.textContent = dollars(money);

@@ -38,6 +38,7 @@ export const SCENERIES = [
   "goldmine",
   "fort",
   "camp",
+  "graves",
 ] as const;
 /** Closer spots could not be tapped reliably on the smallest phone. */
 export const MIN_SPOT_DISTANCE = 1.5;
@@ -137,6 +138,8 @@ export interface GameMap {
 export interface Gang {
   id: string;
   name: string;
+  /** The outlaw that stands for it in the overworld. */
+  look: BanditType["look"];
   /** The first and the last stop at which it can wait, counted from 1. */
   from: number;
   to: number;
@@ -218,6 +221,11 @@ export interface RunRules {
   levels: [LevelGain, LevelGain];
   /** How much more health all outlaws have in the last wave than in the first, as a share. */
   waveGrowth: number;
+  /**
+   * What is added to that share in the last wave, and less in the few waves before. For skirmishes at the
+   * first and at the last stop before the hideout, and evenly in between.
+   */
+  finale: { skirmish: [number, number]; wanted: number };
   /** They ride in alone with these waves of every wanted battle, before the gang's own boss. */
   minibosses: { wave: number; bandit: string }[];
   /** Multiplies the health of all outlaws in skirmishes and ambushes. */
@@ -405,6 +413,7 @@ const SPOT_RULES: Rules = { id: text, x: anyNumber, y: anyNumber };
 const GANG_RULES: Rules = {
   id: text,
   name: text,
+  look: object,
   from: stopNumber,
   to: stopNumber,
   waves: unchecked,
@@ -416,6 +425,7 @@ const RUN_RULES: Rules = {
   stops: unchecked,
   levels: unchecked,
   waveGrowth: notNegative,
+  finale: object,
   minibosses: unchecked,
   skirmishStrength: positive,
   wantedStrength: positive,
@@ -439,6 +449,13 @@ const STOP_RULES: Rules = {
 const LEVEL_RULES: Rules = { power: positive, range: positive };
 const MINIBOSS_RULES: Rules = { wave: positiveWhole, bandit: text };
 const WAVES_RULES: Rules = { skirmish: waveNumbers, wanted: waveNumbers, hideout: positiveWhole };
+const FINALE_RULES: Rules = {
+  skirmish: (value) =>
+    Array.isArray(value) && value.length === 2 && value.every((v) => !notNegative(v))
+      ? undefined
+      : "must be two numbers of at least 0",
+  wanted: anyNumber,
+};
 const GOLD_RULES: Rules = { camp: positiveWhole, doctor: positiveWhole };
 const NUGGET_RULES: Rules = {
   skirmish: positiveWhole,
@@ -586,6 +603,7 @@ export function validateContent(files: RawFiles): { content: Content } | { error
       else if (!type.boss) report(where, `the bandit "${entry.bandit}" must be a boss`);
     });
     if (isEntry(run.waves)) checkFields(`${place}, waves`, run.waves, WAVES_RULES);
+    if (isEntry(run.finale)) checkFields(`${place}, finale`, run.finale, FINALE_RULES);
     if (isEntry(run.gold)) checkFields(`${place}, gold`, run.gold, GOLD_RULES);
     if (isEntry(run.nuggets)) checkFields(`${place}, nuggets`, run.nuggets, NUGGET_RULES);
     if (isEntry(run.prices)) checkFields(`${place}, prices`, run.prices, PRICE_RULES);
@@ -666,6 +684,7 @@ export function validateContent(files: RawFiles): { content: Content } | { error
     const file = "data/gangs.json";
     const gangs = checkNamed(file, "entry", files.gangs, GANG_RULES, { wanted: unchecked });
     for (const { place, entry } of gangs) {
+      checkLook(place, entry.look, BANDIT_SPRITES);
       const needed = longestBattle(entry);
       const waves = listAt(`${place}, waves`, entry.waves);
       if (waves.length > 0 && waves.length < needed) {

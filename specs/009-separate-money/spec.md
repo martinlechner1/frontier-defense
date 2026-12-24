@@ -94,6 +94,9 @@ knowingly.
 - **FR-006**: The nuggets MUST be visible on the overworld and in every dialog that uses them.
 - **FR-007**: Every trail MUST pass a town right before the hideout and at least one before that, so that
   nuggets always have a use.
+- **FR-009**: After a won battle, the player MUST see line by line what was stolen, what is left and what they
+  earned, and the buff for a wanted gang apart from it with its tower. *(Added at the owner's request on
+  2026-12-24: "Improve formatting here for readability".)*
 - **FR-008**: All amounts and prices MUST be changeable without changing code.
 
 ## Success Criteria *(mandatory)*

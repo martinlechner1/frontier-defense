@@ -9,7 +9,7 @@ export const INK = "#2b1a10";
 export const TAU = Math.PI * 2;
 
 /** Shows one outlaw on its own small canvas. */
-export function drawPortrait(canvas: HTMLCanvasElement, type: BanditType) {
+export function drawPortrait(canvas: HTMLCanvasElement, type: Pick<BanditType, "look">) {
   const pen = canvas.getContext("2d")!;
   const { base, scale: larger } = figureOf(type.look.sprite);
   const size = PORTRAIT_SIZES[base] * larger;
@@ -25,9 +25,57 @@ export function drawPortrait(canvas: HTMLCanvasElement, type: BanditType) {
 /** Shows one tower on its own small canvas. */
 export function drawTowerPortrait(canvas: HTMLCanvasElement, type: TowerType) {
   const pen = canvas.getContext("2d")!;
-  const scale = canvas.width / 1.55;
-  pen.setTransform(scale, 0, 0, scale, canvas.width / 2, canvas.height * 0.8);
-  drawTower(pen, { x: 0, y: -0.05 }, type, 0.35, 1);
+  const scale = canvas.width / 1.35;
+  pen.setTransform(scale, 0, 0, scale, canvas.width * 0.42, canvas.height * 0.72);
+  drawTower(pen, { x: 0, y: -0.05 }, type, 0.35, 0);
+}
+
+/** What a buff improves. */
+export type BuffLook = "power" | "range" | "cooldown";
+const BADGE_COLORS: Record<BuffLook, string> = {
+  power: "#b5402b",
+  range: "#2f6690",
+  cooldown: "#7a4fa3",
+};
+
+/** A bullet for more damage, a sight for more range and a flash for faster shots. */
+export function drawBadge(pen: Pen, x: number, y: number, size: number, look: BuffLook) {
+  pen.save();
+  pen.translate(x, y);
+  pen.scale(size, size);
+  circle(pen, 0, 0, 0.5, INK);
+  circle(pen, 0, 0, 0.43, BADGE_COLORS[look]);
+  pen.fillStyle = pen.strokeStyle = "#fff6e0";
+  pen.beginPath();
+  if (look === "power") {
+    pen.moveTo(-0.13, 0.02);
+    pen.quadraticCurveTo(-0.11, -0.24, 0, -0.31);
+    pen.quadraticCurveTo(0.11, -0.24, 0.13, 0.02);
+    pen.fill();
+    box(pen, -0.13, 0.07, 0.26, 0.2, "#ffd257");
+  } else if (look === "range") {
+    pen.lineWidth = 0.07;
+    pen.arc(0, 0, 0.2, 0, TAU);
+    pen.stroke();
+    for (const [left, top] of [[-0.34, -0.035], [0.14, -0.035]] as const) {
+      box(pen, left, top, 0.2, 0.07, "#fff6e0");
+      box(pen, top, left, 0.07, 0.2, "#fff6e0");
+    }
+  } else {
+    const flash = [[0.08, -0.33], [-0.2, 0.05], [-0.02, 0.05], [-0.08, 0.33], [0.2, -0.07]];
+    for (const [left, top] of [...flash, [0.02, -0.07]]) pen.lineTo(left!, top!);
+    pen.fill();
+  }
+  pen.restore();
+}
+
+/** Shows a buff on its own small canvas, together with the tower it belongs to, if there is one. */
+export function drawBuff(canvas: HTMLCanvasElement, look: BuffLook, type?: TowerType) {
+  if (type) drawTowerPortrait(canvas, type);
+  const pen = canvas.getContext("2d")!;
+  pen.setTransform(canvas.width, 0, 0, canvas.width, 0, 0);
+  if (type) drawBadge(pen, 0.77, 0.76, 0.44, look);
+  else drawBadge(pen, 0.5, 0.5, 0.8, look);
 }
 
 export function drawTown(canvas: HTMLCanvasElement) {
@@ -351,7 +399,7 @@ const HEALTH_HEIGHTS: Record<BaseSprite, number> = {
 export function drawBandit(
   pen: Pen,
   { x, y }: Point,
-  { look: { sprite, color } }: BanditType,
+  { look: { sprite, color } }: Pick<BanditType, "look">,
   distance: number,
   facesLeft: boolean,
 ) {

@@ -16,6 +16,14 @@ const firstStopOf = (id: string) =>
       .map((gang) => gang.from),
   );
 
+Deno.test("the overworld shows every gang with a face of its own (FR-026 of 008)", () => {
+  assertEquals(new Set(gangs.map(({ look }) => look.sprite + look.color)).size, gangs.length);
+  for (const { id, look, waves } of gangs) {
+    const members = new Set(waves.flat().map((group) => bandit(group.bandit).look.sprite));
+    assert(members.has(look.sprite), `${id} has no ${look.sprite}`);
+  }
+});
+
 Deno.test("new outlaws appear gradually (FR-006 of 003)", () => {
   const ordinary = bandits.filter((b) => ![...wantedBosses, ...minibosses].includes(b));
   assertEquals(ordinary.map((b) => [b.id, firstStopOf(b.id)]), [
@@ -142,6 +150,19 @@ Deno.test("money and health get harder only at later stops, and never easier aga
   }
 });
 
+Deno.test("the last waves of skirmishes are tougher, those of wanted gangs weaker (FR-029 of 008)", () => {
+  const { skirmish: [first, last], wanted } = run.finale;
+  assert(first > 0 && last > first && wanted < 0);
+  // Outlaws never become weaker during a battle.
+  for (const { name, stop } of battles) {
+    const toughness = wavesOf(shippedContent(), stop).map((wave) => wave[0]!.toughness ?? 1);
+    assert(
+      toughness.every((now, i) => i === 0 || now >= toughness[i - 1]!),
+      `${name}: ${toughness}`,
+    );
+  }
+});
+
 Deno.test("doctors and coaches wait until there can be enough towers (FR-024 of 008)", () => {
   for (const { id, from, waves } of gangs) {
     if (from === STOPS) continue;
@@ -209,11 +230,14 @@ Deno.test("most cash is earned in the battle, not given at the start (FR-024 of 
 });
 
 Deno.test("wanted gangs are much tougher than skirmishes, but not larger (FR-016 of 008)", () => {
-  /** In the first and in the last wave, as a wanted gang needs longer to reach its full strength. */
-  const toughnessOf = ({ stop }: typeof battles[number]) => {
-    const waves = wavesOf(shippedContent(), stop);
-    return [waves[0]!, waves.at(-1)!].map((wave) => wave[0]!.toughness ?? 1);
-  };
+  const firstOf = ({ stop }: typeof battles[number]) =>
+    wavesOf(shippedContent(), stop)[0]![0]!.toughness ?? 1;
+  /** The health of the last wave. */
+  const lastOf = ({ stop }: typeof battles[number]) =>
+    wavesOf(shippedContent(), stop).at(-1)!.reduce(
+      (sum, { bandit: id, count, toughness = 1 }) => sum + count * bandit(id).health * toughness,
+      0,
+    );
   const outlawsOf = ({ stop }: typeof battles[number], wave: number) =>
     wavesOf(shippedContent(), stop)[wave]!
       .filter((group) => !minibosses.includes(bandit(group.bandit)))
@@ -225,9 +249,8 @@ Deno.test("wanted gangs are much tougher than skirmishes, but not larger (FR-016
       kind === "skirmish" && column === battle.column &&
       stop.battle!.gang === battle.stop.battle!.gang
     )!;
-    toughnessOf(battle).forEach((toughness, i) => {
-      assert(toughness >= 1.2 * toughnessOf(same)[i]!, battle.name);
-    });
+    assert(firstOf(battle) >= 1.2 * firstOf(same), battle.name);
+    assert(lastOf(battle) >= 1.2 * lastOf(same), battle.name);
     for (let wave = 0; wave < run.waves.skirmish[0]; wave++) {
       assertEquals(outlawsOf(battle, wave), outlawsOf(same, wave), battle.name);
     }

@@ -2,6 +2,7 @@
   {
     "id": "drifters",
     "name": "Dusty Drifters",
+    "look": { "sprite": "bandit", "color": "#3f3a44" },
     "from": 1,
     "to": 4,
     "waves": [
@@ -84,6 +85,7 @@
   {
     "id": "coyotes",
     "name": "Coyote Riders",
+    "look": { "sprite": "rider", "color": "#a8452f" },
     "from": 1,
     "to": 7,
     "waves": [
@@ -165,6 +167,7 @@
   {
     "id": "mule-gang",
     "name": "Mule Gang",
+    "look": { "sprite": "brute", "color": "#54606b" },
     "from": 3,
     "to": 14,
     "waves": [
@@ -248,6 +251,7 @@
   {
     "id": "night-riders",
     "name": "Night Riders",
+    "look": { "sprite": "rider", "color": "#23202c" },
     "from": 4,
     "to": 14,
     "waves": [
@@ -331,6 +335,7 @@
   {
     "id": "iron-brothers",
     "name": "Iron Brothers",
+    "look": { "sprite": "armoured", "color": "#7d8791" },
     "from": 8,
     "to": 14,
     "waves": [
@@ -426,6 +431,7 @@
   {
     "id": "stage-robbers",
     "name": "Stage Robbers",
+    "look": { "sprite": "stagecoach", "color": "#8c3b2a" },
     "from": 8,
     "to": 14,
     "waves": [
@@ -517,6 +523,7 @@
   {
     "id": "medicine-show",
     "name": "Medicine Show",
+    "look": { "sprite": "doctor", "color": "#2f6f5e" },
     "from": 8,
     "to": 14,
     "waves": [
@@ -612,6 +619,7 @@
   {
     "id": "black-hat",
     "name": "The Black Hat Gang",
+    "look": { "sprite": "leader", "color": "#1f1b24" },
     "from": 15,
     "to": 15,
     "waves": [

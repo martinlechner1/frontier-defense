@@ -17,7 +17,7 @@ import {
 } from "../sim/run.ts";
 import { createClock, nextSpeed } from "./clock.ts";
 import { createDialog } from "./dialog.ts";
-import { drawTowerPortrait } from "./figures.ts";
+import { drawBuff, drawTowerPortrait } from "./figures.ts";
 import { createHud } from "./hud.ts";
 import { createJourney } from "./journey.ts";
 import { optionsFor } from "./options.ts";
@@ -25,10 +25,12 @@ import { dollars, element, nuggets } from "./page.ts";
 import { measureFrames } from "./perf.ts";
 import { createRenderer } from "./render.ts";
 import {
-  buffDescription,
+  battleReport,
+  buffReport,
   buffTargets,
   choiceDescription,
   choiceName,
+  lookOf,
   rewardName,
   unlockedTower,
 } from "./rewards.ts";
@@ -144,6 +146,9 @@ function startGame(content: Content) {
         description: choiceDescription(content, choice),
         isDisabled: obstacleTo(content, run, choice) !== undefined,
         ...(tower && { draw: (canvas: HTMLCanvasElement) => drawTowerPortrait(canvas, tower) }),
+        ...(first?.kind === "buff" && {
+          draw: (canvas: HTMLCanvasElement) => drawBuff(canvas, lookOf(content, first.buff)),
+        }),
         choose: () => take(choice, i),
       };
     });
@@ -161,7 +166,7 @@ function startGame(content: Content) {
     const targets = buffTargets(content, gain.buff, towers).map(({ type, name, description }) => ({
       name,
       description,
-      draw: (canvas: HTMLCanvasElement) => drawTowerPortrait(canvas, type),
+      draw: (canvas: HTMLCanvasElement) => drawBuff(canvas, lookOf(content, gain.buff), type),
       choose() {
         choose(content, run, index, type.id);
         goOn();
@@ -215,18 +220,21 @@ function startGame(content: Content) {
     writeRun(store, run);
     const stolen = before - vault;
     const isLost = run.phase === "lost";
-    const text = isLost
-      ? "The bandits took all the gold."
-      : stolen === 0
-      ? "Not a single dollar was stolen."
-      : `They got away with ${dollars(stolen)}.`;
-    const extra = pay.extra > 0 ? `, and ${nuggets(pay.extra)} more for a clean battle` : "";
-    const bounty = pay.nuggets > 0 ? ` You earn ${nuggets(pay.nuggets)} nuggets${extra}.` : "";
-    const buff = !isLost && currentStop(run)!.kind === "wanted" && run.buffs.at(-1);
-    const stronger = buff ? ` For the rest of this run: ${buffDescription(content, buff)}.` : "";
-    dialog.open(isLost ? "The vault is empty" : "The bank is safe!", text + bounty + stronger, [
-      { name: "Continue", choose: goOn },
-    ]);
+    const choices = [{ name: "Continue", choose: goOn }];
+    if (isLost) return dialog.open("The vault is empty", "The bandits took all the gold.", choices);
+    const buff = currentStop(run)!.kind === "wanted" && run.buffs.at(-1);
+    const prize = buff && buffReport(content, buff);
+    dialog.open("The bank is safe!", "", choices, {
+      lines: battleReport({ stolen, vault, pay }),
+      ...(prize && {
+        prize: {
+          heading: "For the rest of this run",
+          title: prize.title,
+          text: prize.text,
+          draw: (canvas: HTMLCanvasElement) => drawBuff(canvas, prize.look, prize.type),
+        },
+      }),
+    });
   }
 
   canvas.addEventListener("click", (event) => {

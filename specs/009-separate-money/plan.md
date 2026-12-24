@@ -44,6 +44,15 @@ confirm it. On 2026-12-24, after the first playtest:
 | Hideout without a loss | 94 | 80 (75 to 85) | 82 and 82 |
 | Cash left before the last wave of the hideout | $2,700 | $350 (250 to 450) | $287 and $306 |
 
+After that, the overworld became more varied, an eighth map came, and the last waves changed (FR-025 to FR-029 of
+008). 525 runs with the same trained player, `wantedStrength` 1.32 instead of the final 1.33:
+
+| | Before the last waves changed (152 runs) | Now |
+|---|---|---|
+| Trained player wins | 71 percent (±7) | 70 (±4) |
+| Stolen in a skirmish, early / middle / late | $54 / $66 / $20 | $70 / $74 / $40 |
+| Stolen by a wanted gang, early / middle / late | $350 / $177 / $79 | $247 / $135 / $57 |
+
 - A first attempt with 88 percent for skirmishes and 65 for wanted gangs did not converge in 8 rounds. Late
   battles that hard only leave about 60 percent of won runs.
 - Bounties that shrink from the first stop on made the beginning harder: 44 instead of 33 percent of random runs

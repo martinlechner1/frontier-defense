@@ -19,14 +19,15 @@
    to a neighbouring lane, but never across an existing trail. The first three routes start on different
    lanes. Where routes share a stop, trails meet and split.
 2. **Kinds**: drawn at random with the frequencies from the data. Then stops that break a rule (FR-004 to
-   FR-006) are drawn again until every trail follows all rules. For the number of battles it is enough to
+   FR-006 and FR-025) are drawn again until every trail follows all rules. For the number of battles it is enough to
    know the shortest and the longest way through each stop, so not every trail has to be looked at.
 3. **Offers**: drawn until the guarantees hold (FR-007). The check follows a player who always takes the
    first offer of a battle. What they own is reduced to how often each upgrade of the second row was
    offered, so there are few different states per stop.
 
-All stops of a row share a map. As at most two quiet stops follow each other, two battles in a row are
-never on the same one.
+Each battle takes a map that was not used by the last battle on any way there, and one that the row has used
+least. So two battles in a row, and two battles after a split, are never on the same one. Gangs take turns
+within a row.
 
 ## Choices (`src/sim/run.ts`)
 
@@ -49,6 +50,9 @@ in, then a bonus, then gold.
 - `waveGrowth` makes outlaws tougher during a battle. Without it, a player who buys well lost nothing after
   the third wave of a skirmish: more outlaws also bring more bounties, which pay for the next tower. It
   covers the whole battle instead of each wave, so that 8 waves and 15 waves end equally tough.
+- `finale` changes only the last waves (FR-029). It is multiplied with the fourth power of the progress, so half
+  way through a battle a sixteenth of it counts. Changing `waveGrowth` for each kind of battle made the
+  middle waves harder as well: the trained player won 47 to 55 percent of runs instead of about 70.
 
 ## Display (`src/web/`)
 

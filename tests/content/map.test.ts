@@ -6,12 +6,42 @@ const { maps, towers } = shippedContent();
 const RANGE = towers.find((tower) => tower.id === "gunslinger")!.range;
 const RANGES = towers.flatMap(familyOf).map((tower) => tower.range);
 
-Deno.test("there are at least seven battle maps, each with its own scenery (FR-015 of 003)", () => {
-  assert(maps.length >= 7);
+Deno.test("there are at least eight battle maps, each with its own scenery (FR-015 of 003)", () => {
+  assert(maps.length >= 8);
   assertEquals(new Set(maps.map(({ look }) => look.scenery)).size, maps.length);
 });
 
 for (const map of maps) testMap(map);
+
+Deno.test("on one map the trail crosses itself, with spots that reach both ways (FR-028 of 003)", () => {
+  const crossings = maps.flatMap((map) => {
+    const { trail } = map;
+    return trail.slice(1).flatMap((to, i) =>
+      trail.slice(i + 3).flatMap((end, j) => {
+        const at = crossingOf(trail[i]!, to, trail[i + j + 2]!, end);
+        return at ? [{ map, at }] : [];
+      })
+    );
+  });
+  assert(crossings.length > 0);
+  for (const { map, at } of crossings) {
+    const near = map.spots.filter((spot) => Math.hypot(spot.x - at.x, spot.y - at.y) <= 2.2);
+    assert(near.length >= 3, `${map.id}: ${near.length} spots at the crossing`);
+  }
+});
+
+/** Where two straight pieces of a trail cross. All pieces run along the axes. */
+function crossingOf(a: number[], b: number[], c: number[], d: number[]) {
+  const isBetween = (value: number, from: number, to: number) =>
+    Math.min(from, to) < value && value < Math.max(from, to);
+  if ((a[1] === b[1]) === (c[1] === d[1])) return undefined;
+  const [level, upright] = a[1] === b[1] ? [[a, b], [c, d]] : [[c, d], [a, b]];
+  const [x, y] = [upright![0]![0]!, level![0]![1]!];
+  return isBetween(x, level![0]![0]!, level![1]![0]!) &&
+      isBetween(y, upright![0]![1]!, upright![1]![1]!)
+    ? { x, y }
+    : undefined;
+}
 
 function testMap(map: GameMap) {
   const longPass = map.spots.filter((spot) => Math.max(...stretches(map, spot, RANGE)) >= 6.5);

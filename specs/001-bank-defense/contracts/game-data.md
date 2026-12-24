@@ -86,6 +86,7 @@ first bandit of the group. A battle uses the first waves of its gang.
   {
     "id": "drifters",
     "name": "Dusty Drifters",
+    "look": { "sprite": "bandit", "color": "#3f3a44" },
     "from": 1,
     "to": 2,
     "waves": [[{ "bandit": "bandit", "count": 11, "interval": 1.73, "delay": 0 }]],
@@ -93,6 +94,9 @@ first bandit of the group. A battle uses the first waves of its gang.
   }
 ]
 ```
+
+`look` is the picture in the overworld, with the same sprites as in `bandits.json`. A wanted gang shows its boss
+instead.
 
 `wanted` is optional: a gang without it is never wanted before the hideout. Its groups join the last wave
 of a wanted battle: exactly one boss, and others as his escort.
@@ -116,7 +120,7 @@ come twice as close together and for twice as long.
 ]
 ```
 
-`scenery` is `prairie`, `railway`, `mine`, `canyon`, `goldmine`, `fort` or `camp`.
+`scenery` is `prairie`, `railway`, `mine`, `canyon`, `goldmine`, `fort`, `camp` or `graves`.
 
 ## `run.json`
 
@@ -128,6 +132,7 @@ come twice as close together and for twice as long.
   "stops": [{ "cash": 175, "strength": 1.25, "health": 1, "bossHealth": 1, "bountyLoss": 0.03 }],
   "levels": [{ "power": 1.4, "range": 1.08 }, { "power": 1.9, "range": 1.16 }],
   "waveGrowth": 1.1,
+  "finale": { "skirmish": [0.05, 0.4], "wanted": -0.3 },
   "minibosses": [{ "wave": 5, "bandit": "quickdraw-quinn" }],
   "skirmishStrength": 1.1,
   "wantedStrength": 1.35,
@@ -151,6 +156,7 @@ come twice as close together and for twice as long.
 | `stops` | Exactly 15, one for each row of the overworld: the starting cash, the strength, `health`, which multiplies the health of all outlaws there, and `bossHealth`, which in addition multiplies that of a wanted boss and of minibosses. `bountyLoss` is the share of every bounty that is lost with each wave, at least 0 and less than 1. Bounties stay whole dollars and at least 1. The example shows only one. |
 | `levels` | Exactly 2: what level 2 and level 3 of every tower are multiplied with, compared with level 1. `power` is for the damage, also of fire, or for the duration of slowing. Damage is rounded to whole numbers, range to one decimal. |
 | `waveGrowth` | How much more health all outlaws, also bosses, have in the last wave than in the first. With 1, it is twice as much. In between it grows evenly. |
+| `finale` | What is added to `waveGrowth` in the last wave, and much less in the waves before: for skirmishes at the first and at the last stop before the hideout, and for wanted gangs, where it can be negative |
 | `minibosses` | Who rides in alone with which wave of every wanted gang, counted from 1. Must be a boss. Not in the last wave, which belongs to the gang's own boss. May be empty. |
 | `skirmishStrength` | Multiplies the health of all outlaws in skirmishes and in ambushes at mystery stops |
 | `wantedStrength` | Multiplies the health of all outlaws in wanted gangs, also of the boss |
