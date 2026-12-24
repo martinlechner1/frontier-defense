@@ -22,8 +22,8 @@ Expected behaviour is defined in [spec.md](./spec.md).
 1. **Win and loss**: Start a run, build nothing and start waves until the vault is empty. The run is
    over and shows the stop reached. Then try to win a run with a mix of towers.
 2. **Towers**: Unlock upgrades along the way and watch them against each kind of outlaw.
-3. **Pace (US3)**: Pause a wave with the P key, build a tower, resume, and switch to double speed.
-   Double speed stays on until it is switched off. Switch to another window. The wave is paused.
+3. **Pace (US3)**: Pause a wave with the P key, build a tower, resume, and tap the speed
+   button: 1x, 2x, 4x and back to 1x. The speed stays until it is changed. Switch to another window. The wave is paused.
 4. **Selling (US4)**: Sell a tower and build another on the same spot. The refund is 70 percent.
 5. **Data error (FR-027)**: Set a tower's range to -3 in `data/towers.json`. Tests and build fail and
    name the file and the entry. With `deno task dev`, the game shows the error. Undo the change.

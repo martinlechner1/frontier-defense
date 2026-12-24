@@ -234,8 +234,7 @@ button:focus-visible {
   gap: 8px;
 }
 
-#pace button.quiet,
-#speed[aria-pressed="false"] {
+#pace button.quiet {
   background: var(--plank);
   color: var(--paper);
 }

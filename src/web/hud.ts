@@ -3,6 +3,7 @@
 import type { Content } from "../sim/content.ts";
 import { previewWave } from "../sim/preview.ts";
 import { type GameEvent, nextInterest, type Round } from "../sim/round.ts";
+import type { Speed } from "./clock.ts";
 import { drawPortrait } from "./figures.ts";
 import { type Option, towerAt } from "./options.ts";
 import { dollars, element } from "./page.ts";
@@ -11,7 +12,7 @@ import type { Selection } from "./selection.ts";
 export interface HudActions {
   startWave(): void;
   togglePause(): void;
-  toggleSpeed(): void;
+  changeSpeed(): void;
   choose(option: string): void;
   confirm(): void;
   close(): void;
@@ -24,7 +25,7 @@ export interface HudView {
   /** Where the panel does not cover the selected spot. */
   panelAtBottom: boolean;
   isPaused: boolean;
-  speed: 1 | 2;
+  speed: Speed;
 }
 
 export interface Hud {
@@ -65,7 +66,7 @@ export function createHud(content: Content, actions: HudActions): Hud {
     actions.startWave();
   });
   pause.addEventListener("click", actions.togglePause);
-  speedButton.addEventListener("click", actions.toggleSpeed);
+  speedButton.addEventListener("click", actions.changeSpeed);
   confirm.addEventListener("click", actions.confirm);
   element("close").addEventListener("click", actions.close);
   openPreview.addEventListener("click", () => {
@@ -199,7 +200,8 @@ export function createHud(content: Content, actions: HudActions): Hud {
       startWave.textContent = `Start wave ${number + 1}`;
       pause.textContent = isPaused ? "Resume" : "Pause";
       pause.classList.toggle("quiet", !isPaused);
-      speedButton.ariaPressed = String(speed === 2);
+      speedButton.textContent = `${speed}×`;
+      speedButton.classList.toggle("quiet", speed === 1);
       paused.hidden = !isPaused;
       if (isPaused) news.hidden = true;
       const next = `${round.battle.map.id} ${number + 1}`;

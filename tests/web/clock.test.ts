@@ -1,5 +1,5 @@
 import { assert, assertEquals } from "@std/assert";
-import { createClock } from "../../src/web/clock.ts";
+import { createClock, nextSpeed } from "../../src/web/clock.ts";
 
 function stepsAt(framesPerSecond: number, seconds: number): number {
   const clock = createClock();
@@ -61,13 +61,15 @@ Deno.test("resuming a clock that is not paused changes nothing", () => {
   assertEquals(clock.advance(100), 6);
 });
 
-Deno.test("at double speed, twice as many steps are due", () => {
+Deno.test("at 2x and 4x speed, two and four times as many steps are due", () => {
   const clock = createClock();
   clock.speed = 2;
   clock.advance(0);
   assertEquals(clock.advance(100), 12);
+  clock.speed = 4;
+  assertEquals(clock.advance(200), 24);
   clock.speed = 1;
-  assertEquals(clock.advance(200), 6);
+  assertEquals(clock.advance(300), 6);
 });
 
 Deno.test("switching the speed does not lose or add time", () => {
@@ -88,4 +90,8 @@ Deno.test("a pause keeps the speed", () => {
   assertEquals(clock.speed, 2);
   clock.advance(1000);
   assertEquals(clock.advance(1100), 12);
+});
+
+Deno.test("the speed goes from 1x to 2x, 4x and back to 1x", () => {
+  assertEquals([nextSpeed(1), nextSpeed(2), nextSpeed(4)], [2, 4, 1]);
 });

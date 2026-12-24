@@ -5,7 +5,8 @@
 **Created**: 2026-12-23
 
 **Status**: Approved by the owner on 2026-12-23. Changed on the same day with the owner's approval:
-phones can be held upright as well (US5, FR-030, FR-031).
+phones can be held upright as well (US5, FR-030, FR-031). On 2026-12-24 the owner added a 4x speed (US3,
+FR-024).
 
 **Input**: User description, collected through questions: "Bandits rob the town bank. Each one that
 gets through steals gold, and the game is lost when the vault is empty. Towers go on fixed building
@@ -92,9 +93,9 @@ continues correctly.
 
 1. **Given** a running wave, **When** the player pauses, **Then** bandits, shots and effects stop,
    and the player can still inspect, build and sell towers.
-2. **Given** a running wave, **When** the player switches to double speed, **Then** everything runs
-   twice as fast and the outcome is the same as at normal speed for the same player actions at the
-   same moments of the game.
+2. **Given** a running wave, **When** the player taps the speed button, **Then** the speed goes from 1x
+   to 2x, then to 4x and back to 1x. The button shows the current speed, and the outcome is the same as
+   at normal speed for the same player actions at the same moments of the game.
 3. **Given** a wave with no bandits left, **When** the player has not started the next wave, **Then**
    the game waits without a time limit.
 
@@ -211,7 +212,8 @@ screen, switch on flight mode and play again.
   recognisable.
 - **FR-023**: Every action MUST be possible by touch alone and with the mouse alone. No information
   may depend on hovering. On a desktop computer, pausing MUST also have a key.
-- **FR-024**: The player MUST be able to pause, resume and switch between normal and double speed.
+- **FR-024**: The player MUST be able to pause, resume and switch between 1x, 2x and 4x speed
+  with a single button. The speed stays until the player changes it.
 - **FR-025**: Tower types, bandit types and building spots MUST be distinguishable by shape, not only
   by colour.
 - **FR-028**: Building and selling MUST each take two steps, so that a single accidental tap never

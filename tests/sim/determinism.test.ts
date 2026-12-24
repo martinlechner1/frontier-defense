@@ -2,7 +2,7 @@ import { assertEquals, assertNotEquals } from "@std/assert";
 import { files } from "../../src/data.ts";
 import { apply, createRound, step } from "../../src/sim/round.ts";
 import { battleOf, createRun, reachable, travel } from "../../src/sim/run.ts";
-import { createClock } from "../../src/web/clock.ts";
+import { createClock, type Speed } from "../../src/web/clock.ts";
 import { contentFrom } from "./fixtures.ts";
 
 function play(buildAt: number) {
@@ -28,8 +28,8 @@ Deno.test("a different moment gives a different state", () => {
   assertNotEquals(play(600), play(1500));
 });
 
-Deno.test("double speed and pauses do not change the outcome (US3)", () => {
-  function playInRealTime(speed: 1 | 2, pauseAt?: number) {
+Deno.test("2x speed, 4x speed and pauses do not change the outcome (US3)", () => {
+  function playInRealTime(speed: Speed, pauseAt?: number) {
     const content = contentFrom(files);
     const run = createRun(content, 1);
     travel(run, reachable(run)[0]!.id);
@@ -51,7 +51,8 @@ Deno.test("double speed and pauses do not change the outcome (US3)", () => {
   const normal = playInRealTime(1);
   assertEquals(normal, play(300));
   assertEquals(playInRealTime(2), normal);
-  assertEquals(playInRealTime(2, 100), normal);
+  assertEquals(playInRealTime(4), normal);
+  assertEquals(playInRealTime(4, 100), normal);
 });
 
 Deno.test("building while paused takes no time", () => {

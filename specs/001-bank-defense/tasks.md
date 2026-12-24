@@ -97,7 +97,7 @@ network.
 - [X] T032 [P] [US5] Write the service worker template `src/web/static/sw.js`: store one complete version, take over only after the game has been closed
 - [X] T033 [US5] Extend `scripts/build.ts` to copy the static files and insert the version and file list into the service worker, and register it in the finished page, but not while developing (depends on T031, T032)
 - [X] T034 [P] [US5] Write `.github/workflows/deploy.yml`: fixed Deno version, check, test, build, publish to GitHub Pages
-- [ ] T035 [US5] Owner: confirm the repository name, then create the public GitHub repository, push, and switch on Pages for `.github/workflows/deploy.yml` (depends on T033, T034)
+- [X] T035 [US5] Owner: confirm the repository name, then create the public GitHub repository, push, and switch on Pages for `.github/workflows/deploy.yml` (depends on T033, T034)
 - [ ] T036 [US5] Owner: run the offline, pause and loading time checks of `specs/001-bank-defense/quickstart.md` on the published page (depends on T035)
 
 **Checkpoint**: Friends can play the simple version by link.
@@ -139,7 +139,9 @@ network.
 - [X] T047 [US3] Add double speed to `src/web/clock.ts` (depends on T046)
 - [X] T048 [US3] Add buttons for pause and speed and a pause key in `src/web/hud.ts` and `src/web/main.ts`, with building possible while paused (depends on T047)
 
-**Checkpoint**: The outcome is the same at both speeds.
+- [X] T057 [US3] Add 4x speed: one button goes from 1x to 2x, 4x and back, with failing tests first in `tests/web/clock.test.ts` and `tests/sim/determinism.test.ts`
+
+**Checkpoint**: The outcome is the same at all speeds.
 
 ---
 
@@ -161,7 +163,7 @@ network.
 ## Phase 8: Polish
 
 - [X] T053 Add the measuring mode `?perf` in `src/web/perf.ts`: start the largest wave and show the frame rate
-- [ ] T054 Owner: measure SC-005 on the PC and the iPhone, and optimise `src/web/render.ts` only if the target is missed (depends on T053)
+- [X] T054 Owner: measure SC-005 on the PC and the iPhone, and optimise `src/web/render.ts` only if the target is missed (depends on T053). Measured on 2026-12-24 with `?perf`: iPhone 60 frames per second, slowest 1%: 17 ms. PC 59, slowest 1%: 17 to 33 ms. No optimisation needed
 - [X] T055 [P] Write `README.md`: what the game is, how to run it and how to change the data
 - [ ] T056 Owner: go through all of `specs/001-bank-defense/quickstart.md`, including round length (SC-001), a win on the phone (SC-008) and a friend's first minute (SC-006)
 

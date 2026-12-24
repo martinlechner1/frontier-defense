@@ -4,14 +4,20 @@ const STEP_MS = 1000 / STEPS_PER_SECOND;
 /** Longer gaps are skipped, so that the game never has to catch up for long. */
 const MAX_GAP_MS = 250;
 
+export const SPEEDS = [1, 2, 4] as const;
+export type Speed = typeof SPEEDS[number];
+
+export const nextSpeed = (speed: Speed): Speed =>
+  SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]!;
+
 export interface Clock {
   /** Takes the current time and returns how many steps are due. */
   advance(nowMs: number): number;
   /** How much of the next step has already passed, from 0 to 1. For smooth drawing. */
   readonly partOfStep: number;
   readonly isPaused: boolean;
-  /** 2 runs twice as many steps in the same time. The steps themselves stay the same. */
-  speed: 1 | 2;
+  /** Runs this many times as many steps in the same time. The steps themselves stay the same. */
+  speed: Speed;
   pause(): void;
   /** Goes on where the clock was paused. The time in between is not made up. */
   resume(): void;

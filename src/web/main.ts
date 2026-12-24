@@ -12,7 +12,7 @@ import {
   takeReward,
   travel,
 } from "../sim/run.ts";
-import { createClock } from "./clock.ts";
+import { createClock, nextSpeed } from "./clock.ts";
 import { createDialog } from "./dialog.ts";
 import { drawTowerPortrait } from "./figures.ts";
 import { createHud } from "./hud.ts";
@@ -51,7 +51,7 @@ function startGame(content: Content) {
   const hud = createHud(content, {
     startWave: () => round && apply(round, { kind: "startWave" }),
     togglePause: () => clock.isPaused ? clock.resume() : pause(),
-    toggleSpeed: () => clock.speed = clock.speed === 1 ? 2 : 1,
+    changeSpeed: () => clock.speed = nextSpeed(clock.speed),
     choose: (option) => selection.choose(option),
     confirm() {
       if (!round) return;
