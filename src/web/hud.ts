@@ -1,10 +1,11 @@
 /** Everything that is HTML: numbers, buttons, the panel for a spot, the preview and the result. */
 
 import type { Content } from "../sim/content.ts";
-import { firstWaveOf, previewWave } from "../sim/preview.ts";
-import { type GameEvent, isOver, nextInterest, type Round } from "../sim/round.ts";
+import { previewWave } from "../sim/preview.ts";
+import { type GameEvent, nextInterest, type Round } from "../sim/round.ts";
 import { drawPortrait } from "./figures.ts";
-import { dollars, type Option, towerAt } from "./options.ts";
+import { type Option, towerAt } from "./options.ts";
+import { dollars, element } from "./page.ts";
 import type { Selection } from "./selection.ts";
 
 export interface HudActions {
@@ -12,7 +13,6 @@ export interface HudActions {
   choose(option: string): void;
   confirm(): void;
   close(): void;
-  playAgain(): void;
 }
 
 export interface HudView {
@@ -26,18 +26,16 @@ export interface HudView {
 export interface Hud {
   /** Shows the current state. Cheap to call in every frame, as only changes reach the page. */
   update(view: HudView): void;
+  /** Clears what is left on the screen from the last battle. */
+  start(): void;
+  /** Forgets which outlaws the player has met, for a new run. */
+  forget(): void;
   /** Announces what the player has to know. */
   show(events: GameEvent[]): void;
 }
 
 const NEWS_MS = 7000;
 const PAYMENT_MS = 3000;
-
-export function element<T extends HTMLElement>(id: string): T {
-  const found = document.getElementById(id);
-  if (!found) throw new Error(`The page has no element "${id}"`);
-  return found as T;
-}
 
 export function createHud(content: Content, actions: HudActions): Hud {
   const wave = element("wave");
@@ -53,7 +51,6 @@ export function createHud(content: Content, actions: HudActions): Hud {
   const openPreview = element("open-preview");
   const preview = element("preview");
   const news = element("news");
-  const result = element("result");
 
   startWave.addEventListener("click", () => {
     preview.hidden = true;
@@ -61,7 +58,6 @@ export function createHud(content: Content, actions: HudActions): Hud {
   });
   confirm.addEventListener("click", actions.confirm);
   element("close").addEventListener("click", actions.close);
-  element("again").addEventListener("click", actions.playAgain);
   openPreview.addEventListener("click", () => {
     preview.hidden = !preview.hidden;
     news.hidden = true;
@@ -69,7 +65,9 @@ export function createHud(content: Content, actions: HudActions): Hud {
   element("close-preview").addEventListener("click", () => preview.hidden = true);
 
   let shown = "";
-  let shownWave = -1;
+  /** The battle and the wave that the preview shows. */
+  let shownWave = "";
+  const met = new Set<string>();
   let shownOptions = "";
   let optionButtons: HTMLButtonElement[] = [];
   let paymentTimer: ReturnType<typeof setTimeout> | undefined;
@@ -86,7 +84,7 @@ export function createHud(content: Content, actions: HudActions): Hud {
     // A payment stays visible for a moment.
     if (interest.className === "paid") return;
     const amount = nextInterest(round);
-    const isLimit = amount === content.round.interest.limit;
+    const isLimit = amount === round.battle.interest.limit;
     interest.textContent = `+${dollars(amount)} ${isLimit ? "interest, max" : "interest"}`;
   }
 
@@ -130,10 +128,9 @@ export function createHud(content: Content, actions: HudActions): Hud {
     });
 
     const tower = towerAt(round, selection.spot);
-    const name = tower && (tower.specialisation?.name ?? tower.type.name);
-    panelTitle.textContent = tower ? `${name}, level ${tower.level}` : "";
+    panelTitle.textContent = tower ? `${tower.type.name}, level ${tower.level}` : "";
     const chosen = options.find((option) => option.id === selection.choice);
-    if (!chosen) optionInfo.textContent = tower ? tower.stats.description : "Choose a tower.";
+    if (!chosen) optionInfo.textContent = tower ? tower.type.description : "Choose a tower.";
     else if (chosen.missing === 0) {
       const cost = chosen.interestLost > 0
         ? ` Costs ${dollars(chosen.interestLost)} interest.`
@@ -142,16 +139,16 @@ export function createHud(content: Content, actions: HudActions): Hud {
     } else {
       optionInfo.textContent = `${chosen.description} You need ${dollars(chosen.missing)} more.`;
     }
-    confirm.textContent = chosen?.confirm ?? (tower ? "Upgrade" : "Build");
+    confirm.textContent = chosen?.confirm ?? options[0]!.confirm;
     confirm.disabled = !chosen || chosen.missing > 0;
   }
 
   /** Fills the preview and announces outlaws that the player has not met yet. */
-  function prepareWave(number: number) {
+  function prepareWave({ battle: { waves } }: Round, number: number) {
     // The newest outlaws first, as they are the most interesting ones.
-    const outlaws = previewWave(content, number).toSorted((a, b) =>
-      firstWaveOf(content, b.type.id) - firstWaveOf(content, a.type.id)
-    );
+    const order = (id: string) => content.bandits.findIndex((bandit) => bandit.id === id);
+    const outlaws = previewWave(content, waves[number - 1])
+      .toSorted((a, b) => order(b.type.id) - order(a.type.id));
     const newest = outlaws[0]!;
     drawPortrait(openPreview.querySelector("canvas")!, newest.type);
     element("preview-title").textContent = `Wave ${number} brings`;
@@ -167,20 +164,9 @@ export function createHud(content: Content, actions: HudActions): Hud {
       item.append(portrait, text);
       return item;
     }));
-    if (number > 1 && firstWaveOf(content, newest.type.id) === number) {
-      announce(`New in wave ${number}: ${newest.type.name}. ${newest.type.description}`);
-    }
-  }
-
-  function showResult(round: Round) {
-    result.hidden = !isOver(round);
-    if (!isOver(round)) return;
-    const isWon = round.phase === "won";
-    result.className = round.phase;
-    element("result-title").textContent = isWon ? "The bank is safe!" : "The vault is empty";
-    element("result-text").textContent = isWon
-      ? `You saved ${dollars(round.vault)} of ${dollars(content.round.vault)}.`
-      : `The bandits cleaned you out in wave ${round.wave} of ${content.waves.length}.`;
+    const stranger = outlaws.find(({ type }) => !met.has(type.id))?.type;
+    if (stranger && met.size > 0) announce(`New: ${stranger.name}. ${stranger.description}`);
+    for (const { type } of outlaws) met.add(type.id);
   }
 
   return {
@@ -192,7 +178,7 @@ export function createHud(content: Content, actions: HudActions): Hud {
         .concat(optionIds).join();
       if (state === shown) return;
       shown = state;
-      wave.textContent = `${number} of ${content.waves.length}`;
+      wave.textContent = `${number}/${round.battle.waves.length}`;
       vault.textContent = dollars(gold);
       cash.textContent = dollars(money);
       showInterest(round);
@@ -200,13 +186,26 @@ export function createHud(content: Content, actions: HudActions): Hud {
       if (phase === "building") startWave.textContent = `Start wave ${number + 1}`;
       else startWave.textContent = phase === "wave" ? "Wave running" : "Round over";
       openPreview.classList.toggle("unused", phase !== "building");
-      if (phase === "building" && shownWave !== number + 1) {
-        shownWave = number + 1;
-        prepareWave(shownWave);
+      const next = `${round.battle.map.id} ${number + 1}`;
+      if (phase !== "building") shownWave = "";
+      else if (shownWave !== next) {
+        shownWave = next;
+        prepareWave(round, number + 1);
       }
       showPanel(view);
-      showResult(round);
     },
+
+    start() {
+      clearTimeout(paymentTimer);
+      clearTimeout(newsTimer);
+      interest.className = "";
+      news.hidden = true;
+      preview.hidden = true;
+      shown = "";
+      shownWave = "";
+    },
+
+    forget: () => met.clear(),
 
     show(events) {
       for (const event of events) {

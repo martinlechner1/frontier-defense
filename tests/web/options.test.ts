@@ -15,23 +15,31 @@ Deno.test("nothing selected offers nothing", () => {
   assertEquals(optionsFor(newRound(), undefined), []);
 });
 
-Deno.test("an empty spot offers all towers", () => {
-  const [option] = optionsFor(newRound((f) => f.round.cash = 20), "a");
-  assertEquals([option!.id, option!.price, option!.missing], ["build:gunslinger", 50, 30]);
-  assertEquals(option!.command, { kind: "build", spot: "a", tower: "gunslinger" });
+Deno.test("an empty spot offers the base towers only", () => {
+  const round = newRound((f) => f.round.cash = 20);
+  assertEquals(ids(round, "a"), ["build:gunslinger"]);
+  const option = optionsFor(round, "a")[0]!;
+  assertEquals([option.price, option.missing], [50, 30]);
+  assertEquals(option.command, { kind: "build", spot: "a", tower: "gunslinger" });
 });
 
-Deno.test("each level offers what comes next, and always selling", () => {
+Deno.test("each type offers what it can become, and always selling", () => {
   const round = withTower(1000);
-  assertEquals(ids(round, "a"), ["upgrade", "sell"]);
-  apply(round, { kind: "upgrade", spot: "a" });
-  assertEquals(ids(round, "a"), ["upgrade:fan", "upgrade:marksman", "sell"]);
-  apply(round, { kind: "upgrade", spot: "a", specialisation: "fan" });
+  assertEquals(ids(round, "a"), ["upgrade:pete", "upgrade:marksman", "sell"]);
+  apply(round, { kind: "upgrade", spot: "a", tower: "pete" });
+  assertEquals(ids(round, "a"), ["upgrade:fan", "upgrade:double", "sell"]);
+  apply(round, { kind: "upgrade", spot: "a", tower: "fan" });
   assertEquals(ids(round, "a"), ["sell"]);
 });
 
+Deno.test("a locked upgrade is not offered (US2 of 003)", () => {
+  const round = newRound((f) => f.round.cash = 1000, ["marksman"]);
+  apply(round, { kind: "build", spot: "a", tower: "gunslinger" });
+  assertEquals(ids(round, "a"), ["upgrade:marksman", "sell"]);
+});
+
 Deno.test("every offered command is accepted if the cash is there", () => {
-  for (const id of ["upgrade", "sell"]) {
+  for (const id of ["upgrade:pete", "upgrade:marksman", "sell"]) {
     const round = withTower(1000);
     const option = optionsFor(round, "a").find((o) => o.id === id)!;
     assertEquals([option.missing, apply(round, option.command)], [0, { ok: true }]);

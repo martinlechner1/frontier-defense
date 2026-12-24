@@ -1,4 +1,4 @@
-import type { TowerStats } from "../sim/content.ts";
+import type { TowerType } from "../sim/content.ts";
 import {
   type Command,
   isOver,
@@ -7,6 +7,8 @@ import {
   type Round,
   type Tower,
 } from "../sim/round.ts";
+
+import { dollars } from "./page.ts";
 
 /** Something the player can do at a building spot. */
 export interface Option {
@@ -26,46 +28,32 @@ export interface Option {
   command: Command;
 }
 
-export const dollars = (amount: number) => `$${amount.toLocaleString("en-US")}`;
-
 export const towerAt = (round: Round, spot: string | undefined): Tower | undefined =>
   round.towers.find((tower) => tower.spot.id === spot);
 
 /** What is possible at a spot right now: building, or upgrading and selling. */
 export function optionsFor(round: Round, spot: string | undefined): Option[] {
   if (spot === undefined || isOver(round)) return [];
-  const purchase = (
-    id: string,
-    name: string,
-    { description, price, range }: TowerStats,
-    confirm: string,
-    command: Command,
-  ): Option => {
-    const missing = Math.max(0, price - round.cash);
-    const interestLost = nextInterest(round) - nextInterest(round, Math.max(0, round.cash - price));
-    return { id, name, description, price, range, interestLost, missing, confirm, command };
+  const purchase = (kind: "build" | "upgrade", type: TowerType): Option => {
+    const { id, name, description, price, range } = type;
+    return {
+      id: `${kind}:${id}`,
+      name,
+      description,
+      price,
+      range,
+      interestLost: nextInterest(round) - nextInterest(round, Math.max(0, round.cash - price)),
+      missing: Math.max(0, price - round.cash),
+      confirm: kind === "build" ? "Build" : "Upgrade",
+      command: { kind, spot, tower: id },
+    };
   };
 
   const tower = towerAt(round, spot);
-  if (!tower) {
-    return round.content.towers.map((type) =>
-      purchase(`build:${type.id}`, type.name, type, "Build", {
-        kind: "build",
-        spot,
-        tower: type.id,
-      })
-    );
-  }
-  const options: Option[] = [];
-  if (tower.level === 1) {
-    const command: Command = { kind: "upgrade", spot };
-    options.push(purchase("upgrade", "Level 2", tower.type.upgrade, "Upgrade", command));
-  } else if (tower.level === 2) {
-    for (const path of tower.type.specialisations) {
-      const command: Command = { kind: "upgrade", spot, specialisation: path.id };
-      options.push(purchase(`upgrade:${path.id}`, path.name, path, "Upgrade", command));
-    }
-  }
+  if (!tower) return round.content.towers.map((type) => purchase("build", type));
+  const options = (tower.type.upgrades ?? [])
+    .filter((type) => round.battle.unlocked.includes(type.id))
+    .map((type) => purchase("upgrade", type));
   options.push({
     id: "sell",
     name: "Sell",

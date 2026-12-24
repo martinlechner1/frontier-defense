@@ -1,0 +1,30 @@
+{
+  "vault": 1000,
+  "refundShare": 0.7,
+  "interest": { "share": 0.1, "limit": 50 },
+  "stops": [
+    { "cash": 350, "strength": 1.5 },
+    { "cash": 575, "strength": 1.5 },
+    { "cash": 650, "strength": 1.7 },
+    { "cash": 750, "strength": 2 },
+    { "cash": 875, "strength": 2.4 },
+    { "cash": 950, "strength": 3.4 }
+  ],
+  "wantedStrength": 1.15,
+  "waves": { "skirmish": [3, 4], "wanted": [4, 5], "hideout": 5 },
+  "gold": { "wanted": 250, "town": 350, "instead": 100 },
+  "bonuses": [
+    {
+      "id": "purse",
+      "name": "Fat purse",
+      "description": "Every battle starts with $100 more cash.",
+      "cash": 100
+    },
+    {
+      "id": "banker",
+      "name": "Friendly banker",
+      "description": "The bank pays 5% more interest.",
+      "interest": 0.05
+    }
+  ]
+}

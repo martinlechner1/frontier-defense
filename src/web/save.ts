@@ -1,0 +1,75 @@
+/** Keeps the current run on the device, and nothing else. */
+
+import { type Content, linesOf } from "../sim/content.ts";
+import type { Run } from "../sim/run.ts";
+
+const KEY = "frontier-defense-run";
+const PHASES = ["travelling", "battle", "reward", "won", "lost"];
+
+type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+
+/** The storage of the browser. Some browsers do not even allow asking for it. */
+export function openStore(): Store {
+  let store: Store = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
+  try {
+    store = localStorage;
+  } catch {
+    // The game works without it.
+  }
+  return store;
+}
+
+/** Call it after every change of the run. A run that has ended is removed. */
+export function writeRun(storage: Store, run: Run) {
+  try {
+    if (run.phase === "won" || run.phase === "lost") storage.removeItem(KEY);
+    else storage.setItem(KEY, JSON.stringify(run));
+  } catch {
+    // Without storage, for example in a private window, the game still works.
+  }
+}
+
+export function readRun(storage: Store, content: Content): { run?: Run; isOutdated?: true } {
+  try {
+    const text = storage.getItem(KEY);
+    if (text === null) return {};
+    const run = parseRun(text, content);
+    if (run) return { run };
+    storage.removeItem(KEY);
+    return { isOutdated: true };
+  } catch {
+    return {};
+  }
+}
+
+/** Returns nothing if the text is no run or does not fit the game data any more. */
+function parseRun(text: string, content: Content): Run | undefined {
+  try {
+    const run = JSON.parse(text) as Run;
+    return fits(run, content) ? run : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function fits(run: Run, { towers, maps, gangs, run: { bonuses, vault } }: Content): boolean {
+  const has = (list: { id: string }[], id: string) => list.some((entry) => entry.id === id);
+  const upgrades = towers.flatMap(linesOf).flat();
+  return PHASES.includes(run.phase) &&
+    run.vault > 0 && run.vault <= vault &&
+    run.unlocked.every((id) => has(upgrades, id)) &&
+    run.bonuses.every((id) => has(bonuses, id)) &&
+    run.path.every((id) => run.stops[id] !== undefined) &&
+    run.stops.length > 0 &&
+    run.stops.every(({ battle, next, offers, kind }) =>
+      (kind === "hideout" || next.length > 0) &&
+      next.every((id) => run.stops[id] !== undefined) &&
+      (!battle || has(gangs, battle.gang) && has(maps, battle.map)) &&
+      offers.every((offer) =>
+        offer.kind === "gold" ||
+        (offer.kind === "bonus"
+          ? has(bonuses, offer.bonus)
+          : offer.towers.every((id) => has(upgrades, id)))
+      )
+    );
+}

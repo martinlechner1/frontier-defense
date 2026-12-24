@@ -4,10 +4,10 @@ import type {
   BanditType,
   Content,
   Effect,
-  Specialisation,
+  GameMap,
   Spot,
-  TowerStats,
   TowerType,
+  WaveGroup,
 } from "./content.ts";
 import { createTrail, type Point, positionAt, type Trail } from "./trail.ts";
 
@@ -19,12 +19,10 @@ export type Phase = "building" | "wave" | "won" | "lost";
 
 export interface Tower {
   readonly spot: Spot;
-  readonly type: TowerType;
-  level: 1 | 2 | 3;
-  /** Set at level 3. */
-  specialisation?: Specialisation;
-  /** The values of the current level. */
-  stats: TowerStats;
+  /** Changes with every upgrade. */
+  type: TowerType;
+  /** 1 for a base tower, and 1 more with every upgrade. */
+  level: number;
   /** All cash paid for it, including upgrades. */
   paid: number;
   /** The step from which on the tower can shoot again. */
@@ -53,13 +51,37 @@ export interface Shot {
   readonly landsAt: number;
 }
 
+/** Ground that burns after a blast. */
+export interface Fire {
+  readonly at: Point;
+  readonly radius: number;
+  readonly amount: number;
+  /** Between two hits, in steps. */
+  readonly interval: number;
+  readonly endsAt: number;
+  hitsAt: number;
+}
+
 export interface Arrival {
   readonly type: BanditType;
   readonly step: number;
 }
 
+/** Where and how a round is played. */
+export interface Battle {
+  readonly map: GameMap;
+  readonly waves: WaveGroup[][];
+  readonly cash: number;
+  readonly vault: number;
+  readonly refundShare: number;
+  readonly interest: { readonly share: number; readonly limit: number };
+  /** The upgrades that the player may use. */
+  readonly unlocked: readonly string[];
+}
+
 export interface Round {
   readonly content: Content;
+  readonly battle: Battle;
   readonly trail: Trail;
   step: number;
   phase: Phase;
@@ -71,6 +93,7 @@ export interface Round {
   /** In the order in which they appeared. */
   bandits: Bandit[];
   shots: Shot[];
+  fires: Fire[];
   /** Bandits of the current wave that are still to come, the next one first. */
   arrivals: Arrival[];
   nextNumber: number;
@@ -79,8 +102,8 @@ export interface Round {
 export type Command =
   | { kind: "startWave" }
   | { kind: "build"; spot: string; tower: string }
-  /** The specialisation is needed from level 2 to 3 only. */
-  | { kind: "upgrade"; spot: string; specialisation?: string }
+  /** The tower is the type that the one on the spot becomes. */
+  | { kind: "upgrade"; spot: string; tower: string }
   | { kind: "sell"; spot: string };
 
 export type Result = { ok: true } | { ok: false; reason: string };
@@ -100,18 +123,20 @@ const toSteps = (seconds: number) => Math.round(seconds * STEPS_PER_SECOND);
 const wholeDollars = (amount: number) => Math.floor(amount + 1e-6);
 const rejected = (reason: string): Result => ({ ok: false, reason });
 
-export function createRound(content: Content): Round {
+export function createRound(content: Content, battle: Battle): Round {
   return {
     content,
-    trail: createTrail(content.map.trail),
+    battle,
+    trail: createTrail(battle.map.trail),
     step: 0,
     phase: "building",
     wave: 0,
-    cash: content.round.cash,
-    vault: content.round.vault,
+    cash: battle.cash,
+    vault: battle.vault,
     towers: [],
     bandits: [],
     shots: [],
+    fires: [],
     arrivals: [],
     nextNumber: 1,
   };
@@ -125,7 +150,7 @@ export function apply(round: Round, command: Command): Result {
     case "build":
       return build(round, command.spot, command.tower);
     case "upgrade":
-      return upgrade(round, command.spot, command.specialisation);
+      return upgrade(round, command.spot, command.tower);
     case "sell":
       return sell(round, command.spot);
   }
@@ -144,11 +169,13 @@ export function step(round: Round): GameEvent[] {
     return events;
   }
   landShots(round, events);
+  burnBandits(round, events);
   healBandits(round, events);
   fireTowers(round, events);
   if (round.phase === "wave" && round.bandits.length === 0 && round.arrivals.length === 0) {
     round.shots = [];
-    const isLastWave = round.wave === round.content.waves.length;
+    round.fires = [];
+    const isLastWave = round.wave === round.battle.waves.length;
     payInterest(round, events);
     changePhase(round, isLastWave ? "won" : "building", events);
   }
@@ -177,8 +204,8 @@ function changePhase(round: Round, phase: Phase, events: GameEvent[]) {
 /** What the bank would pay at the end of the next wave for this amount of cash. */
 export function nextInterest(round: Round, cash = round.cash): number {
   const wave = round.phase === "building" ? round.wave + 1 : round.wave;
-  if (isOver(round) || wave >= round.content.waves.length) return 0;
-  const { share, limit } = round.content.round.interest;
+  if (isOver(round) || wave >= round.battle.waves.length) return 0;
+  const { share, limit } = round.battle.interest;
   return Math.min(limit, wholeDollars(cash * share));
 }
 
@@ -191,7 +218,7 @@ function payInterest(round: Round, events: GameEvent[]) {
 
 function startWave(round: Round): Result {
   if (round.phase === "wave") return rejected("a wave is running");
-  const groups = round.content.waves[round.wave]!;
+  const groups = round.battle.waves[round.wave]!;
   round.wave++;
   round.phase = "wave";
   round.arrivals = groups.flatMap((group) => {
@@ -205,44 +232,34 @@ function startWave(round: Round): Result {
 }
 
 function build(round: Round, spotId: string, towerId: string): Result {
-  const spot = round.content.map.spots.find((s) => s.id === spotId);
+  const spot = round.battle.map.spots.find((s) => s.id === spotId);
   if (!spot) return rejected("unknown spot");
   const type = round.content.towers.find((t) => t.id === towerId);
   if (!type) return rejected("unknown tower");
   if (round.towers.some((t) => t.spot === spot)) return rejected("the spot is occupied");
   if (round.cash < type.price) return rejected("not enough cash");
   round.cash -= type.price;
-  round.towers.push({
-    spot,
-    type,
-    level: 1,
-    stats: type,
-    paid: type.price,
-    readyAt: round.step,
-  });
+  round.towers.push({ spot, type, level: 1, paid: type.price, readyAt: round.step });
   return { ok: true };
 }
 
-function upgrade(round: Round, spotId: string, specialisationId?: string): Result {
+function upgrade(round: Round, spotId: string, towerId: string): Result {
   const tower = round.towers.find((t) => t.spot.id === spotId);
   if (!tower) return rejected("no tower here");
-  if (tower.level === 3) return rejected("the tower is fully upgraded");
-  if (tower.level === 1 && specialisationId) return rejected("a specialisation needs level 2");
-  const specialisation = tower.type.specialisations.find((s) => s.id === specialisationId);
-  if (tower.level === 2 && !specialisation) return rejected("unknown specialisation");
-  const stats = specialisation ?? tower.type.upgrade;
-  if (round.cash < stats.price) return rejected("not enough cash");
-  round.cash -= stats.price;
-  tower.paid += stats.price;
-  tower.stats = stats;
-  tower.level = specialisation ? 3 : 2;
-  tower.specialisation = specialisation;
+  const type = tower.type.upgrades?.find((t) => t.id === towerId);
+  if (!type) return rejected("the tower cannot become this");
+  if (!round.battle.unlocked.includes(type.id)) return rejected("the upgrade is locked");
+  if (round.cash < type.price) return rejected("not enough cash");
+  round.cash -= type.price;
+  tower.paid += type.price;
+  tower.type = type;
+  tower.level++;
   return { ok: true };
 }
 
 /** What the player gets back for a tower, in whole dollars. */
 export function refundFor(round: Round, tower: Tower): number {
-  return wholeDollars(tower.paid * round.content.round.refundShare);
+  return wholeDollars(tower.paid * round.battle.refundShare);
 }
 
 function sell(round: Round, spotId: string): Result {
@@ -310,17 +327,16 @@ function landShots(round: Round, events: GameEvent[]) {
   for (const { effect, target: number, aim } of landing) {
     if (effect.kind === "blast") {
       events.push({ kind: "exploded", position: aim, radius: effect.radius });
-      // The list changes when a bandit is defeated, so the hits are collected first.
-      const hit = round.bandits.filter((bandit) =>
-        isWithin(positionAt(round.trail, bandit.distance), aim, effect.radius)
-      );
-      for (const bandit of hit) damage(round, bandit, effect.amount, 1, events);
+      for (const bandit of banditsWithin(round, aim, effect.radius)) {
+        damage(round, bandit, effect, events);
+      }
+      if (effect.fire) light(round, aim, effect.radius, effect.fire);
       continue;
     }
     const target = round.bandits.find((bandit) => bandit.number === number);
     if (!target) continue;
     if (effect.kind === "damage") {
-      damage(round, target, effect.amount, effect.bountyFactor ?? 1, events);
+      damage(round, target, effect, events);
     } else {
       target.slowFactor = effect.factor;
       target.slowedUntil = round.step + toSteps(effect.duration);
@@ -328,18 +344,51 @@ function landShots(round: Round, events: GameEvent[]) {
   }
 }
 
+function banditsWithin(round: Round, at: Point, radius: number): Bandit[] {
+  return round.bandits.filter((bandit) =>
+    isWithin(positionAt(round.trail, bandit.distance), at, radius)
+  );
+}
+
+function light(
+  round: Round,
+  at: Point,
+  radius: number,
+  { amount, interval, duration }: { amount: number; interval: number; duration: number },
+) {
+  round.fires.push({
+    at,
+    radius,
+    amount,
+    interval: toSteps(interval),
+    hitsAt: round.step + toSteps(interval),
+    endsAt: round.step + toSteps(duration),
+  });
+}
+
+function burnBandits(round: Round, events: GameEvent[]) {
+  for (const fire of round.fires) {
+    if (fire.hitsAt > round.step) continue;
+    fire.hitsAt += fire.interval;
+    for (const bandit of banditsWithin(round, fire.at, fire.radius)) {
+      damage(round, bandit, fire, events);
+    }
+  }
+  round.fires = round.fires.filter((fire) => fire.endsAt > round.step);
+}
+
 function damage(
   round: Round,
   bandit: Bandit,
-  amount: number,
-  bountyFactor: number,
+  hit: { amount: number; ignoresArmour?: true; bountyFactor?: number },
   events: GameEvent[],
 ) {
   const { type } = bandit;
-  bandit.health -= Math.max(1, amount - (type.armour ?? 0));
+  const armour = hit.ignoresArmour ? 0 : type.armour ?? 0;
+  bandit.health -= Math.max(1, hit.amount - armour);
   if (bandit.health > 0) return;
   round.bandits = round.bandits.filter((other) => other !== bandit);
-  const bounty = type.bounty * bountyFactor;
+  const bounty = type.bounty * (hit.bountyFactor ?? 1);
   round.cash += bounty;
   events.push({
     kind: "banditDefeated",
@@ -361,20 +410,20 @@ function fireTowers(round: Round, events: GameEvent[]) {
   const inOrder = [...round.bandits].sort((a, b) => b.distance - a.distance);
   for (const tower of round.towers) {
     if (tower.readyAt > round.step) continue;
-    const { spot, type, stats } = tower;
-    const { effect } = stats;
-    const inRange = inOrder.filter((b) => isWithin(positions.get(b)!, spot, stats.range));
+    const { spot, type } = tower;
+    const { effect } = type;
+    const inRange = inOrder.filter((b) => isWithin(positions.get(b)!, spot, type.range));
     const healer = type.healersFirst && inRange.find((bandit) => bandit.type.healing);
-    const count = effect.kind === "slow" ? effect.targets ?? 1 : 1;
+    const count = effect.kind === "blast" ? 1 : effect.targets ?? 1;
     const targets = healer ? [healer] : inRange.slice(0, count);
     if (targets.length === 0) continue;
-    tower.readyAt = round.step + toSteps(stats.cooldown);
+    tower.readyAt = round.step + toSteps(type.cooldown);
     for (const target of targets) shoot(round, tower, target, events);
   }
 }
 
-function shoot(round: Round, { spot, stats }: Tower, target: Bandit, events: GameEvent[]) {
-  const { effect, flightTime } = stats;
+function shoot(round: Round, { spot, type }: Tower, target: Bandit, events: GameEvent[]) {
+  const { effect, flightTime } = type;
   const flight = toSteps(flightTime);
   const aim = positionAt(round.trail, target.distance + speedOf(round, target) * flight);
   round.shots.push({ effect, target: target.number, aim, landsAt: round.step + flight });

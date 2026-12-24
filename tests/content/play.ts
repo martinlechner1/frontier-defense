@@ -1,7 +1,20 @@
 import { files } from "../../src/data.ts";
-import { type Content, validateContent } from "../../src/sim/content.ts";
+import {
+  type Content,
+  type GameMap,
+  type TowerType,
+  validateContent,
+} from "../../src/sim/content.ts";
 import type { Point } from "../../src/sim/trail.ts";
-import { apply, type Command, createRound, isOver, type Round, step } from "../../src/sim/round.ts";
+import {
+  apply,
+  type Battle,
+  type Command,
+  createRound,
+  isOver,
+  type Round,
+  step,
+} from "../../src/sim/round.ts";
 
 export function shippedContent(): Content {
   const result = validateContent(files);
@@ -9,26 +22,19 @@ export function shippedContent(): Content {
   return result.content;
 }
 
-export interface Plan {
-  /** Keeps this much cash when buying, until the given wave has ended. */
-  save?: { amount: number; until: number };
-  beforeWave?: (round: Round) => void;
-}
+/** A tower and everything it can become. */
+export const familyOf = (type: TowerType): TowerType[] => [
+  type,
+  ...(type.upgrades ?? []).flatMap(familyOf),
+];
 
-/**
- * Plays a whole round: builds and upgrades in the given order as soon as the cash allows, and starts
- * each wave at once.
- */
-export function play(orders: Command[], plan: Plan = {}, content = shippedContent()): Round {
-  const round = createRound(content);
+/** Plays a battle: buys in the given order as soon as the cash allows, and starts each wave at once. */
+export function playBattle(content: Content, battle: Battle, orders: Command[]): Round {
+  const round = createRound(content, battle);
   const open = [...orders];
   while (!isOver(round)) {
-    const kept = plan.save && round.wave < plan.save.until ? plan.save.amount : 0;
-    while (open[0] && round.cash - priceOf(open[0], round) >= kept) apply(round, open.shift()!);
-    if (round.phase === "building") {
-      plan.beforeWave?.(round);
-      apply(round, { kind: "startWave" });
-    }
+    while (open[0] && round.cash >= priceOf(open[0], round)) apply(round, open.shift()!);
+    if (round.phase === "building") apply(round, { kind: "startWave" });
     step(round);
   }
   return round;
@@ -38,16 +44,11 @@ function priceOf(command: Command, { content, towers }: Round): number {
   if (command.kind === "build") return content.towers.find((t) => t.id === command.tower)!.price;
   if (command.kind !== "upgrade") return 0;
   const { type } = towers.find((tower) => tower.spot.id === command.spot)!;
-  const path = type.specialisations.find((s) => s.id === command.specialisation);
-  return (path ?? type.upgrade).price;
+  return type.upgrades!.find((t) => t.id === command.tower)!.price;
 }
 
-/** All cash received in a round in which nothing was sold. */
-export const income = (round: Round): number =>
-  round.towers.reduce((sum, tower) => sum + tower.paid, round.cash);
-
 /** How much of the trail is within range of a point, separately for each uninterrupted stretch. */
-export function stretches(map: Content["map"], at: Point, range: number): number[] {
+export function stretches(map: GameMap, at: Point, range: number): number[] {
   const STEP = 0.02;
   const found: number[] = [];
   let isInside = false;
@@ -66,12 +67,9 @@ export function stretches(map: Content["map"], at: Point, range: number): number
   return found;
 }
 
-export const reach = (map: Content["map"], at: Point, range: number): number =>
+export const reach = (map: GameMap, at: Point, range: number): number =>
   stretches(map, at, range).reduce((sum, length) => sum + length, 0);
 
 /** All spots, those from which a tower reaches the longest part of the trail first. */
-export function bestSpots(range: number): string[] {
-  const { map } = shippedContent();
-  return map.spots.toSorted((a, b) => reach(map, b, range) - reach(map, a, range))
-    .map((spot) => spot.id);
-}
+export const bestSpots = (map: GameMap, range: number): string[] =>
+  map.spots.toSorted((a, b) => reach(map, b, range) - reach(map, a, range)).map((spot) => spot.id);

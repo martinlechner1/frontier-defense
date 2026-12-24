@@ -4,8 +4,9 @@
 
 **Created**: 2026-12-23
 
-**Status**: Approved by the owner on 2026-12-23. Changed on the same day by the owner's decision: towers
-and upgrades are unlocked by the path through the overworld (`003-overworld`), not by waves.
+**Status**: Approved by the owner on 2026-12-23. Changed on the same day by the owner's decision:
+towers and upgrades are unlocked by the path through the overworld (`003-overworld`), not by waves.
+On 2026-12-24 the tower tree of `003-overworld` replaced the towers and upgrades described here.
 
 **Input**: User description: "It's not yet fun, we need to build this out a bit further with upgrades
 and different enemy types." Chosen in questions: the problem is too few decisions. Towers have three

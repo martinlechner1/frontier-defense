@@ -277,25 +277,234 @@ button:focus-visible {
   height: 44px;
 }
 
-#result {
+#overworld {
+  position: absolute;
+  inset: var(--top) var(--right) var(--bottom) var(--left);
+  display: flex;
+  background: #d9a765;
+  color: var(--ink);
+}
+
+#frontier {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+#trails {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#trails line {
+  stroke: #9a6a3c;
+  stroke-width: 3;
+  stroke-dasharray: 3 7;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+#trails line.open {
+  stroke: var(--ink);
+}
+
+#trails line.travelled {
+  stroke: var(--red);
+  stroke-width: 5;
+  stroke-dasharray: none;
+}
+
+.stop {
+  position: absolute;
+  width: clamp(45px, 9vmin, 76px);
+  height: clamp(45px, 9vmin, 76px);
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #c08e58;
+}
+
+.stop canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.stop.wanted {
+  border-radius: 4px;
+  background: var(--paper);
+}
+
+.stop.town {
+  border-radius: 10px;
+}
+
+.stop.hideout {
+  background: var(--red);
+}
+
+.stop.open {
+  border-width: 3px;
+  box-shadow: 0 0 0 3px var(--gold);
+}
+
+.stop.far {
+  filter: saturate(0.6) brightness(0.88);
+}
+
+.stop.travelled {
+  filter: grayscale(0.8) brightness(0.8);
+}
+
+.stop.here {
+  filter: none;
+  border-color: var(--red);
+  border-width: 3px;
+}
+
+.stop[aria-pressed="true"] {
+  filter: none;
+  box-shadow: 0 0 0 4px #fff;
+}
+
+#start-of-run {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 12px;
+  font-weight: bold;
+}
+
+#journey {
+  width: clamp(210px, 32vw, 340px);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--wood);
+  color: var(--paper);
+}
+
+#run-state {
+  font-size: 14px;
+}
+
+#run-state strong {
+  color: var(--gold);
+  font-size: 20px;
+}
+
+#stop-info {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+  scrollbar-color: var(--plank) transparent;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+
+#stop-title {
+  font-size: 17px;
+}
+
+#stop-outlaws {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+#stop-outlaws canvas {
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  background: var(--plank);
+}
+
+#journey-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+#ride {
+  flex: 1;
+}
+
+#give-up {
+  background: transparent;
+  border-color: var(--plank);
+  color: var(--paper);
+  font-size: 13px;
+}
+
+#dialog {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
   margin: auto;
-  width: min(420px, 90%);
+  width: min(440px, 94%);
   height: fit-content;
-  padding: 20px;
+  max-height: 96%;
+  overflow-y: auto;
+  touch-action: pan-y;
+  padding: 16px;
   border: 3px solid var(--ink);
   border-radius: 10px;
   background: var(--paper);
   color: var(--ink);
   text-align: center;
   display: grid;
-  gap: 12px;
-  justify-items: center;
+  gap: 10px;
+  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 45%);
 }
 
-#result.lost h1 {
-  color: var(--red);
+#dialog h1 {
+  font-size: 22px;
+}
+
+#dialog-text:empty {
+  display: none;
+}
+
+#dialog-choices {
+  display: grid;
+  gap: 8px;
+}
+
+#dialog-choices button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+#dialog-choices button.detailed {
+  justify-content: flex-start;
+  text-align: left;
+}
+
+#dialog-choices small {
+  display: block;
+  font-size: 13px;
+  font-weight: normal;
+}
+
+#dialog-choices canvas {
+  flex: none;
+  width: 52px;
+  height: 52px;
 }
 
 @media (orientation: portrait) {
@@ -332,6 +541,36 @@ button:focus-visible {
 
   #options {
     grid-template-columns: repeat(2, 1fr);
+  }
+
+  #overworld {
+    flex-direction: column;
+  }
+
+  #journey {
+    width: 100%;
+    height: 200px;
+    padding: 8px 10px;
+    gap: 4px;
+  }
+
+  #run-state,
+  #run-state strong {
+    font-size: 15px;
+  }
+
+  #stop-info {
+    gap: 2px;
+    font-size: 13px;
+  }
+
+  #stop-title {
+    font-size: 16px;
+  }
+
+  #stop-outlaws canvas {
+    width: 32px;
+    height: 32px;
   }
 }
 

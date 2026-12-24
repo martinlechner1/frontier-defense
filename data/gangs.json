@@ -1,0 +1,244 @@
+[
+  {
+    "id": "drifters",
+    "name": "Dusty Drifters",
+    "from": 1,
+    "to": 2,
+    "waves": [
+      [{ "bandit": "bandit", "count": 11, "interval": 1.95, "delay": 0.0 }],
+      [
+        { "bandit": "bandit", "count": 14, "interval": 1.49, "delay": 0.0 },
+        { "bandit": "rider", "count": 4, "interval": 2.3, "delay": 12.5 }
+      ],
+      [
+        { "bandit": "bandit", "count": 12, "interval": 1.15, "delay": 0.0 },
+        { "bandit": "rider", "count": 7, "interval": 1.49, "delay": 11.2 }
+      ],
+      [
+        { "bandit": "bandit", "count": 17, "interval": 1.03, "delay": 0.0 },
+        { "bandit": "brute", "count": 1, "interval": 1.15, "delay": 10.0 }
+      ],
+      [
+        { "bandit": "bandit", "count": 17, "interval": 0.92, "delay": 0.0 },
+        { "bandit": "rider", "count": 10, "interval": 0.92, "delay": 10.0 },
+        { "bandit": "brute", "count": 1, "interval": 1.15, "delay": 15.0 }
+      ]
+    ]
+  },
+  {
+    "id": "coyotes",
+    "name": "Coyote Riders",
+    "from": 1,
+    "to": 3,
+    "waves": [
+      [{ "bandit": "rider", "count": 10, "interval": 1.84, "delay": 0.0 }],
+      [
+        { "bandit": "rider", "count": 10, "interval": 1.38, "delay": 0.0 },
+        { "bandit": "bandit", "count": 7, "interval": 1.61, "delay": 7.5 }
+      ],
+      [
+        { "bandit": "rider", "count": 17, "interval": 1.03, "delay": 0.0 },
+        { "bandit": "bandit", "count": 7, "interval": 1.15, "delay": 10.0 }
+      ],
+      [
+        { "bandit": "rider", "count": 17, "interval": 0.92, "delay": 0.0 },
+        { "bandit": "bandit", "count": 10, "interval": 1.03, "delay": 7.5 },
+        { "bandit": "brute", "count": 1, "interval": 1.15, "delay": 12.5 }
+      ],
+      [
+        { "bandit": "rider", "count": 24, "interval": 0.69, "delay": 0.0 },
+        { "bandit": "bandit", "count": 12, "interval": 0.92, "delay": 7.5 },
+        { "bandit": "brute", "count": 1, "interval": 1.15, "delay": 15.0 }
+      ]
+    ]
+  },
+  {
+    "id": "mule-gang",
+    "name": "Mule Gang",
+    "from": 2,
+    "to": 5,
+    "waves": [
+      [
+        { "bandit": "bandit", "count": 11, "interval": 1.49, "delay": 0.0 },
+        { "bandit": "brute", "count": 1, "interval": 1.15, "delay": 7.5 }
+      ],
+      [
+        { "bandit": "bandit", "count": 12, "interval": 1.15, "delay": 0.0 },
+        { "bandit": "rider", "count": 6, "interval": 1.38, "delay": 10.0 },
+        { "bandit": "brute", "count": 1, "interval": 1.15, "delay": 12.5 }
+      ],
+      [
+        { "bandit": "brute", "count": 2, "interval": 6.9, "delay": 2.5 },
+        { "bandit": "bandit", "count": 12, "interval": 1.03, "delay": 0.0 }
+      ],
+      [
+        { "bandit": "brute", "count": 2, "interval": 5.75, "delay": 5.0 },
+        { "bandit": "bandit", "count": 14, "interval": 0.92, "delay": 0.0 },
+        { "bandit": "rider", "count": 7, "interval": 1.15, "delay": 15.0 }
+      ],
+      [
+        { "bandit": "brute", "count": 3, "interval": 5.75, "delay": 2.5 },
+        { "bandit": "bandit", "count": 17, "interval": 0.8, "delay": 0.0 },
+        { "bandit": "rider", "count": 10, "interval": 0.92, "delay": 15.0 }
+      ]
+    ]
+  },
+  {
+    "id": "night-riders",
+    "name": "Night Riders",
+    "from": 2,
+    "to": 5,
+    "waves": [
+      [{ "bandit": "rider", "count": 12, "interval": 1.38, "delay": 0.0 }],
+      [
+        { "bandit": "rider", "count": 14, "interval": 1.15, "delay": 0.0 },
+        { "bandit": "bandit", "count": 8, "interval": 1.15, "delay": 8.8 }
+      ],
+      [
+        { "bandit": "rider", "count": 19, "interval": 0.8, "delay": 0.0 },
+        { "bandit": "brute", "count": 1, "interval": 1.15, "delay": 10.0 }
+      ],
+      [
+        { "bandit": "rider", "count": 19, "interval": 0.8, "delay": 0.0 },
+        { "bandit": "bandit", "count": 14, "interval": 0.8, "delay": 7.5 },
+        { "bandit": "brute", "count": 1, "interval": 1.15, "delay": 15.0 }
+      ],
+      [
+        { "bandit": "rider", "count": 26, "interval": 0.57, "delay": 0.0 },
+        { "bandit": "bandit", "count": 14, "interval": 0.69, "delay": 10.0 },
+        { "bandit": "brute", "count": 2, "interval": 5.75, "delay": 12.5 }
+      ]
+    ]
+  },
+  {
+    "id": "iron-brothers",
+    "name": "Iron Brothers",
+    "from": 4,
+    "to": 5,
+    "waves": [
+      [
+        { "bandit": "bandit", "count": 14, "interval": 1.15, "delay": 0.0 },
+        { "bandit": "armoured", "count": 1, "interval": 1.15, "delay": 10.0 }
+      ],
+      [
+        { "bandit": "armoured", "count": 3, "interval": 2.88, "delay": 0.0 },
+        { "bandit": "bandit", "count": 12, "interval": 1.03, "delay": 5.0 }
+      ],
+      [
+        { "bandit": "armoured", "count": 4, "interval": 2.3, "delay": 0.0 },
+        { "bandit": "rider", "count": 10, "interval": 1.03, "delay": 7.5 },
+        { "bandit": "bandit", "count": 7, "interval": 0.92, "delay": 15.0 }
+      ],
+      [
+        { "bandit": "armoured", "count": 5, "interval": 2.07, "delay": 0.0 },
+        { "bandit": "bandit", "count": 14, "interval": 0.8, "delay": 5.0 },
+        { "bandit": "brute", "count": 1, "interval": 1.15, "delay": 12.5 }
+      ],
+      [
+        { "bandit": "armoured", "count": 6, "interval": 1.72, "delay": 0.0 },
+        { "bandit": "bandit", "count": 14, "interval": 0.69, "delay": 5.0 },
+        { "bandit": "brute", "count": 2, "interval": 5.75, "delay": 10.0 },
+        { "bandit": "rider", "count": 10, "interval": 0.8, "delay": 20.0 }
+      ]
+    ]
+  },
+  {
+    "id": "stage-robbers",
+    "name": "Stage Robbers",
+    "from": 4,
+    "to": 5,
+    "waves": [
+      [
+        { "bandit": "rider", "count": 10, "interval": 1.1, "delay": 0 },
+        { "bandit": "bandit", "count": 8, "interval": 1.1, "delay": 8 }
+      ],
+      [
+        { "bandit": "stagecoach", "count": 1, "interval": 1, "delay": 4 },
+        { "bandit": "bandit", "count": 12, "interval": 1, "delay": 0 }
+      ],
+      [
+        { "bandit": "stagecoach", "count": 1, "interval": 1.15, "delay": 5.0 },
+        { "bandit": "bandit", "count": 14, "interval": 1.03, "delay": 0.0 }
+      ],
+      [
+        { "bandit": "stagecoach", "count": 1, "interval": 9.2, "delay": 0.0 },
+        { "bandit": "rider", "count": 12, "interval": 0.92, "delay": 7.5 }
+      ],
+      [
+        { "bandit": "stagecoach", "count": 1, "interval": 8.05, "delay": 0.0 },
+        { "bandit": "bandit", "count": 14, "interval": 0.8, "delay": 5.0 },
+        { "bandit": "rider", "count": 10, "interval": 0.92, "delay": 15.0 }
+      ]
+    ]
+  },
+  {
+    "id": "medicine-show",
+    "name": "Medicine Show",
+    "from": 4,
+    "to": 5,
+    "waves": [
+      [
+        { "bandit": "doctor", "count": 1, "interval": 1.15, "delay": 5.0 },
+        { "bandit": "bandit", "count": 17, "interval": 0.92, "delay": 0.0 }
+      ],
+      [
+        { "bandit": "doctor", "count": 1, "interval": 1.15, "delay": 6.2 },
+        { "bandit": "rider", "count": 10, "interval": 1.15, "delay": 0.0 },
+        { "bandit": "brute", "count": 1, "interval": 1.15, "delay": 3.8 }
+      ],
+      [
+        { "bandit": "doctor", "count": 2, "interval": 5.75, "delay": 3.8 },
+        { "bandit": "bandit", "count": 19, "interval": 0.69, "delay": 0.0 },
+        { "bandit": "brute", "count": 1, "interval": 1.15, "delay": 7.5 }
+      ],
+      [
+        { "bandit": "doctor", "count": 2, "interval": 5.75, "delay": 5.0 },
+        { "bandit": "brute", "count": 2, "interval": 5.75, "delay": 2.5 },
+        { "bandit": "rider", "count": 14, "interval": 0.8, "delay": 10.0 }
+      ],
+      [
+        { "bandit": "doctor", "count": 3, "interval": 4.6, "delay": 3.8 },
+        { "bandit": "brute", "count": 2, "interval": 5.75, "delay": 5.0 },
+        { "bandit": "bandit", "count": 22, "interval": 0.57, "delay": 0.0 },
+        { "bandit": "rider", "count": 10, "interval": 0.8, "delay": 17.5 }
+      ]
+    ]
+  },
+  {
+    "id": "black-hat",
+    "name": "The Black Hat Gang",
+    "from": 6,
+    "to": 6,
+    "waves": [
+      [
+        { "bandit": "bandit", "count": 17, "interval": 0.92, "delay": 0.0 },
+        { "bandit": "rider", "count": 10, "interval": 0.92, "delay": 10.0 }
+      ],
+      [
+        { "bandit": "armoured", "count": 4, "interval": 2.07, "delay": 0.0 },
+        { "bandit": "bandit", "count": 14, "interval": 0.8, "delay": 5.0 },
+        { "bandit": "brute", "count": 1, "interval": 1.15, "delay": 12.5 }
+      ],
+      [
+        { "bandit": "stagecoach", "count": 2, "interval": 8.05, "delay": 0.0 },
+        { "bandit": "rider", "count": 17, "interval": 0.69, "delay": 6.2 },
+        { "bandit": "doctor", "count": 1, "interval": 1.15, "delay": 10.0 },
+        { "bandit": "leader", "count": 1, "interval": 1, "delay": 10 }
+      ],
+      [
+        { "bandit": "armoured", "count": 6, "interval": 1.61, "delay": 0.0 },
+        { "bandit": "brute", "count": 2, "interval": 5.75, "delay": 5.0 },
+        { "bandit": "doctor", "count": 2, "interval": 5.75, "delay": 7.5 },
+        { "bandit": "bandit", "count": 17, "interval": 0.69, "delay": 10.0 }
+      ],
+      [
+        { "bandit": "leader", "count": 1, "interval": 1.15, "delay": 7.5 },
+        { "bandit": "bandit", "count": 22, "interval": 0.57, "delay": 0.0 },
+        { "bandit": "doctor", "count": 2, "interval": 5.75, "delay": 10.0 },
+        { "bandit": "armoured", "count": 6, "interval": 1.61, "delay": 12.5 },
+        { "bandit": "rider", "count": 17, "interval": 0.57, "delay": 22.5 },
+        { "bandit": "brute", "count": 1, "interval": 1.15, "delay": 17.5 }
+      ]
+    ]
+  }
+]

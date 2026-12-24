@@ -1,14 +1,23 @@
 import { assert, assertEquals } from "@std/assert";
 import { validateContent } from "../../src/sim/content.ts";
-import { rawFiles } from "./fixtures.ts";
-
-type Files = ReturnType<typeof rawFiles>;
+import { type BattleFiles as Files, gameFiles, rawFiles } from "./fixtures.ts";
 
 function errorsAfter(change: (files: Files) => void): string[] {
   const files = rawFiles();
   change(files);
+  return errorsIn(gameFiles(files));
+}
+
+function errorsIn(files: ReturnType<typeof gameFiles>): string[] {
   const result = validateContent(files);
   return "errors" in result ? result.errors : [];
+}
+
+/** For the values that belong to the whole run and not to a single battle. */
+function errorsInRun(change: (files: ReturnType<typeof gameFiles>) => void): string[] {
+  const files = gameFiles(rawFiles());
+  change(files);
+  return errorsIn(files);
 }
 
 /** Lets tests set values of the wrong type. */
@@ -16,7 +25,7 @@ function errorsAfter(change: (files: Files) => void): string[] {
 const loose = (value: unknown) => value as any;
 
 Deno.test("valid files give the content", () => {
-  const result = validateContent(rawFiles());
+  const result = validateContent(gameFiles(rawFiles()));
   assert("content" in result);
   assertEquals(result.content.towers[0]!.id, "gunslinger");
 });
@@ -31,14 +40,14 @@ Deno.test("all errors are reported at once", () => {
   const errors = errorsAfter((f) => {
     f.towers[0]!.range = 0;
     f.bandits[0]!.speed = 0;
-    f.round.cash = -1;
+    f.round.vault = -1;
   });
   assertEquals(errors.length, 3);
 });
 
 Deno.test("files with the wrong overall shape are reported", () => {
   assertEquals(errorsAfter((f) => loose(f).towers = {}), ["data/towers.json: must be a list"]);
-  assertEquals(errorsAfter((f) => loose(f).round = []), ["data/round.json: must be an object"]);
+  assertEquals(errorsInRun((f) => loose(f).run = []), ["data/run.json: must be an object"]);
 });
 
 const cases: [string, (f: Files) => void, string][] = [
@@ -46,7 +55,11 @@ const cases: [string, (f: Files) => void, string][] = [
   ["unknown field", (f) => loose(f.towers[0]).rnage = 1, 'unknown field "rnage"'],
   ["wrong type", (f) => loose(f.towers[0]).range = "2", '"range" must be a number, but is "2"'],
   ["infinite number", (f) => f.towers[0]!.range = Infinity, '"range" must be a number'],
-  ["duplicate tower", (f) => f.towers.push(f.towers[0]!), 'the id "gunslinger" is used twice'],
+  [
+    "duplicate tower",
+    (f) => f.towers.push({ ...f.towers[0]!.upgrades![1]!, id: "gunslinger" }),
+    'the id "gunslinger" is used twice',
+  ],
   ["duplicate bandit", (f) => f.bandits.push(f.bandits[0]!), 'the id "bandit" is used twice'],
   ["duplicate spot", (f) => f.map.spots[1]!.id = "a", 'the id "a" is used twice'],
   ["cooldown", (f) => f.towers[0]!.cooldown = 0, '"cooldown" must be greater than 0'],
@@ -78,33 +91,74 @@ const cases: [string, (f: Files) => void, string][] = [
   ["health", (f) => f.bandits[0]!.health = 0, '"health" must be greater than 0'],
   ["bounty", (f) => f.bandits[0]!.bounty = -1, '"bounty" must be a whole number of at least 0'],
   ["theft", (f) => f.bandits[0]!.theft = 0, '"theft" must be a whole number greater than 0'],
-  ["no waves", (f) => f.waves = [], "data/waves.json: must have at least 1 entry"],
-  ["empty wave", (f) => f.waves[1] = [], "data/waves.json, wave 2: must have at least 1 entry"],
+  [
+    "no waves",
+    (f) => f.waves = [],
+    'gangs.json, entry 1 ("gang"), waves: must have at least 1 entry',
+  ],
+  [
+    "empty wave",
+    (f) => f.waves[1] = [],
+    'gangs.json, entry 1 ("gang"), waves, wave 2: must have at least 1',
+  ],
   [
     "unknown bandit",
     (f) => f.waves[0]![0]!.bandit = "ghost",
-    'data/waves.json, wave 1, group 1: the bandit "ghost" does not exist',
+    'entry 1 ("gang"), waves, wave 1, group 1: the bandit "ghost" does not exist',
   ],
   ["count", (f) => f.waves[0]![0]!.count = 0, '"count" must be a whole number greater than 0'],
   ["interval", (f) => f.waves[0]![0]!.interval = 0, '"interval" must be greater than 0'],
   ["delay", (f) => f.waves[0]![0]!.delay = -1, '"delay" must be at least 0'],
   ["short trail", (f) => f.map.trail = [[0, 0]], '"trail" must have at least 2 points'],
-  ["bad point", (f) => f.map.trail[1] = [1], "data/map.json, trail point 2: must be two numbers"],
+  [
+    "bad point",
+    (f) => f.map.trail[1] = [1],
+    'maps.json, entry 1 ("plain"), trail point 2: must be two numbers',
+  ],
   ["equal points", (f) => f.map.trail[1] = [0, 2], "trail point 2: is the same as the one before"],
   ["spot outside", (f) => f.map.spots[0]!.x = 17, 'spot 1 ("a"): lies outside the map'],
   ["spots too close", (f) => f.map.spots[1]!.x = 6, 'spot 2 ("b"): is less than 1.5 away from "a"'],
-  ["no upgrade", (f) => delete loose(f.towers[0]).upgrade, '"upgrade" is missing'],
+  [
+    "no upgrades in the list",
+    (f) => f.towers[0]!.upgrades = [],
+    'data/towers.json, entry 1 ("gunslinger"), upgrades: must have at least 1 entry',
+  ],
   [
     "upgrade price",
-    (f) => f.towers[0]!.upgrade.price = 0,
-    'upgrade: "price" must be a whole number',
+    (f) => f.towers[0]!.upgrades![1]!.price = 0,
+    'entry 1 ("gunslinger"), upgrades, entry 2 ("marksman"): "price" must be a whole number',
   ],
-  ["upgrade effect", (f) => f.towers[0]!.upgrade.effect = { kind: "ice" }, "upgrade, effect:"],
-  ["one path", (f) => f.towers[0]!.specialisations.pop(), "must have exactly 2 specialisations"],
   [
-    "equal paths",
-    (f) => f.towers[0]!.specialisations[1]!.id = "fan",
+    "effect of a late upgrade",
+    (f) => f.towers[0]!.upgrades![0]!.upgrades![0]!.effect = { kind: "ice" },
+    'upgrades, entry 1 ("pete"), upgrades, entry 1 ("fan"), effect: "kind" must be one of',
+  ],
+  [
+    "upgrade look",
+    (f) => f.towers[0]!.upgrades![0]!.look.color = "red",
+    'entry 1 ("pete"), look: "color" must be a colour',
+  ],
+  [
+    "same id in different branches",
+    (f) => f.towers[0]!.upgrades![1]!.id = "fan",
     'the id "fan" is used twice',
+  ],
+  ["targets", (f) => f.towers[0]!.effect.targets = 0, '"targets" must be a whole number greater'],
+  [
+    "fire",
+    (f) =>
+      f.towers[0]!.effect = {
+        kind: "blast",
+        amount: 1,
+        radius: 1,
+        fire: { amount: 1, interval: 0, duration: 1 },
+      },
+    'effect, fire: "interval" must be greater than 0',
+  ],
+  [
+    "ignored armour",
+    (f) => f.towers[0]!.effect = { kind: "blast", amount: 1, radius: 1, ignoresArmour: 1 },
+    '"ignoresArmour" must be true',
   ],
   [
     "bounty factor",
@@ -129,7 +183,7 @@ const cases: [string, (f: Files) => void, string][] = [
     'passengers: the bandit "bandit" has passengers itself',
   ],
   ["empty vault", (f) => f.round.vault = 0, '"vault" must be a whole number greater than 0'],
-  ["no interest", (f) => delete loose(f.round).interest, '"interest" is missing'],
+  ["no interest", (f) => delete loose(f.round).interest, '"interest" must be an object'],
   [
     "interest share",
     (f) => f.round.interest.share = 0,
@@ -139,10 +193,56 @@ const cases: [string, (f: Files) => void, string][] = [
   [
     "interest worth selling for",
     (f) => f.round.interest.share = 0.3,
-    '"share" must be less than the share lost when selling (0.3)',
+    '"share" with all bonuses must be less than the share lost when selling (0.3)',
   ],
   ["refund share", (f) => f.round.refundShare = 1, '"refundShare" must be between 0 and 1'],
 ];
+
+const runCases: [string, (f: ReturnType<typeof gameFiles>) => void, string][] = [
+  ["map name", (f) => f.maps[0]!.name = "", 'maps.json, entry 1 ("plain"): "name" must be a text'],
+  ["map colour", (f) => f.maps[0]!.look.ground = "red", 'look: "ground" must be a colour'],
+  ["scenery", (f) => f.maps[0]!.look.scenery = "sea", 'look: "scenery" must be one of'],
+  ["cash of a stop", (f) => f.run.stops[2]!.cash = 0, 'run.json, stop 3: "cash" must be a whole'],
+  ["strength", (f) => f.run.stops[5]!.strength = 0, 'stop 6: "strength" must be greater than 0'],
+  ["number of stops", (f) => f.run.stops.pop(), "must have exactly 6 stops"],
+  ["wanted strength", (f) => f.run.wantedStrength = 0, '"wantedStrength" must be greater than 0'],
+  [
+    "numbers of waves",
+    (f) => f.run.waves.skirmish = [2, 1],
+    'waves: "skirmish" must be the smallest and the largest number of waves',
+  ],
+  [
+    "too few waves in a gang",
+    (f) => f.run.waves.hideout = 3,
+    'gangs.json, entry 1 ("gang"): must have at least 3 waves',
+  ],
+  ["gang without a stop", (f) => f.gangs[0]!.from = 7, '"from" must be a whole number from 1 to 6'],
+  [
+    "stop without a gang",
+    (f) => f.gangs[0]!.to = 5,
+    "data/gangs.json: there is no gang for stop 6",
+  ],
+  ["gold", (f) => f.run.gold.town = -1, 'gold: "town" must be a whole number greater than 0'],
+  ["bonus twice", (f) => f.run.bonuses[1]!.id = "purse", 'the id "purse" is used twice'],
+  [
+    "bonus without effect",
+    (f) => delete loose(f.run.bonuses[0]).cash,
+    'bonus 1 ("purse"): must have "cash" or "interest"',
+  ],
+  [
+    "bonuses that make selling pay off",
+    (f) => f.run.bonuses[1]!.interest = 0.3,
+    '"share" with all bonuses must be less than the share lost when selling (0.3)',
+  ],
+];
+
+for (const [name, change, expected] of runCases) {
+  Deno.test(`rejected: ${name}`, () => {
+    const errors = errorsInRun(change);
+    assertEquals(errors.length, 1, errors.join("\n"));
+    assert(errors[0]!.includes(expected), `${errors[0]}\ndoes not include\n${expected}`);
+  });
+}
 
 for (const [name, change, expected] of cases) {
   Deno.test(`rejected: ${name}`, () => {

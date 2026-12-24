@@ -17,27 +17,32 @@ illustrate the format. They are not balanced.
     "flightTime": 0.1,
     "effect": { "kind": "damage", "amount": 10 },
     "look": { "sprite": "gunslinger", "color": "#b5522b" },
-    "upgrade": {
-      "description": "Harder hits.",
-      "price": 60,
-      "range": 2.5,
-      "cooldown": 0.7,
-      "flightTime": 0.1,
-      "effect": { "kind": "damage", "amount": 19 }
-    },
-    "specialisations": []
+    "upgrades": [
+      {
+        "id": "shotgun-pete",
+        "name": "Shotgun Pete",
+        "description": "Every shot hits three bandits. Short range.",
+        "price": 110,
+        "range": 2.1,
+        "cooldown": 1.1,
+        "flightTime": 0.1,
+        "effect": { "kind": "damage", "amount": 22, "targets": 3 },
+        "look": { "sprite": "shotgun", "color": "#7a3b2e" }
+      }
+    ]
   }
 ]
 ```
 
-`upgrade` holds the complete values of level 2. `specialisations` holds exactly two entries for level
-3, with the fields of `upgrade` and also `id` and `name`. The example leaves them out.
+The outer list holds the towers that can be built on an empty spot. `upgrades` lists what a tower can
+become, in the same format and to any depth. The player chooses one of them and pays its `price` on
+top. A tower without `upgrades` is final.
 
-Optional: `"healersFirst": true` makes a tower aim at healing bandits before all others.
-
-Other effects: `{ "kind": "blast", "amount": 20, "radius": 1.2 }` and
-`{ "kind": "slow", "factor": 0.5, "duration": 2 }`. Optional fields: `bountyFactor` on `damage`
-multiplies the bounty of defeated bandits, `targets` on `slow` is the number of bandits caught at once.
+| Effect | Optional fields |
+|--------|-----------------|
+| `{ "kind": "damage", "amount": 10 }` | `targets`: bandits hit at once, each with the full amount. `bountyFactor`: multiplies the bounty of defeated bandits. |
+| `{ "kind": "blast", "amount": 20, "radius": 1.2 }` | `ignoresArmour`: true. `fire`: `{ "amount": 10, "interval": 0.5, "duration": 3 }` lets the ground within the radius burn. |
+| `{ "kind": "slow", "factor": 0.5, "duration": 2 }` | `targets`: bandits caught at once |
 
 ## `bandits.json`
 
@@ -65,36 +70,71 @@ Optional traits:
 | `"passengers": { "bandit": "bandit", "count": 5 }` | Appear where it is defeated. They must not have passengers themselves. |
 | `"boss": true` | Is announced when he appears, and always shows his health |
 
-## `waves.json`
+## `gangs.json`
 
-A list of waves. Each wave is a list of groups, which may overlap. `delay` counts from the start of
-the wave to the first bandit of the group.
+Who attacks. `from` and `to` are the first and the last stop of a path at which the gang can wait.
+Each wave is a list of groups, which may overlap. `delay` counts from the start of the wave to the
+first bandit of the group. A battle uses the first waves of its gang.
 
 ```json
 [
-  [{ "bandit": "bandit", "count": 6, "interval": 1.5, "delay": 0 }]
+  {
+    "id": "drifters",
+    "name": "Dusty Drifters",
+    "from": 1,
+    "to": 2,
+    "waves": [[{ "bandit": "bandit", "count": 6, "interval": 1.5, "delay": 0 }]]
+  }
 ]
 ```
 
-## `map.json`
+The strength of a stop multiplies `count`, except for bosses. With four times as many bandits, they
+come twice as close together and for twice as long.
+
+## `maps.json`
+
+```json
+[
+  {
+    "id": "prairie",
+    "name": "Prairie Crossing",
+    "look": { "ground": "#dca866", "trail": "#c99257", "scenery": "prairie" },
+    "width": 16,
+    "height": 9,
+    "trail": [[0, 2], [6, 2], [6, 6], [15, 6]],
+    "spots": [{ "id": "north-1", "x": 4, "y": 3.2 }]
+  }
+]
+```
+
+`scenery` is `prairie`, `railway`, `mine` or `canyon`.
+
+## `run.json`
 
 ```json
 {
-  "width": 16,
-  "height": 9,
-  "trail": [[0, 2], [6, 2], [6, 6], [15, 6]],
-  "spots": [{ "id": "north-1", "x": 4, "y": 3.2 }]
+  "vault": 1000,
+  "refundShare": 0.7,
+  "interest": { "share": 0.1, "limit": 50 },
+  "stops": [{ "cash": 300, "strength": 2 }],
+  "wantedStrength": 1.15,
+  "waves": { "skirmish": [3, 4], "wanted": [4, 5], "hideout": 5 },
+  "gold": { "wanted": 250, "town": 350, "instead": 100 },
+  "bonuses": [
+    { "id": "purse", "name": "Fat purse", "description": "More cash.", "cash": 100 },
+    { "id": "banker", "name": "Friendly banker", "description": "More interest.", "interest": 0.05 }
+  ]
 }
 ```
 
-## `round.json`
-
-```json
-{ "cash": 550, "vault": 1000, "refundShare": 0.7, "interest": { "share": 0.1, "limit": 50 } }
-```
-
-`interest`: after every wave but the last, the player receives this share of the unspent cash, up to the
-limit.
+| Field | Meaning |
+|-------|---------|
+| `interest` | After every wave but the last, the player receives this share of the unspent cash, up to the limit. |
+| `stops` | Exactly 6: the starting cash and the strength at each stop of a path. The example shows only one. |
+| `wantedStrength` | Multiplies the strength for wanted gangs |
+| `waves` | The smallest and the largest number of waves |
+| `gold` | For the vault: for a wanted gang, offered in towns, and instead of an unlock that is already owned |
+| `bonuses` | `cash` is added at the start of every battle, `interest` to the share |
 
 ## Validation
 
@@ -108,18 +148,20 @@ data/towers.json, entry 2 ("sharpshooter"): "range" must be greater than 0, but 
 | Rule | Applies to |
 |------|------------|
 | Required fields exist and have the right type. Unknown fields are errors, to catch typing mistakes. | all files |
-| Ids are unique within their list | towers, bandits, spots |
+| Ids are unique within their list, for towers within the whole tree | towers, bandits, maps, gangs, bonuses, spots of a map |
 | Greater than 0 | range, cooldown, health, speed, radius, amount, duration, interval, armour, width, height |
 | Whole number greater than 0 | price, count, theft, cash, vault, bountyFactor, targets, interest limit |
 | Whole number of at least 0 | bounty |
 | At least 0 | flightTime, delay |
 | Between 0 and 1, both excluded | factor, refundShare, interest share |
-| Interest share less than 1 - refundShare | round |
-| The bandit type exists | waves, passengers |
-| Exactly two specialisations | towers |
-| At least one wave, and at least one group per wave | waves |
-| At least two trail points, no two equal points in a row | map |
-| Spots lie inside the map and at least 1.5 units apart | map |
+| Interest share with all bonuses less than 1 - refundShare | run |
+| The bandit type exists | gangs, passengers |
+| At least one entry, if the list exists | upgrades |
+| At least one group per wave, and as many waves as the longest battle | gangs |
+| At least one gang for every stop | gangs |
+| Exactly 6 stops | run |
+| At least two trail points, no two equal points in a row | maps |
+| Spots lie inside the map and at least 1.5 units apart | maps |
 | The sprite name is known | look |
 
 A file that is not valid JSON makes the build fail and is reported with its name and line, so it never
@@ -129,8 +171,10 @@ reaches a player.
 
 These are properties of this game version, not of the format. Tests check them:
 
-- There are exactly 10 waves, four tower types and three bandit types (FR-002, FR-007).
-- The gunslinger is the cheapest tower (FR-013).
-- The dynamite thrower and the sharpshooter have a longer cooldown than the gunslinger (FR-014, FR-015).
-- The sharpshooter has the longest range and the highest damage per shot (FR-015).
+- There are two base towers, seven bandit types and at least four maps.
+- The tree is the one in User Story 2 of `003-overworld`.
+- The gunslinger is cheaper and shoots faster than the dynamite thrower.
+- The marksman and what he becomes have the longest ranges. The buffalo hunter has the hardest hit.
+- Shotgun Pete and what he becomes hit several bandits, at a shorter range than the gunslinger.
+- Battles become harder with every stop, and only the gang at the hideout has the gang leader.
 - The rider is faster and weaker than the bandit, and the brute slower and tougher (FR-007).

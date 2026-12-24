@@ -1,5 +1,7 @@
 import { type Content, type RawFiles, validateContent } from "../../src/sim/content.ts";
+import { linesOf } from "../../src/sim/content.ts";
 import {
+  type Battle,
   createRound,
   type GameEvent,
   type Round,
@@ -7,35 +9,40 @@ import {
   STEPS_PER_SECOND,
 } from "../../src/sim/round.ts";
 
-const level = (price: number, amount: number) => ({
+export interface RawTower {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  range: number;
+  cooldown: number;
+  flightTime: number;
+  effect: Record<string, unknown>;
+  look: { sprite: string; color: string };
+  upgrades?: RawTower[];
+}
+
+const tower = (id: string, price: number, amount: number, upgrades?: RawTower[]): RawTower => ({
+  id,
+  name: id,
+  description: `This is the ${id}.`,
   price,
-  description: "Better than before.",
   range: 2,
   cooldown: 1,
   flightTime: 0.1,
-  effect: { kind: "damage", amount } as Record<string, unknown>,
+  effect: { kind: "damage", amount },
+  look: { sprite: "gunslinger", color: "#b5522b" },
+  ...(upgrades && { upgrades }),
 });
 
-/** Valid raw files with round numbers. Tests change single values. */
+/** The parts of a single battle, with round numbers. Tests change single values. */
 export function rawFiles() {
   return {
     towers: [
-      {
-        id: "gunslinger",
-        name: "Gunslinger",
-        description: "Hits one bandit at a time.",
-        price: 50,
-        range: 2,
-        cooldown: 1,
-        flightTime: 0.1,
-        effect: { kind: "damage", amount: 10 } as Record<string, unknown>,
-        look: { sprite: "gunslinger", color: "#b5522b" },
-        upgrade: level(40, 20),
-        specialisations: [
-          { id: "fan", name: "Fan shooter", ...level(60, 25) },
-          { id: "marksman", name: "Marksman", ...level(70, 60) },
-        ],
-      },
+      tower("gunslinger", 50, 10, [
+        tower("pete", 40, 20, [tower("fan", 60, 25), tower("double", 70, 60)]),
+        tower("marksman", 45, 30),
+      ]),
     ],
     bandits: [
       {
@@ -64,17 +71,57 @@ export function rawFiles() {
   };
 }
 
+export type BattleFiles = ReturnType<typeof rawFiles>;
+
+/** The complete game files around such a battle. All stops are the same. */
+export function gameFiles({ towers, bandits, waves, map, round }: BattleFiles) {
+  return {
+    towers,
+    bandits,
+    maps: [{
+      id: "plain",
+      name: "Plain",
+      look: { ground: "#dca866", trail: "#c99257", scenery: "prairie" },
+      ...map,
+    }],
+    gangs: [{ id: "gang", name: "The gang", from: 1, to: 6, waves }],
+    run: {
+      vault: round.vault,
+      refundShare: round.refundShare,
+      interest: round.interest,
+      stops: Array.from({ length: 6 }, () => ({ cash: round.cash, strength: 1 })),
+      wantedStrength: 1.5,
+      waves: { skirmish: [1, 1], wanted: [1, 1], hideout: 1 },
+      gold: { wanted: 20, town: 80, instead: 10 },
+      bonuses: [
+        { id: "purse", name: "Purse", description: "More cash.", cash: 30 },
+        { id: "banker", name: "Banker", description: "More interest.", interest: 0.05 },
+      ],
+    },
+  };
+}
+
 export function contentFrom(files: RawFiles): Content {
   const result = validateContent(files);
   if ("errors" in result) throw new Error(result.errors.join("\n"));
   return result.content;
 }
 
-/** Starts a round after changing the raw files, by default without changes. */
-export function newRound(change: (files: ReturnType<typeof rawFiles>) => void = () => {}): Round {
+/** Starts a battle after changing its files, by default without changes. Everything is unlocked. */
+export function newRound(
+  change: (files: BattleFiles) => void = () => {},
+  unlocked?: string[],
+): Round {
   const files = rawFiles();
   change(files);
-  return createRound(contentFrom(files));
+  const content = contentFrom(gameFiles(files));
+  const battle: Battle = {
+    ...files.round,
+    map: content.maps[0]!,
+    waves: files.waves,
+    unlocked: unlocked ?? content.towers.flatMap(linesOf).flat().map((tower) => tower.id),
+  };
+  return createRound(content, battle);
 }
 
 /** Runs the given number of seconds and returns everything that happened. */

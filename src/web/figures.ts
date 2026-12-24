@@ -4,7 +4,6 @@ import type { BanditType, TowerType } from "../sim/content.ts";
 import type { Point } from "../sim/trail.ts";
 
 export type Pen = CanvasRenderingContext2D;
-export type Mark = "none" | "level2" | "first" | "second";
 
 export const INK = "#2b1a10";
 export const TAU = Math.PI * 2;
@@ -12,12 +11,35 @@ export const TAU = Math.PI * 2;
 /** Shows one outlaw on its own small canvas. */
 export function drawPortrait(canvas: HTMLCanvasElement, type: BanditType) {
   const pen = canvas.getContext("2d")!;
-  const size = { leader: 2.1, stagecoach: 2.0, brute: 1.6 }[type.look.sprite as string] ?? 1.35;
+  const size =
+    { leader: 2.1, stagecoach: 2.5, brute: 1.6, rider: 1.65 }[type.look.sprite as string] ?? 1.35;
   const scale = canvas.width / size;
   pen.setTransform(1, 0, 0, 1, 0, 0);
   pen.clearRect(0, 0, canvas.width, canvas.height);
   pen.setTransform(scale, 0, 0, scale, canvas.width / 2, canvas.height * 0.92);
-  drawBandit(pen, { x: 0, y: -0.3 }, type, 0, false);
+  // The horse makes a coach longer at the front.
+  const x = type.look.sprite === "stagecoach" ? -0.2 : 0;
+  drawBandit(pen, { x, y: -0.3 }, type, 0, false);
+}
+
+/** Shows one tower on its own small canvas. */
+export function drawTowerPortrait(canvas: HTMLCanvasElement, type: TowerType) {
+  const pen = canvas.getContext("2d")!;
+  const scale = canvas.width / 1.55;
+  pen.setTransform(scale, 0, 0, scale, canvas.width / 2, canvas.height * 0.8);
+  drawTower(pen, { x: 0, y: -0.05 }, type, 0.35, 1);
+}
+
+export function drawTown(canvas: HTMLCanvasElement) {
+  const pen = canvas.getContext("2d")!;
+  const scale = canvas.width / 2;
+  pen.setTransform(scale, 0, 0, scale, canvas.width / 2, canvas.height * 0.88);
+  for (const [x, height, color] of [[-0.62, 0.95, "#a8693d"], [0.02, 1.25, "#c98a52"]] as const) {
+    box(pen, x - 0.05, -height - 0.05, 0.68, height + 0.05, INK);
+    box(pen, x, -height, 0.58, height - 0.05, color);
+    box(pen, x + 0.2, -0.42, 0.2, 0.37, INK);
+    box(pen, x + 0.12, -height + 0.14, 0.34, 0.2, "#f2d27a");
+  }
 }
 
 export function circle(pen: Pen, x: number, y: number, radius: number, color: string) {
@@ -54,16 +76,35 @@ function drawPerson(pen: Pen, coat: string, hat: string) {
   drawHat(pen, -0.62, hat);
 }
 
+type TowerSprite = TowerType["look"]["sprite"];
+
+const HATS: Partial<Record<TowerSprite, string>> = {
+  shotgun: "#5b3a24",
+  fan: "#f0e2c0",
+  dynamiter: "#7b4a2a",
+  keg: "#7b4a2a",
+  fire: "#3a2a24",
+  nitro: "#e8e2d4",
+  miner: "#e0b04a",
+};
+/** How long and how thick the barrel of a gun is. */
+const GUNS: Partial<Record<TowerSprite, [number, number]>> = {
+  gunslinger: [0.42, 0.05],
+  fan: [0.42, 0.05],
+  marksman: [0.85, 0.05],
+  shotgun: [0.56, 0.13],
+};
+
 export function drawTower(
   pen: Pen,
   { x, y }: Point,
-  { look }: TowerType,
+  { look: { sprite, color } }: TowerType,
   aim: number,
-  mark: Mark = "none",
+  level: number,
 ) {
   pen.save();
   pen.translate(x, y + 0.22);
-  if (look.sprite === "sharpshooter") {
+  if (sprite === "marksman") {
     // The long coat makes him taller than the others.
     pen.beginPath();
     pen.moveTo(-0.17, -0.4);
@@ -71,21 +112,28 @@ export function drawTower(
     pen.lineTo(0.3, 0.12);
     pen.lineTo(-0.3, 0.12);
     pen.closePath();
-    pen.fillStyle = look.color;
+    pen.fillStyle = color;
     pen.fill();
     pen.lineWidth = 0.05;
     pen.strokeStyle = INK;
     pen.stroke();
     pen.translate(0, -0.12);
   }
-  drawPerson(pen, look.color, look.sprite === "dynamiter" ? "#7b4a2a" : "#d9b27a");
-  if (look.sprite === "dynamiter") {
-    // A beard, and sticks of dynamite across the chest.
-    oval(pen, 0, -0.42, 0.28, 0.24, "#8b5a34");
-    for (const left of [-0.14, -0.04, 0.06]) box(pen, left, -0.24, 0.08, 0.2, "#c9302c");
-  }
+  if (sprite === "keg" || sprite === "fire") drawBarrel(pen, -0.36, 0.06, sprite === "fire");
+  drawPerson(pen, color, HATS[sprite] ?? "#d9b27a");
+  drawClothes(pen, sprite);
   pen.translate(0, -0.2);
-  if (look.sprite === "lasso") {
+  const gun = GUNS[sprite];
+  if (gun) {
+    const [length, width] = gun;
+    pen.rotate(aim);
+    for (const side of sprite === "fan" ? [-0.13, 0.13] : [0]) {
+      box(pen, 0.05, side - width / 2 - 0.035, length + 0.07, width + 0.07, INK);
+      box(pen, 0.09, side - width / 2, length, width, "#aeb4bb");
+      if (sprite === "shotgun") box(pen, 0.09, side - 0.015, length, 0.03, INK);
+      circle(pen, 0.14, side, 0.08, "#e3b58c");
+    }
+  } else if (sprite === "lasso") {
     // The rope circles above his head.
     pen.beginPath();
     pen.ellipse(0.1, -0.72, 0.42, 0.15, 0, 0, TAU);
@@ -97,44 +145,104 @@ export function drawTower(
     pen.stroke();
     box(pen, 0.17, -0.6, 0.06, 0.5, INK);
     circle(pen, 0.2, -0.56, 0.08, "#e3b58c");
-  } else if (look.sprite === "dynamiter") {
-    drawDynamite(pen, 0.3, -0.12, 0.4);
-    circle(pen, 0.27, -0.03, 0.08, "#e3b58c");
   } else {
-    const length = look.sprite === "sharpshooter" ? 0.85 : 0.42;
-    pen.rotate(aim);
-    box(pen, 0.05, -0.06, length + 0.07, 0.12, INK);
-    box(pen, 0.09, -0.025, length, 0.05, "#aeb4bb");
-    circle(pen, 0.14, 0, 0.08, "#e3b58c");
+    if (sprite === "nitro") drawBottle(pen, 0.3, -0.14, "#8df0c0");
+    else if (sprite === "fire") drawFlame(pen, 0.3, -0.05, 0.26);
+    else drawDynamite(pen, 0.3, -0.12, 0.4);
+    circle(pen, 0.27, -0.03, 0.08, "#e3b58c");
   }
   pen.restore();
-  drawMark(pen, x, y + 0.44, mark);
+  drawMark(pen, x, y + 0.44, level);
 }
 
-/** The sign in front of a tower shows its level by its shape. */
-function drawMark(pen: Pen, x: number, y: number, mark: Mark) {
-  if (mark === "none") return;
+function drawClothes(pen: Pen, sprite: TowerSprite) {
+  if (sprite === "dynamiter" || sprite === "keg" || sprite === "miner") {
+    // A beard, and sticks of dynamite across the chest.
+    oval(pen, 0, -0.42, 0.28, 0.24, "#8b5a34");
+    for (const left of [-0.14, -0.04, 0.06]) box(pen, left, -0.24, 0.08, 0.2, "#c9302c");
+  }
+  if (sprite === "shotgun") {
+    // Pete has a grey beard and a belt full of shells.
+    oval(pen, 0, -0.4, 0.3, 0.28, "#d8d2c6");
+    box(pen, -0.18, -0.13, 0.36, 0.07, INK);
+    for (const left of [-0.14, -0.05, 0.04, 0.12]) box(pen, left, -0.12, 0.04, 0.05, "#d8472f");
+  }
+  if (sprite === "miner") {
+    // The lamp on his helmet.
+    circle(pen, 0, -0.74, 0.1, INK);
+    circle(pen, 0, -0.74, 0.065, "#fff6c9");
+  }
+  if (sprite === "nitro") {
+    // Goggles protect his eyes.
+    for (const x of [-0.07, 0.07]) {
+      circle(pen, x, -0.52, 0.075, INK);
+      circle(pen, x, -0.52, 0.045, "#8df0c0");
+    }
+  }
+}
+
+function drawBarrel(pen: Pen, x: number, y: number, isBurning: boolean) {
+  if (isBurning) drawFlame(pen, x, y - 0.36, 0.3);
+  oval(pen, x, y - 0.18, 0.38, 0.46, INK);
+  oval(pen, x, y - 0.18, 0.3, 0.38, isBurning ? "#4a4440" : "#8a5a36");
+  box(pen, x - 0.17, y - 0.29, 0.34, 0.04, INK);
+  box(pen, x - 0.17, y - 0.11, 0.34, 0.04, INK);
+}
+
+function drawBottle(pen: Pen, x: number, y: number, color: string) {
+  box(pen, x - 0.045, y - 0.2, 0.09, 0.16, INK);
+  circle(pen, x, y, 0.12, INK);
+  circle(pen, x, y, 0.08, color);
+}
+
+function drawFlame(pen: Pen, x: number, y: number, size: number) {
+  for (const [part, color] of [[1, "#d9481f"], [0.6, "#ffb52e"]] as const) {
+    const s = size * part;
+    pen.beginPath();
+    pen.moveTo(x, y - s * 1.25);
+    pen.quadraticCurveTo(x + s * 0.75, y - s * 0.3, x, y);
+    pen.quadraticCurveTo(x - s * 0.75, y - s * 0.3, x, y - s * 1.25);
+    pen.fillStyle = color;
+    pen.fill();
+  }
+}
+
+/** Burning ground. The strength goes down to 0 when the fire goes out. */
+export function drawFire(pen: Pen, { x, y }: Point, radius: number, now: number, strength: number) {
+  pen.globalAlpha = strength;
+  circle(pen, x, y, radius, "rgb(70 30 10 / 35%)");
+  for (let i = 0; i < 9; i++) {
+    // Spread evenly over the area, each flame with its own rhythm.
+    const angle = i * 2.4;
+    const distance = radius * 0.9 * Math.sqrt((i + 0.5) / 9);
+    const size = 0.3 + 0.08 * Math.sin(now * 0.25 + i * 1.7);
+    drawFlame(pen, x + Math.cos(angle) * distance, y + Math.sin(angle) * distance + 0.12, size);
+  }
+  pen.globalAlpha = 1;
+}
+
+/** The sign in front of an upgraded tower: a chevron for level 2 and a star for level 3. */
+function drawMark(pen: Pen, x: number, y: number, level: number) {
+  if (level === 1) return;
   pen.lineCap = "round";
   pen.lineJoin = "round";
   for (const [width, color] of [[0.17, INK], [0.08, "#ffd75e"]] as const) {
     pen.beginPath();
-    if (mark === "level2") {
+    if (level === 2) {
       pen.moveTo(x - 0.16, y + 0.05);
       pen.lineTo(x, y - 0.07);
       pen.lineTo(x + 0.16, y + 0.05);
-    } else if (mark === "first") {
+    } else {
       for (let i = 0; i <= 10; i++) {
         const radius = i % 2 === 0 ? 0.2 : 0.09;
         const angle = i * TAU / 10 - TAU / 4;
         pen.lineTo(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius);
       }
-    } else {
-      pen.arc(x, y - 0.02, 0.15, TAU * 0.36, TAU * 0.14);
     }
     pen.lineWidth = width;
     pen.strokeStyle = color;
     pen.stroke();
-    if (mark === "first" && color !== INK) {
+    if (level > 2 && color !== INK) {
       pen.fillStyle = color;
       pen.fill();
     }

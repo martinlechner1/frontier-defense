@@ -1,0 +1,92 @@
+[
+  {
+    "id": "prairie",
+    "name": "Prairie Crossing",
+    "look": { "ground": "#dca866", "trail": "#c99257", "scenery": "prairie" },
+    "width": 16,
+    "height": 9,
+    "trail": [[-0.5, 1.6], [13.4, 1.6], [13.4, 4.1], [7, 4.1], [7, 7.1], [14.4, 7.1]],
+    "spots": [
+      { "id": "west-gate", "x": 2.2, "y": 2.9 },
+      { "id": "cactus-rock", "x": 4.3, "y": 2.9 },
+      { "id": "old-mill", "x": 8.0, "y": 2.85 },
+      { "id": "saloon", "x": 10.0, "y": 2.85 },
+      { "id": "first-bend", "x": 11.5, "y": 2.85 },
+      { "id": "main-street", "x": 14.8, "y": 2.9 },
+      { "id": "stables", "x": 8.6, "y": 5.6 },
+      { "id": "sheriff", "x": 10.8, "y": 5.6 },
+      { "id": "dry-well", "x": 5.2, "y": 5.4 },
+      { "id": "south-ridge", "x": 5.6, "y": 6.9 },
+      { "id": "north-ridge", "x": 10, "y": 8.3 }
+    ]
+  },
+  {
+    "id": "railway",
+    "name": "Railway Station",
+    "look": { "ground": "#c9b27a", "trail": "#a8946a", "scenery": "railway" },
+    "width": 16,
+    "height": 9,
+    "trail": [
+      [-0.5, 4.4],
+      [3.4, 4.4],
+      [3.4, 1.7],
+      [12.9, 1.7],
+      [12.9, 4.4],
+      [6.4, 4.4],
+      [6.4, 7.3],
+      [14.4, 7.3]
+    ],
+    "spots": [
+      { "id": "platform", "x": 10.9, "y": 2.9 },
+      { "id": "water-tower", "x": 5, "y": 3.3 },
+      { "id": "freight-yard", "x": 11.8, "y": 6 },
+      { "id": "ticket-office", "x": 8.4, "y": 3.1 },
+      { "id": "signal-box", "x": 8.7, "y": 5.8 },
+      { "id": "warehouse", "x": 13.9, "y": 5 },
+      { "id": "embankment", "x": 1.9, "y": 5.8 },
+      { "id": "telegraph", "x": 14.3, "y": 2.7 },
+      { "id": "coal-shed", "x": 5, "y": 6.1 },
+      { "id": "switch", "x": 2.1, "y": 1.9 }
+    ]
+  },
+  {
+    "id": "mine",
+    "name": "Mining Town",
+    "look": { "ground": "#b99a7e", "trail": "#957459", "scenery": "mine" },
+    "width": 16,
+    "height": 9,
+    "trail": [[-0.5, 7.3], [12.8, 7.3], [12.8, 4.7], [3.6, 4.7], [3.6, 2.2], [14.4, 2.2]],
+    "spots": [
+      { "id": "ore-cart", "x": 10.9, "y": 5.9 },
+      { "id": "pit-head", "x": 4.9, "y": 3.4 },
+      { "id": "smithy", "x": 7.9, "y": 5.9 },
+      { "id": "assay-office", "x": 7.2, "y": 3.5 },
+      { "id": "tool-shed", "x": 5.7, "y": 5.9 },
+      { "id": "claim-office", "x": 14, "y": 3.8 },
+      { "id": "old-shaft", "x": 2.4, "y": 3.1 },
+      { "id": "lookout", "x": 9.4, "y": 1 },
+      { "id": "spoil-heap", "x": 4.8, "y": 1 },
+      { "id": "powder-store", "x": 14, "y": 6.3 }
+    ]
+  },
+  {
+    "id": "canyon",
+    "name": "Canyon Pass",
+    "look": { "ground": "#d58f62", "trail": "#b8714a", "scenery": "canyon" },
+    "width": 16,
+    "height": 9,
+    "trail": [[2, -0.5], [2, 7.2], [10.4, 7.2], [10.4, 4.6], [5, 4.6], [5, 2.1], [14.4, 2.1]],
+    "spots": [
+      { "id": "river-bend", "x": 3.4, "y": 6 },
+      { "id": "eagle-rock", "x": 9, "y": 6 },
+      { "id": "narrows", "x": 9, "y": 3.3 },
+      { "id": "ledge", "x": 6.3, "y": 5.9 },
+      { "id": "rope-bridge", "x": 3.6, "y": 3.7 },
+      { "id": "cave", "x": 11.2, "y": 8.1 },
+      { "id": "overhang", "x": 12.7, "y": 3.5 },
+      { "id": "split-rock", "x": 11.6, "y": 5.6 },
+      { "id": "dry-creek", "x": 1.4, "y": 8.2 },
+      { "id": "rim", "x": 4.3, "y": 1.2 }
+    ]
+  }
+]

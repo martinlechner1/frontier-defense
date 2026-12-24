@@ -1,49 +1,78 @@
 import { assert, assertEquals } from "@std/assert";
 import { files } from "../../src/data.ts";
-import { validateContent } from "../../src/sim/content.ts";
-import { shippedContent } from "./play.ts";
+import { linesOf, type TowerType, validateContent } from "../../src/sim/content.ts";
+import { familyOf, shippedContent } from "./play.ts";
 
 Deno.test("the shipped game data is valid", () => {
   const result = validateContent(files);
   assertEquals("errors" in result ? result.errors : [], []);
 });
 
-Deno.test("a round has 10 waves (FR-002)", () => {
-  assertEquals((files.waves as unknown[]).length, 10);
+Deno.test("a path has 6 stops with battles of 3 to 5 waves (FR-001, FR-016 of 003)", () => {
+  const { stops, waves } = shippedContent().run;
+  assertEquals(stops.length, 6);
+  const numbers = [...waves.skirmish, ...waves.wanted, waves.hideout];
+  assert(Math.min(...numbers) >= 3 && Math.max(...numbers) <= 5);
 });
 
 const { towers, bandits } = shippedContent();
-const tower = (id: string) => towers.find((t) => t.id === id)!;
+const all = towers.flatMap(familyOf);
+const tower = (id: string) => all.find((t) => t.id === id)!;
 const bandit = (id: string) => bandits.find((b) => b.id === id)!;
-const hit = (id: string) => {
-  const { effect } = tower(id);
-  return effect.kind === "damage" ? effect.amount : 0;
-};
+/** The damage of one shot at a single bandit. */
+const hit = ({ effect }: TowerType) => effect.kind === "slow" ? 0 : effect.amount;
+const targets = ({ effect }: TowerType) => effect.kind === "blast" ? 1 : effect.targets ?? 1;
 
-Deno.test("there are the four towers and all outlaws", () => {
-  assertEquals(towers.map((t) => t.id), ["gunslinger", "dynamiter", "sharpshooter", "lasso"]);
+Deno.test("two towers can be built: one shoots, one has a small blast (FR-007 of 003)", () => {
+  assertEquals(towers.map((t) => [t.id, t.effect.kind]), [
+    ["gunslinger", "damage"],
+    ["dynamiter", "blast"],
+  ]);
+  const radii = all.flatMap((t) => t.effect.kind === "blast" ? [t.effect.radius] : []);
+  assert(radii.some((radius) => radius > 1.4 * radii[0]!));
   assertEquals(bandits.length, 7);
 });
 
-Deno.test("the gunslinger is the cheapest tower (FR-013)", () => {
-  assertEquals(Math.min(...towers.map((t) => t.price)), tower("gunslinger").price);
-  assertEquals(towers.filter((t) => t.price === tower("gunslinger").price).length, 1);
+Deno.test("the towers grow as specified (US2 of 003)", () => {
+  const lines = towers.flatMap(linesOf).map((line) => line.map((t) => t.id).join(" > "));
+  assertEquals(lines, [
+    "gunslinger > marksman > buffalo-hunter",
+    "gunslinger > marksman > bounty-hunter",
+    "gunslinger > shotgun-pete > double-barrel",
+    "gunslinger > shotgun-pete > fan-shooter",
+    "gunslinger > lasso > rodeo-star",
+    "gunslinger > lasso > iron-grip",
+    "dynamiter > powder-keg > fire-wagon",
+    "dynamiter > nitro > tunnel-blaster",
+  ]);
 });
 
-Deno.test("the dynamite thrower hits groups and is slower than the gunslinger (FR-014)", () => {
-  assertEquals(tower("dynamiter").effect.kind, "blast");
-  assert(tower("dynamiter").cooldown > tower("gunslinger").cooldown);
+Deno.test("the gunslinger is the cheaper of the two base towers (FR-013 of 001)", () => {
+  assert(tower("gunslinger").price < tower("dynamiter").price);
+  assert(tower("gunslinger").cooldown < tower("dynamiter").cooldown);
 });
 
-Deno.test("the sharpshooter reaches furthest, hits hardest and is slow (FR-015)", () => {
-  const others = towers.filter((t) => t.id !== "sharpshooter");
-  assert(others.every((t) => t.range < tower("sharpshooter").range));
-  assert(hit("sharpshooter") > hit("gunslinger"));
-  assert(tower("sharpshooter").cooldown > tower("gunslinger").cooldown);
+Deno.test("the marksman and his followers reach furthest and hit hard (FR-015 of 001)", () => {
+  const snipers = familyOf(tower("marksman"));
+  const others = all.filter((t) => !snipers.includes(t));
+  const range = Math.min(...snipers.map((t) => t.range));
+  assert(others.every((t) => t.range < range));
+  assert(hit(tower("marksman")) > hit(tower("gunslinger")));
+  assert(tower("marksman").cooldown > tower("gunslinger").cooldown);
+  assertEquals(hit(tower("buffalo-hunter")), Math.max(...all.map(hit)));
 });
 
-Deno.test("the lasso cowboy only slows (FR-016)", () => {
-  assertEquals(tower("lasso").effect.kind, "slow");
+Deno.test("Shotgun Pete hits several bandits at short range (FR-023 of 003)", () => {
+  for (const type of familyOf(tower("shotgun-pete"))) {
+    assert(targets(type) > 1, type.id);
+    assert(type.range < tower("gunslinger").range, type.id);
+  }
+  assert(targets(tower("double-barrel")) > targets(tower("shotgun-pete")));
+  assert(tower("fan-shooter").cooldown < tower("shotgun-pete").cooldown);
+});
+
+Deno.test("the lasso cowboy only slows (FR-016 of 001)", () => {
+  for (const type of familyOf(tower("lasso"))) assertEquals(type.effect.kind, "slow");
 });
 
 Deno.test("riders are fast and weak, brutes slow and tough (FR-007)", () => {
@@ -53,7 +82,7 @@ Deno.test("riders are fast and weak, brutes slow and tough (FR-007)", () => {
   assert(bandit("brute").health > bandit("bandit").health);
 });
 
-Deno.test("every bandit type appears in the waves", () => {
-  const used = new Set(shippedContent().waves.flat().map((group) => group.bandit));
-  assertEquals(used.size, bandits.length);
+Deno.test("every bandit type belongs to a gang", () => {
+  const groups = shippedContent().gangs.flatMap((gang) => gang.waves.flat());
+  assertEquals(new Set(groups.map((group) => group.bandit)).size, bandits.length);
 });

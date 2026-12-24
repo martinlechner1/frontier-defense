@@ -1,13 +1,18 @@
 import { assertEquals, assertNotEquals } from "@std/assert";
 import { files } from "../../src/data.ts";
 import { apply, createRound, step } from "../../src/sim/round.ts";
+import { battleOf, createRun, reachable, travel } from "../../src/sim/run.ts";
 import { contentFrom } from "./fixtures.ts";
 
 function play(buildAt: number) {
-  const round = createRound(contentFrom(files));
+  const content = contentFrom(files);
+  const run = createRun(content, 1);
+  travel(run, reachable(run)[0]!.id);
+  const round = createRound(content, battleOf(content, run));
+  const spot = round.battle.map.spots[2]!.id;
   apply(round, { kind: "startWave" });
   for (let i = 0; i < 2000; i++) {
-    if (i === buildAt) apply(round, { kind: "build", spot: "first-bend", tower: "gunslinger" });
+    if (i === buildAt) apply(round, { kind: "build", spot, tower: "gunslinger" });
     step(round);
   }
   return round;

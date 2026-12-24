@@ -2,8 +2,8 @@ import { assertEquals } from "@std/assert";
 import { apply, type Round } from "../../src/sim/round.ts";
 import { finishWave, newRound, run } from "./fixtures.ts";
 
-const upgrade = (round: Round, specialisation?: string) =>
-  apply(round, { kind: "upgrade", spot: "a", specialisation });
+const upgrade = (round: Round, tower: string) =>
+  apply(round, { kind: "upgrade", spot: "a", tower });
 
 function withTower(cash = 1000, change: Parameters<typeof newRound>[0] = () => {}): Round {
   const round = newRound((f) => {
@@ -18,43 +18,54 @@ Deno.test("a new tower has level 1", () => {
   assertEquals(withTower().towers[0]!.level, 1);
 });
 
-Deno.test("an upgrade costs its price and brings the values of level 2", () => {
+Deno.test("an upgrade costs its price and turns the tower into the new type on its spot", () => {
   const round = withTower();
-  assertEquals(upgrade(round), { ok: true });
-  const tower = round.towers[0]!;
-  assertEquals([tower.level, round.cash], [2, 1000 - 50 - 40]);
-  assertEquals(tower.stats.effect, { kind: "damage", amount: 20 });
+  assertEquals(upgrade(round, "marksman"), { ok: true });
+  const [tower] = round.towers;
+  assertEquals([round.towers.length, tower!.spot.id, tower!.type.id], [1, "a", "marksman"]);
+  assertEquals([tower!.level, round.cash, tower!.paid], [2, 1000 - 50 - 45, 95]);
 });
 
-Deno.test("level 3 is the chosen specialisation", () => {
+Deno.test("each type offers its own upgrades", () => {
   const round = withTower();
-  upgrade(round);
-  assertEquals(upgrade(round, "marksman"), { ok: true });
+  assertEquals(upgrade(round, "pete"), { ok: true });
+  assertEquals(upgrade(round, "double"), { ok: true });
   const tower = round.towers[0]!;
-  assertEquals([tower.level, tower.specialisation?.id, round.cash], [3, "marksman", 840]);
-  assertEquals(tower.stats.effect, { kind: "damage", amount: 60 });
+  assertEquals([tower.type.id, tower.level, round.cash], ["double", 3, 1000 - 50 - 40 - 70]);
 });
 
 Deno.test("upgrades that are not possible change nothing", () => {
   const round = withTower(100);
-  assertEquals(apply(round, { kind: "upgrade", spot: "b" }), {
-    ok: false,
-    reason: "no tower here",
-  });
-  assertEquals(upgrade(round, "fan"), { ok: false, reason: "a specialisation needs level 2" });
-  upgrade(round);
-  assertEquals(upgrade(round), { ok: false, reason: "unknown specialisation" });
-  assertEquals(upgrade(round, "wizard"), { ok: false, reason: "unknown specialisation" });
+  const missing = apply(round, { kind: "upgrade", spot: "b", tower: "pete" });
+  assertEquals(missing, { ok: false, reason: "no tower here" });
+  const unknown = { ok: false, reason: "the tower cannot become this" } as const;
+  // Not the type itself, no step skipped and nothing unknown.
+  for (const id of ["gunslinger", "fan", "wizard"]) assertEquals(upgrade(round, id), unknown);
+  upgrade(round, "pete");
+  assertEquals(upgrade(round, "marksman"), unknown);
   assertEquals(upgrade(round, "fan"), { ok: false, reason: "not enough cash" });
-  assertEquals([round.towers[0]!.level, round.cash], [2, 10]);
+  assertEquals([round.towers[0]!.type.id, round.cash], ["pete", 10]);
 });
 
-Deno.test("there is nothing beyond level 3", () => {
+Deno.test("only the base towers can be built", () => {
+  const round = newRound((f) => f.round.cash = 1000);
+  const result = apply(round, { kind: "build", spot: "a", tower: "marksman" });
+  assertEquals([result, round.cash], [{ ok: false, reason: "unknown tower" }, 1000]);
+});
+
+Deno.test("a locked upgrade is rejected and costs nothing (US2 of 003)", () => {
+  const round = newRound((f) => f.round.cash = 1000, ["gunslinger", "pete"]);
+  apply(round, { kind: "build", spot: "a", tower: "gunslinger" });
+  assertEquals(upgrade(round, "marksman"), { ok: false, reason: "the upgrade is locked" });
+  assertEquals([round.towers[0]!.type.id, round.cash], ["gunslinger", 950]);
+  assertEquals(upgrade(round, "pete"), { ok: true });
+});
+
+Deno.test("a type without upgrades is final", () => {
   const round = withTower();
-  upgrade(round);
-  upgrade(round, "fan");
-  assertEquals(upgrade(round, "marksman"), { ok: false, reason: "the tower is fully upgraded" });
-  assertEquals(round.towers[0]!.specialisation?.id, "fan");
+  upgrade(round, "marksman");
+  assertEquals(upgrade(round, "marksman").ok, false);
+  assertEquals(round.towers[0]!.type.id, "marksman");
 });
 
 Deno.test("a shot in the air keeps its old effect, and the reload time goes on", () => {
@@ -66,7 +77,7 @@ Deno.test("a shot in the air keeps its old effect, and the reload time goes on",
   apply(round, { kind: "startWave" });
   while (round.shots.length === 0) run(round, 1 / 60);
   const readyAt = round.towers[0]!.readyAt;
-  upgrade(round);
+  upgrade(round, "pete");
   assertEquals(round.towers[0]!.readyAt, readyAt);
   run(round, 0.6);
   assertEquals(round.bandits[0]!.health, 90);

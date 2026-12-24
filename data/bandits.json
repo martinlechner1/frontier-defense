@@ -24,7 +24,7 @@
     "name": "Brute",
     "description": "Slow and very tough.",
     "look": { "sprite": "brute", "color": "#54606b" },
-    "health": 380,
+    "health": 270,
     "speed": 0.6,
     "bounty": 9,
     "theft": 150
@@ -32,18 +32,18 @@
   {
     "id": "armoured",
     "name": "Armoured outlaw",
-    "description": "His iron takes 40 off every hit. Hit him hard, not often.",
+    "description": "His iron plate takes 5 off every hit. Hard hits work best.",
     "look": { "sprite": "armoured", "color": "#7d8791" },
-    "health": 140,
+    "health": 100,
     "speed": 0.8,
     "bounty": 6,
     "theft": 80,
-    "armour": 40
+    "armour": 5
   },
   {
     "id": "doctor",
     "name": "Snake oil doctor",
-    "description": "Heals everyone around him. Sharpshooters aim at him first.",
+    "description": "Heals everyone around him. Marksmen aim at him first.",
     "look": { "sprite": "doctor", "color": "#2f6f5e" },
     "health": 90,
     "speed": 0.85,
@@ -56,7 +56,7 @@
     "name": "Stagecoach",
     "description": "Sturdy. Five bandits jump out when it is destroyed.",
     "look": { "sprite": "stagecoach", "color": "#8c3b2a" },
-    "health": 585,
+    "health": 480,
     "speed": 0.65,
     "bounty": 8,
     "theft": 300,
@@ -65,12 +65,13 @@
   {
     "id": "leader",
     "name": "Gang leader",
-    "description": "The boss. Takes 600 dollars if he gets through.",
+    "description": "The boss. His breastplate takes 20 off every hit, and he steals 500 dollars.",
     "look": { "sprite": "leader", "color": "#1f1b24" },
-    "health": 1500,
+    "health": 1700,
     "speed": 0.5,
     "bounty": 60,
-    "theft": 600,
-    "boss": true
+    "theft": 500,
+    "boss": true,
+    "armour": 20
   }
 ]

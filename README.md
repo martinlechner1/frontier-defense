@@ -1,0 +1,24 @@
+# Frontier Defense
+
+A tower defense game in the wild west, for the browser on phones and PCs. Ride from stop to stop,
+defend the banks along the way and unlock better gunmen, until you face the gang leader at his hideout.
+
+## Run it
+
+You need [Deno](https://deno.com) 2.
+
+| Command | What it does |
+|---------|--------------|
+| `deno task dev` | Serves the game on port 5180 and rebuilds it after changes |
+| `deno task check` | Checks format, lint rules and types |
+| `deno task test` | Runs all tests, including simulated runs for the balance |
+| `deno task build` | Builds the game into `dist/` |
+
+## Where things are
+
+| Folder | Content |
+|--------|---------|
+| `data/` | Towers, outlaws, gangs, maps and the values of a run. Change these to balance the game. |
+| `src/sim/` | The rules of the game, without any graphics |
+| `src/web/` | Drawing and controls |
+| `specs/` | What the game should do and why, one folder per feature |

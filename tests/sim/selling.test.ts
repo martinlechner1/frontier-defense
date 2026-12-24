@@ -16,10 +16,10 @@ Deno.test("selling refunds the share of the price and frees the spot", () => {
 Deno.test("the refund includes upgrades and is rounded down", () => {
   const round = newRound((f) => {
     f.round.cash = 1000;
-    f.towers[0]!.upgrade.price = 41;
+    f.towers[0]!.upgrades![0]!.price = 41;
   });
   apply(round, build);
-  apply(round, { kind: "upgrade", spot: "a" });
+  apply(round, { kind: "upgrade", spot: "a", tower: "pete" });
   apply(round, sell);
   assertEquals(round.cash, 1000 - 91 + 63);
 });

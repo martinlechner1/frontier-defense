@@ -1,29 +1,28 @@
 import { assertEquals } from "@std/assert";
 import { firstWaveOf, previewWave } from "../../src/sim/preview.ts";
-import { contentFrom, rawFiles, withOutlaw } from "./fixtures.ts";
+import { newRound, withOutlaw } from "./fixtures.ts";
 
-function content() {
-  const files = rawFiles();
+const { content, battle } = newRound((files) => {
   withOutlaw({})(files);
   files.waves[1] = [
     { bandit: "bandit", count: 2, interval: 1, delay: 0 },
     { bandit: "outlaw", count: 1, interval: 1, delay: 0 },
     { bandit: "bandit", count: 3, interval: 1, delay: 5 },
   ];
-  return contentFrom(files);
-}
+});
+const { waves } = battle;
 
 Deno.test("the preview adds up the groups of each type", () => {
   assertEquals(
-    previewWave(content(), 2).map(({ type, count }) => [type.id, count]),
+    previewWave(content, waves[1]).map(({ type, count }) => [type.id, count]),
     [["bandit", 5], ["outlaw", 1]],
   );
 });
 
 Deno.test("there is no preview after the last wave", () => {
-  assertEquals(previewWave(content(), 3), []);
+  assertEquals(previewWave(content, waves[2]), []);
 });
 
 Deno.test("each type has a wave in which it first appears", () => {
-  assertEquals([firstWaveOf(content(), "outlaw"), firstWaveOf(content(), "bandit")], [1, 2]);
+  assertEquals([firstWaveOf(waves, "outlaw"), firstWaveOf(waves, "bandit")], [1, 2]);
 });

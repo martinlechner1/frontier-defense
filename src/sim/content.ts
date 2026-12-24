@@ -1,6 +1,17 @@
 /** Content types and their validation. The format is described in contracts/game-data.md. */
 
-export const TOWER_SPRITES = ["gunslinger", "dynamiter", "sharpshooter", "lasso"] as const;
+export const TOWER_SPRITES = [
+  "gunslinger",
+  "marksman",
+  "shotgun",
+  "fan",
+  "lasso",
+  "dynamiter",
+  "keg",
+  "fire",
+  "nitro",
+  "miner",
+] as const;
 export const BANDIT_SPRITES = [
   "bandit",
   "rider",
@@ -10,17 +21,29 @@ export const BANDIT_SPRITES = [
   "stagecoach",
   "leader",
 ] as const;
+export const SCENERIES = ["prairie", "railway", "mine", "canyon"] as const;
 /** Closer spots could not be tapped reliably on the smallest phone. */
 export const MIN_SPOT_DISTANCE = 1.5;
+/** On every path through the overworld, with the hideout. */
+export const STOPS = 6;
 
 export type Effect =
   | {
     kind: "damage";
     amount: number;
+    /** How many bandits are hit at once, each with the full amount. 1 if it is missing. */
+    targets?: number;
     /** Multiplies the bounty of bandits it defeats. */
     bountyFactor?: number;
   }
-  | { kind: "blast"; amount: number; radius: number }
+  | {
+    kind: "blast";
+    amount: number;
+    radius: number;
+    ignoresArmour?: true;
+    /** Lets the ground within the radius burn afterwards. */
+    fire?: { amount: number; interval: number; duration: number };
+  }
   | {
     kind: "slow";
     factor: number;
@@ -29,32 +52,22 @@ export type Effect =
     targets?: number;
   };
 
-/** The complete values of a tower at one level. */
-export interface TowerStats {
+/** A tower, together with everything it can become. */
+export interface TowerType {
+  id: string;
+  name: string;
   description: string;
+  look: { sprite: typeof TOWER_SPRITES[number]; color: string };
+  /** For an upgrade, what is paid on top. */
   price: number;
   range: number;
   cooldown: number;
   flightTime: number;
   effect: Effect;
-}
-
-export interface Specialisation extends TowerStats {
-  id: string;
-  name: string;
-}
-
-/** The type itself holds the values of level 1. */
-export interface TowerType extends TowerStats {
-  id: string;
-  name: string;
-  look: { sprite: typeof TOWER_SPRITES[number]; color: string };
-  /** Level 2. */
-  upgrade: TowerStats;
-  /** The two ways to level 3. */
-  specialisations: [Specialisation, Specialisation];
   /** Aims at bandits that heal others before all others. */
   healersFirst?: true;
+  /** The player chooses one of them. Nothing is left to upgrade if it is missing. */
+  upgrades?: TowerType[];
 }
 
 export interface BanditType {
@@ -89,25 +102,71 @@ export interface Spot {
 }
 
 export interface GameMap {
+  id: string;
+  name: string;
+  look: { ground: string; trail: string; scenery: typeof SCENERIES[number] };
   width: number;
   height: number;
   trail: [number, number][];
   spots: Spot[];
 }
 
+export interface Gang {
+  id: string;
+  name: string;
+  /** The first and the last stop at which it can wait, counted from 1. */
+  from: number;
+  to: number;
+  /** A battle uses the first ones, as many as it has waves. */
+  waves: WaveGroup[][];
+}
+
+/** Applies until the end of a run. */
+export interface Bonus {
+  id: string;
+  name: string;
+  description: string;
+  /** More cash at the start of every battle. */
+  cash?: number;
+  /** Is added to the share of the interest. */
+  interest?: number;
+}
+
+export interface RunRules {
+  vault: number;
+  /** The share of all paid cash that selling a tower returns. */
+  refundShare: number;
+  /** Paid after every wave but the last: a share of the unspent cash, up to a limit. */
+  interest: { share: number; limit: number };
+  /** One entry for each stop of a path. The strength multiplies the number of outlaws. */
+  stops: { cash: number; strength: number }[];
+  /** Multiplies the strength of the stop for wanted gangs. */
+  wantedStrength: number;
+  /** The smallest and the largest number of waves. */
+  waves: { skirmish: [number, number]; wanted: [number, number]; hideout: number };
+  gold: {
+    /** For defeating a wanted gang, in addition to the unlock. */
+    wanted: number;
+    /** What a town offers. */
+    town: number;
+    /** What a stop gives if all of its unlocks are already owned. */
+    instead: number;
+  };
+  bonuses: Bonus[];
+}
+
 export interface Content {
+  /** The towers that can be built on an empty spot. */
   towers: TowerType[];
   bandits: BanditType[];
-  waves: WaveGroup[][];
-  map: GameMap;
-  round: {
-    cash: number;
-    vault: number;
-    refundShare: number;
-    /** Paid after every wave but the last: a share of the unspent cash, up to a limit. */
-    interest: { share: number; limit: number };
-  };
+  maps: GameMap[];
+  gangs: Gang[];
+  run: RunRules;
 }
+
+/** All ways from a base tower to a type without upgrades. */
+export const linesOf = (type: TowerType): TowerType[][] =>
+  type.upgrades ? type.upgrades.flatMap(linesOf).map((line) => [type, ...line]) : [[type]];
 
 /** The parsed JSON files, not yet validated. */
 export type RawFiles = Record<keyof Content, unknown>;
@@ -169,13 +228,18 @@ const EFFECT_RULES: Record<Effect["kind"], Rules> = {
 };
 
 const OPTIONAL_EFFECT_RULES: Record<Effect["kind"], Rules> = {
-  damage: { bountyFactor: positiveWhole },
-  blast: {},
+  damage: { targets: positiveWhole, bountyFactor: positiveWhole },
+  blast: { ignoresArmour: onlyTrue, fire: object },
   slow: { targets: positiveWhole },
 };
 
-const STATS_RULES: Rules = {
+const FIRE_RULES: Rules = { amount: positive, interval: positive, duration: positive };
+
+const TOWER_RULES: Rules = {
+  id: text,
+  name: text,
   description: text,
+  look: object,
   price: positiveWhole,
   range: positive,
   cooldown: positive,
@@ -183,14 +247,7 @@ const STATS_RULES: Rules = {
   effect: object,
 };
 
-const SPECIALISATION_RULES: Rules = { id: text, name: text, ...STATS_RULES };
-const TOWER_RULES: Rules = {
-  ...SPECIALISATION_RULES,
-  look: object,
-  upgrade: object,
-  specialisations: unchecked,
-};
-const OPTIONAL_TOWER_RULES: Rules = { healersFirst: onlyTrue };
+const OPTIONAL_TOWER_RULES: Rules = { healersFirst: onlyTrue, upgrades: unchecked };
 
 const BANDIT_RULES: Rules = {
   id: text,
@@ -218,15 +275,52 @@ const GROUP_RULES: Rules = {
   delay: notNegative,
 };
 
-const MAP_RULES: Rules = { width: positive, height: positive, trail: unchecked, spots: unchecked };
+const stopNumber = numberRule(
+  `a whole number from 1 to ${STOPS}`,
+  (n) => Number.isInteger(n) && n >= 1 && n <= STOPS,
+);
+const waveNumbers: Rule = (value) => {
+  const isValid = Array.isArray(value) && value.length === 2 &&
+    value.every((n) => positiveWhole(n) === undefined) && value[0] <= value[1];
+  if (!isValid) {
+    return `must be the smallest and the largest number of waves, but is ${show(value)}`;
+  }
+};
+
+const MAP_RULES: Rules = {
+  id: text,
+  name: text,
+  look: object,
+  width: positive,
+  height: positive,
+  trail: unchecked,
+  spots: unchecked,
+};
+const MAP_LOOK_RULES: Rules = { ground: color, trail: color, scenery: oneOf(SCENERIES) };
 const SPOT_RULES: Rules = { id: text, x: anyNumber, y: anyNumber };
-const ROUND_RULES: Rules = {
-  cash: positiveWhole,
+const GANG_RULES: Rules = {
+  id: text,
+  name: text,
+  from: stopNumber,
+  to: stopNumber,
+  waves: unchecked,
+};
+const RUN_RULES: Rules = {
   vault: positiveWhole,
   refundShare: share,
   interest: object,
+  stops: unchecked,
+  wantedStrength: positive,
+  waves: object,
+  gold: object,
+  bonuses: unchecked,
 };
 const INTEREST_RULES: Rules = { share, limit: positiveWhole };
+const STOP_RULES: Rules = { cash: positiveWhole, strength: positive };
+const WAVES_RULES: Rules = { skirmish: waveNumbers, wanted: waveNumbers, hideout: positiveWhole };
+const GOLD_RULES: Rules = { wanted: positiveWhole, town: positiveWhole, instead: positiveWhole };
+const BONUS_RULES: Rules = { id: text, name: text, description: text };
+const OPTIONAL_BONUS_RULES: Rules = { cash: positiveWhole, interest: share };
 
 export function validateContent(files: RawFiles): { content: Content } | { errors: string[] } {
   const errors: string[] = [];
@@ -273,8 +367,8 @@ export function validateContent(files: RawFiles): { content: Content } | { error
     value: unknown,
     rules: Rules,
     optional: Rules = {},
+    ids = new Set<unknown>(),
   ) {
-    const ids = new Set<unknown>();
     const checked: { place: string; entry: Entry }[] = [];
     listAt(file, value).forEach((entry, i) => {
       const name = isEntry(entry) && typeof entry.id === "string" ? ` ("${entry.id}")` : "";
@@ -301,35 +395,50 @@ export function validateContent(files: RawFiles): { content: Content } | { error
     else {
       const kind = effect.kind as Effect["kind"];
       checkFields(`${place}, effect`, effect, EFFECT_RULES[kind], OPTIONAL_EFFECT_RULES[kind]);
+      if (isEntry(effect.fire)) checkFields(`${place}, effect, fire`, effect.fire, FIRE_RULES);
     }
   }
 
-  function checkLevels(place: string, { upgrade, specialisations }: Entry) {
-    if (isEntry(upgrade)) {
-      checkFields(`${place}, upgrade`, upgrade, STATS_RULES);
-      checkEffect(`${place}, upgrade`, upgrade.effect);
+  /** Checks towers and everything they can become. An id is used only once in the whole tree. */
+  function checkTowers(file: string, value: unknown, ids = new Set<unknown>()) {
+    const checked = checkNamed(file, "entry", value, TOWER_RULES, OPTIONAL_TOWER_RULES, ids);
+    for (const { place, entry } of checked) {
+      checkEffect(place, entry.effect);
+      checkLook(place, entry.look, TOWER_SPRITES);
+      if ("upgrades" in entry) checkTowers(`${place}, upgrades`, entry.upgrades, ids);
     }
-    if (specialisations === undefined) return;
-    if (!Array.isArray(specialisations) || specialisations.length !== 2) {
-      report(place, "must have exactly 2 specialisations");
-      return;
-    }
-    const checked = checkNamed(place, "specialisation", specialisations, SPECIALISATION_RULES);
-    for (const { place, entry } of checked) checkEffect(place, entry.effect);
   }
 
-  function checkRound(round: unknown) {
-    const place = "data/round.json";
-    if (!checkFields(place, round, ROUND_RULES) || !isEntry(round.interest)) return;
-    const { refundShare, interest } = round;
-    if (!checkFields(`${place}, interest`, interest, INTEREST_RULES)) return;
-    if (typeof refundShare !== "number" || typeof interest.share !== "number") return;
+  function checkRun(run: unknown) {
+    const place = "data/run.json";
+    if (!checkFields(place, run, RUN_RULES)) return;
+    if (!Array.isArray(run.stops) || run.stops.length !== STOPS) {
+      report(place, `must have exactly ${STOPS} stops`);
+    } else {
+      run.stops.forEach((stop, i) => checkFields(`${place}, stop ${i + 1}`, stop, STOP_RULES));
+    }
+    if (isEntry(run.waves)) checkFields(`${place}, waves`, run.waves, WAVES_RULES);
+    if (isEntry(run.gold)) checkFields(`${place}, gold`, run.gold, GOLD_RULES);
+    const bonuses = checkNamed(place, "bonus", run.bonuses, BONUS_RULES, OPTIONAL_BONUS_RULES);
+    for (const { place, entry } of bonuses) {
+      if (!("cash" in entry || "interest" in entry)) {
+        report(place, 'must have "cash" or "interest"');
+      }
+    }
+    checkInterest(place, run, bonuses.map(({ entry }) => entry.interest));
+  }
+
+  function checkInterest(file: string, { refundShare, interest }: Entry, bonuses: unknown[]) {
+    const place = `${file}, interest`;
+    if (!isEntry(interest) || !checkFields(place, interest, INTEREST_RULES)) return;
+    if (share(refundShare) !== undefined || share(interest.share) !== undefined) return;
     // Otherwise it would pay off to sell everything just before a wave ends. Rounded for display.
-    const lost = Number((1 - refundShare).toFixed(4));
-    if (interest.share >= lost && share(interest.share) === undefined && lost > 0) {
+    const lost = Number((1 - Number(refundShare)).toFixed(4));
+    const most = [interest.share, ...bonuses].filter(isNumber).reduce((sum, n) => sum + n, 0);
+    if (Number(most.toFixed(4)) >= lost) {
       report(
-        `${place}, interest`,
-        `"share" must be less than the share lost when selling (${lost})`,
+        place,
+        `"share" with all bonuses must be less than the share lost when selling (${lost})`,
       );
     }
   }
@@ -345,17 +454,40 @@ export function validateContent(files: RawFiles): { content: Content } | { error
     else if (type.passengers) report(`${place}, passengers`, `${name} has passengers itself`);
   }
 
-  function checkWaves(banditIds: Set<unknown>) {
-    const file = "data/waves.json";
-    listAt(file, files.waves).forEach((wave, w) => {
-      const wavePlace = `${file}, wave ${w + 1}`;
-      listAt(wavePlace, wave).forEach((group, g) => {
-        const place = `${wavePlace}, group ${g + 1}`;
-        if (!checkFields(place, group, GROUP_RULES)) return;
-        if (typeof group.bandit === "string" && !banditIds.has(group.bandit)) {
-          report(place, `the bandit "${group.bandit}" does not exist`);
-        }
-      });
+  /** The largest number of waves a battle can have, or 0 if the numbers are not valid. */
+  function longestBattle(): number {
+    const waves = isEntry(files.run) ? files.run.waves : undefined;
+    if (!isEntry(waves)) return 0;
+    const largest = Math.max(...[waves.skirmish, waves.wanted, waves.hideout].flat().map(Number));
+    return Number.isFinite(largest) ? largest : 0;
+  }
+
+  function checkGangs(banditIds: Set<unknown>) {
+    const file = "data/gangs.json";
+    const needed = longestBattle();
+    const gangs = checkNamed(file, "entry", files.gangs, GANG_RULES);
+    for (const { place, entry } of gangs) {
+      const waves = listAt(`${place}, waves`, entry.waves);
+      if (waves.length > 0 && waves.length < needed) {
+        report(place, `must have at least ${needed} waves`);
+      }
+      waves.forEach((wave, w) => checkWave(`${place}, waves, wave ${w + 1}`, wave, banditIds));
+    }
+    const ranges = gangs.map(({ entry }) => [entry.from, entry.to]);
+    if (ranges.flat().some((stop) => stopNumber(stop) !== undefined)) return;
+    for (let stop = 1; stop <= STOPS; stop++) {
+      const isCovered = ranges.some(([from, to]) => Number(from) <= stop && stop <= Number(to));
+      if (!isCovered) report(file, `there is no gang for stop ${stop}`);
+    }
+  }
+
+  function checkWave(wavePlace: string, wave: unknown, banditIds: Set<unknown>) {
+    listAt(wavePlace, wave).forEach((group, g) => {
+      const place = `${wavePlace}, group ${g + 1}`;
+      if (!checkFields(place, group, GROUP_RULES)) return;
+      if (typeof group.bandit === "string" && !banditIds.has(group.bandit)) {
+        report(place, `the bandit "${group.bandit}" does not exist`);
+      }
     });
   }
 
@@ -374,10 +506,8 @@ export function validateContent(files: RawFiles): { content: Content } | { error
     });
   }
 
-  function checkMap() {
-    const file = "data/map.json";
-    const map = files.map;
-    if (!checkFields(file, map, MAP_RULES)) return;
+  function checkMap(file: string, map: Entry) {
+    if (isEntry(map.look)) checkFields(`${file}, look`, map.look, MAP_LOOK_RULES);
     if ("trail" in map) checkTrail(file, map.trail);
     if (!("spots" in map)) return;
     const placed: { id: unknown; x: number; y: number }[] = [];
@@ -393,18 +523,7 @@ export function validateContent(files: RawFiles): { content: Content } | { error
     }
   }
 
-  const towers = checkNamed(
-    "data/towers.json",
-    "entry",
-    files.towers,
-    TOWER_RULES,
-    OPTIONAL_TOWER_RULES,
-  );
-  for (const { place, entry } of towers) {
-    checkEffect(place, entry.effect);
-    checkLook(place, entry.look, TOWER_SPRITES);
-    checkLevels(place, entry);
-  }
+  checkTowers("data/towers.json", files.towers);
   const bandits = checkNamed(
     "data/bandits.json",
     "entry",
@@ -416,9 +535,11 @@ export function validateContent(files: RawFiles): { content: Content } | { error
     checkLook(place, entry.look, BANDIT_SPRITES);
     checkTraits(place, entry, bandits.map((bandit) => bandit.entry));
   }
-  checkWaves(new Set(bandits.map(({ entry }) => entry.id)));
-  checkMap();
-  checkRound(files.round);
+  checkGangs(new Set(bandits.map(({ entry }) => entry.id)));
+  for (const { place, entry } of checkNamed("data/maps.json", "entry", files.maps, MAP_RULES)) {
+    checkMap(place, entry);
+  }
+  checkRun(files.run);
 
   return errors.length > 0 ? { errors } : { content: files as Content };
 }

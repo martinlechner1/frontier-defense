@@ -46,12 +46,30 @@
         <ul></ul>
         <button id="close-preview" type="button">Close</button>
       </section>
-      <section id="result" role="dialog" aria-labelledby="result-title" hidden>
-        <h1 id="result-title"></h1>
-        <p id="result-text"></p>
-        <button id="again" type="button">Play again</button>
-      </section>
     </main>
+    <section id="overworld" aria-label="The frontier" hidden>
+      <div id="frontier">
+        <svg id="trails" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+      </div>
+      <aside id="journey">
+        <p id="run-state"></p>
+        <div id="stop-info">
+          <h2 id="stop-title"></h2>
+          <p id="stop-place"></p>
+          <div id="stop-outlaws"></div>
+          <p id="stop-reward"></p>
+        </div>
+        <div id="journey-buttons">
+          <button id="ride" type="button">Ride here</button>
+          <button id="give-up" type="button">Give up</button>
+        </div>
+      </aside>
+    </section>
+    <section id="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" hidden>
+      <h1 id="dialog-title"></h1>
+      <p id="dialog-text"></p>
+      <div id="dialog-choices"></div>
+    </section>
     <section id="data-errors" hidden>
       <h1>The game data contains errors</h1>
       <ul></ul>
