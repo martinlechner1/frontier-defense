@@ -1,5 +1,6 @@
 // Stores one complete version of the game and serves only that one, so that code and data always fit
-// together. A new version waits until the game has been closed. The build fills in both constants.
+// together. A new version takes over at once. An open page keeps running, as it has loaded everything it
+// needs, and update.ts reloads it when no battle is lost. The build fills in both constants.
 
 const VERSION = "VERSION";
 const FILES = ["FILES"];
@@ -9,7 +10,9 @@ const CACHE = PREFIX + VERSION;
 self.addEventListener("install", (event) => {
   // Past the browser's own cache, which could still hold files of the last version.
   const requests = FILES.map((file) => new Request(file, { cache: "reload" }));
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(requests)));
+  event.waitUntil(
+    caches.open(CACHE).then((cache) => cache.addAll(requests)).then(() => self.skipWaiting()),
+  );
 });
 
 self.addEventListener("activate", (event) => {

@@ -23,6 +23,7 @@ import { measureFrames } from "./perf.ts";
 import { createRenderer } from "./render.ts";
 import { rewardDescription, rewardName, unlockedTower } from "./rewards.ts";
 import { openStore, readRun, writeRun } from "./save.ts";
+import { watchForUpdates } from "./update.ts";
 import { createSelection } from "./selection.ts";
 
 function showErrors(errors: string[]) {
@@ -47,6 +48,7 @@ function startGame(content: Content) {
   let run = saved.run ?? newRun();
   /** The battle on the screen. It stays there until the player goes on. */
   let round: Round | undefined;
+  const updates = watchForUpdates(() => round === undefined);
 
   const hud = createHud(content, {
     startWave: () => round && apply(round, { kind: "startWave" }),
@@ -92,6 +94,7 @@ function startGame(content: Content) {
   function goOn() {
     writeRun(store, run);
     round = undefined;
+    if (run.phase !== "battle" && updates.apply()) return;
     clock.resume();
     game.hidden = run.phase !== "battle";
     if (run.phase === "battle") {
@@ -220,5 +223,7 @@ function startGame(content: Content) {
 
 const result = validateContent(files);
 if ("errors" in result) showErrors(result.errors);
-else if (new URLSearchParams(location.search).has("perf")) measureFrames(result.content);
-else startGame(result.content);
+else if (new URLSearchParams(location.search).has("perf")) {
+  watchForUpdates(() => true);
+  measureFrames(result.content);
+} else startGame(result.content);

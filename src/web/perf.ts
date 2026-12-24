@@ -4,6 +4,7 @@ import { type Content, linesOf, STOPS } from "../sim/content.ts";
 import { wavesOf } from "../sim/overworld.ts";
 import { apply, createRound, type Round, step } from "../sim/round.ts";
 import { createClock } from "./clock.ts";
+import { createMeter } from "./meter.ts";
 import { element } from "./page.ts";
 import { createRenderer } from "./render.ts";
 
@@ -53,17 +54,11 @@ export function measureFrames(content: Content) {
   const renderer = createRenderer(element<HTMLCanvasElement>("map"), round.battle.map);
   renderer.start(round.battle.map);
   const clock = createClock();
-  const gaps: number[] = [];
-  let last: number | undefined;
-  let elapsed = 0;
+  const meter = createMeter();
   let most = 0;
 
   function frame(now: number) {
-    if (last !== undefined) {
-      gaps.push(now - last);
-      elapsed += now - last;
-    }
-    last = now;
+    meter.add(now);
     for (let due = clock.advance(now); due > 0; due--) renderer.show(step(round), round);
     renderer.draw({
       round,
@@ -72,17 +67,16 @@ export function measureFrames(content: Content) {
       chosenRange: undefined,
     });
     most = Math.max(most, round.bandits.length);
-    if (gaps.length % 60 === 0) report.textContent = summary();
-    if (elapsed < SECONDS * 1000 && round.phase === "wave") requestAnimationFrame(frame);
+    if (meter.frames % 60 === 0) report.textContent = summary();
+    if (meter.elapsed < SECONDS * 1000 && round.phase === "wave") requestAnimationFrame(frame);
     else report.textContent = `Done. ${summary()}`;
   }
 
   function summary(): string {
-    const sorted = gaps.toSorted((a, b) => a - b);
-    const slow = sorted[Math.floor(sorted.length * 0.99)] ?? 0;
-    const rate = Math.round(gaps.length / elapsed * 1000);
-    return `${rate} frames per second, slowest 1%: ${Math.round(slow)} ms, ` +
-      `up to ${most} outlaws`;
+    const { rate, slowest, interruptions } = meter;
+    return `${Math.round(rate)} frames per second, slowest 1%: ${Math.round(slowest)} ms, ` +
+      `up to ${most} outlaws` +
+      (interruptions > 0 ? `, interruptions: ${interruptions}` : "");
   }
 
   requestAnimationFrame(frame);

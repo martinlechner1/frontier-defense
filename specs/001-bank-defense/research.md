@@ -81,8 +81,9 @@
 ## 8. Offline play and updates
 
 - **Decision**: A small hand-written service worker stores all files of one version on the first visit
-  and serves them from there. A new version is loaded in the background and takes over only after the
-  game has been closed.
+  and serves them from there. A new version is loaded in the background. The page reloads itself on the
+  overworld, never during a battle. The first solution, waiting until the game has been closed, kept old
+  versions on phones for days, as switching to another app does not close it.
 - **Rationale**: Code and data always come from the same version, and a running round is never
   interrupted.
 - **Known limits**: Safari deletes stored data of websites that are not used for seven days. Home
