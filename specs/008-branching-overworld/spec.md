@@ -49,6 +49,9 @@ and normal stages slightly harder. In particular the last waves." This added FR-
 **Ninth change on 2026-12-24, after the owner played**: "Stop 9 wanted seems relatively strong right now." Only the
 numbers changed: smoother waves of three gangs and less health at stops 8 to 10 (plan of 009).
 
+**Tenth change on 2026-12-24, at the owner's request**: "Skippable how to screen in the beginning would be good for
+new ppl". This added FR-030.
+
 Today every stop leads to nearly all stops of the next column, so a choice hardly limits what comes
 later, and there are only three kinds of stops. This feature makes the overworld longer and turns it
 into separate trails that split and meet again. Choosing a trail decides several stops at once, so it
@@ -182,6 +185,9 @@ battles easier and the vault emptier.
 - **FR-029**: The last waves of skirmishes MUST be tougher than FR-019 alone makes them, a little at the first
   stops and more at later ones, and the last waves of wanted gangs weaker, also their bosses. The first half of
   a battle MUST stay nearly the same.
+- **FR-030**: Before their first stop, new players MUST see how the game works, on no more than four short pages with
+  pictures. They MUST be able to skip it on every page, and to open it again on the overworld at any time. It MUST
+  NOT come up by itself again once somebody has read or skipped it, or has a run under way.
 - **FR-013**: Kinds of stops, prices, events and their frequency MUST be changeable without changing code.
 
 ## Success Criteria *(mandatory)*

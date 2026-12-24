@@ -18,6 +18,7 @@ import {
 import { createClock, nextSpeed } from "./clock.ts";
 import { createDialog } from "./dialog.ts";
 import { drawBuff, drawTowerPortrait } from "./figures.ts";
+import { howToPlay } from "./howto.ts";
 import { createHud } from "./hud.ts";
 import { createJourney } from "./journey.ts";
 import { optionsFor } from "./options.ts";
@@ -34,7 +35,7 @@ import {
   rewardName,
   unlockedTower,
 } from "./rewards.ts";
-import { openStore, readRun, writeRun } from "./save.ts";
+import { isNewPlayer, openStore, readRun, rememberPlayer, writeRun } from "./save.ts";
 import { watchForUpdates } from "./update.ts";
 import { createSelection } from "./selection.ts";
 
@@ -81,7 +82,8 @@ function startGame(content: Content) {
     },
     giveUp() {
       dialog.open("Give up this run?", "Your path and everything you unlocked will be gone.", [
-        { name: "Keep riding", choose: () => {} },
+        // Shows again what there was to choose, if the player had not done so yet.
+        { name: "Keep riding", choose: goOn },
         {
           name: "Give up",
           choose() {
@@ -91,7 +93,23 @@ function startGame(content: Content) {
         },
       ]);
     },
+    explain: () => explain(),
   });
+
+  /** Page by page. The player can leave on every page and find it again on the overworld. */
+  function explain(index = 0) {
+    const pages = howToPlay(content);
+    const { title, text, draw } = pages[index]!;
+    const leave = () => {
+      rememberPlayer(store);
+      goOn();
+    };
+    const choices = index === pages.length - 1 ? [{ name: "Let's ride", choose: leave }] : [
+      { name: `Next (${index + 1} of ${pages.length})`, choose: () => explain(index + 1) },
+      { name: "Skip", isQuiet: true, choose: leave },
+    ];
+    dialog.open(title, text, choices, { picture: draw });
+  }
 
   /** Between waves nothing moves, so only a wave can be paused. */
   function pause() {
@@ -225,15 +243,17 @@ function startGame(content: Content) {
     const buff = currentStop(run)!.kind === "wanted" && run.buffs.at(-1);
     const prize = buff && buffReport(content, buff);
     dialog.open("The bank is safe!", "", choices, {
-      lines: battleReport({ stolen, vault, pay }),
-      ...(prize && {
-        prize: {
-          heading: "For the rest of this run",
-          title: prize.title,
-          text: prize.text,
-          draw: (canvas: HTMLCanvasElement) => drawBuff(canvas, prize.look, prize.type),
-        },
-      }),
+      report: {
+        lines: battleReport({ stolen, vault, pay }),
+        ...(prize && {
+          prize: {
+            heading: "For the rest of this run",
+            title: prize.title,
+            text: prize.text,
+            draw: (canvas: HTMLCanvasElement) => drawBuff(canvas, prize.look, prize.type),
+          },
+        }),
+      },
     });
   }
 
@@ -279,7 +299,11 @@ function startGame(content: Content) {
     if (isOver(round) && !wasOver) endBattle(round);
   }
 
+  // Also after a reload before the first stop, as the run is saved at once.
+  const isNew = isNewPlayer(store) && run.path.length === 0 && !saved.isOutdated;
   goOn();
+  if (isNew) explain();
+  else rememberPlayer(store);
   if (saved.isOutdated) {
     dialog.open(
       "A new version of the game",

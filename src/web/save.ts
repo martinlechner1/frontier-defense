@@ -1,10 +1,11 @@
-/** Keeps the current run on the device, and nothing else. */
+/** Keeps the current run on the device, and whether the player knows the game. Nothing else. */
 
 import { type Content, linesOf, STOPS } from "../sim/content.ts";
 import type { Stop } from "../sim/overworld.ts";
 import type { Run } from "../sim/run.ts";
 
 const KEY = "frontier-defense-run";
+const PLAYER_KEY = "frontier-defense-player";
 const PHASES = ["travelling", "battle", "reward", "won", "lost"];
 
 type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
@@ -40,6 +41,24 @@ export function readRun(storage: Store, content: Content): { run?: Run; isOutdat
     return { isOutdated: true };
   } catch {
     return {};
+  }
+}
+
+/** Whether nobody has seen the explanation on this device. */
+export function isNewPlayer(storage: Store): boolean {
+  try {
+    return storage.getItem(PLAYER_KEY) === null;
+  } catch {
+    // It could not be remembered, so it would come back with every visit.
+    return false;
+  }
+}
+
+export function rememberPlayer(storage: Store) {
+  try {
+    storage.setItem(PLAYER_KEY, "knows the game");
+  } catch {
+    // Without storage, the game still works.
   }
 }
 

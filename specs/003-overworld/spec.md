@@ -194,7 +194,8 @@ different trails and building spots.
   and bounties together, and buy at most ten of the cheapest towers, so that most of it is earned and every purchase is a real decision.
 - **FR-012**: An empty vault MUST end the run. Surviving the hideout MUST win it.
 - **FR-013**: The run MUST be saved on the device after every stop and continue after a restart.
-- **FR-014**: Only the current run MUST be saved. Nothing may carry over into later runs.
+- **FR-014**: Only the current run MUST be saved. Nothing may carry over into later runs. *(Since 2026-12-24, the
+  device also remembers that the player has seen the explanation, FR-030 of `008-branching-overworld`.)*
 
 **Battles**
 

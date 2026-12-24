@@ -177,13 +177,6 @@ export function createRenderer(canvas: HTMLCanvasElement, firstMap: GameMap): Re
     return looks;
   }
 
-  function drawRange({ x, y }: Point, range: number) {
-    circle(pen, x, y, range, "rgb(255 255 255 / 16%)");
-    pen.strokeStyle = "rgb(255 255 255 / 75%)";
-    pen.lineWidth = 0.05;
-    pen.stroke();
-  }
-
   return {
     show(events, round) {
       const start = round.step;
@@ -221,8 +214,8 @@ export function createRenderer(canvas: HTMLCanvasElement, firstMap: GameMap): Re
       const selected = map.spots.find((spot) => spot.id === selectedSpot);
       if (selected) {
         const tower = round.towers.find((tower) => tower.spot === selected);
-        if (tower) drawRange(place(selected), tower.stats.range);
-        if (chosenRange) drawRange(place(selected), chosenRange);
+        if (tower) drawRange(pen, place(selected), tower.stats.range);
+        if (chosenRange) drawRange(pen, place(selected), chosenRange);
       }
       for (const { at, radius, endsAt } of round.fires) {
         drawFire(pen, place(at), radius, now, Math.min(1, (endsAt - now) / 30));
@@ -311,7 +304,14 @@ function drawBackground(pen: Pen, layout: Layout, { look, spots }: GameMap) {
   drawBank(pen, bank);
 }
 
-function drawTrail(pen: Pen, points: readonly Point[], color: string) {
+export function drawRange(pen: Pen, { x, y }: Point, range: number) {
+  circle(pen, x, y, range, "rgb(255 255 255 / 16%)");
+  pen.strokeStyle = "rgb(255 255 255 / 75%)";
+  pen.lineWidth = 0.05;
+  pen.stroke();
+}
+
+export function drawTrail(pen: Pen, points: readonly Point[], color: string) {
   pen.lineJoin = "round";
   pen.lineCap = "round";
   const line = (width: number, color: string, dash: number[] = []) => {
@@ -330,7 +330,7 @@ function drawTrail(pen: Pen, points: readonly Point[], color: string) {
   line(0.42, color);
 }
 
-function drawBank(pen: Pen, { x, y }: Point) {
+export function drawBank(pen: Pen, { x, y }: Point) {
   oval(pen, x + 0.7, y, 1.8, 0.3, "rgb(60 30 10 / 30%)");
   box(pen, x, y - 1.5, 1.4, 1.5, INK);
   box(pen, x + 0.06, y - 1.44, 1.28, 1.4, "#a8693d");
@@ -346,7 +346,7 @@ function drawBank(pen: Pen, { x, y }: Point) {
   box(pen, x + 0.8, y - 0.9, 0.36, 0.36, "#f2b632");
 }
 
-function drawSpot(pen: Pen, { x, y }: Point, isFree: boolean, isSelected: boolean) {
+export function drawSpot(pen: Pen, { x, y }: Point, isFree: boolean, isSelected: boolean) {
   oval(pen, x, y + 0.3, 1.16, 0.62, "rgb(60 30 10 / 30%)");
   oval(pen, x, y + 0.24, 1.1, 0.58, isSelected ? "#f2b632" : INK);
   oval(pen, x, y + 0.22, 0.98, 0.48, "#8a5a36");

@@ -1,7 +1,7 @@
 import { assertEquals } from "@std/assert";
 import { files } from "../../src/data.ts";
 import { createRun, reachable, travel } from "../../src/sim/run.ts";
-import { readRun, writeRun } from "../../src/web/save.ts";
+import { isNewPlayer, readRun, rememberPlayer, writeRun } from "../../src/web/save.ts";
 import { contentFrom } from "../sim/fixtures.ts";
 
 const content = contentFrom(files);
@@ -37,6 +37,25 @@ Deno.test("nothing remains of a run that has ended (FR-014)", () => {
     writeRun(storage, run);
     assertEquals([storage.getItem(), readRun(storage, content)], [null, {}]);
   }
+});
+
+Deno.test("the explanation comes once, and never for somebody who has played (FR-030 of 008)", () => {
+  const entries = new Map<string, string>();
+  const storage = {
+    getItem: (key: string) => entries.get(key) ?? null,
+    setItem: (key: string, text: string) => void entries.set(key, text),
+    removeItem: (key: string) => void entries.delete(key),
+  };
+  assertEquals(isNewPlayer(storage), true);
+  const run = createRun(content, 7);
+  writeRun(storage, run);
+  // The first run is saved at once, before anybody has read anything.
+  assertEquals(isNewPlayer(storage), true);
+  rememberPlayer(storage);
+  assertEquals(isNewPlayer(storage), false);
+  run.phase = "lost";
+  writeRun(storage, run);
+  assertEquals([isNewPlayer(storage), readRun(storage, content)], [false, {}]);
 });
 
 Deno.test("a saved run that no longer fits the game is reported and removed", () => {
@@ -81,4 +100,7 @@ Deno.test("a browser that refuses to store anything does not stop the game", () 
   const storage = { getItem: refuse, setItem: refuse, removeItem: refuse };
   writeRun(storage, createRun(content, 7));
   assertEquals(readRun(storage, content), {});
+  rememberPlayer(storage);
+  // Otherwise the explanation would come back with every visit.
+  assertEquals(isNewPlayer(storage), false);
 });

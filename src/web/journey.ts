@@ -11,6 +11,7 @@ import { rewardName } from "./rewards.ts";
 export interface JourneyActions {
   ride(stop: number): void;
   giveUp(): void;
+  explain(): void;
 }
 
 export interface Journey {
@@ -54,6 +55,7 @@ export function createJourney(content: Content, actions: JourneyActions): Journe
     if (selected !== undefined) actions.ride(selected);
   });
   element("give-up").addEventListener("click", actions.giveUp);
+  element("explain").addEventListener("click", actions.explain);
   // After turning the phone, the player would otherwise be out of sight.
   matchMedia("(orientation: portrait)").addEventListener("change", () => {
     if (run && !screen.hidden) scrollToPlayer(run);
@@ -263,7 +265,7 @@ function drawLine(
   return line;
 }
 
-function writeWanted(canvas: HTMLCanvasElement) {
+export function writeWanted(canvas: HTMLCanvasElement) {
   const pen = canvas.getContext("2d")!;
   pen.setTransform(1, 0, 0, 1, 0, 0);
   pen.fillStyle = "#b5402b";

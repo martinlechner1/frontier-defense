@@ -435,6 +435,18 @@ button:focus-visible {
   stroke-dasharray: none;
 }
 
+/* On two lines on a small phone in landscape, so that the main button needs only one. */
+@media (orientation: landscape) and (max-width: 800px) {
+  #give-up {
+    width: var(--touch);
+    padding: 0;
+  }
+
+  #ride {
+    padding: 4px;
+  }
+}
+
 .stop {
   position: absolute;
   width: clamp(45px, 7.5vmin, 60px);
@@ -580,7 +592,8 @@ button:focus-visible {
   flex: 1;
 }
 
-#give-up {
+#give-up,
+#explain {
   background: transparent;
   border-color: var(--plank);
   color: var(--paper);
@@ -688,6 +701,29 @@ button:focus-visible {
 #dialog-choices {
   display: grid;
   gap: 8px;
+}
+
+/* Low enough that a page with a picture fits on a phone in landscape. */
+#dialog-picture {
+  justify-self: center;
+  width: min(100%, 86dvh);
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+}
+
+/* The main button is on the right, but the first one for the keyboard. */
+#dialog-picture:not([hidden]) ~ #dialog-choices {
+  display: flex;
+  flex-direction: row-reverse;
+}
+
+#dialog-picture:not([hidden]) ~ #dialog-choices button {
+  flex: 2;
+}
+
+#dialog-picture:not([hidden]) ~ #dialog-choices button.quiet {
+  flex: 1;
+  background: transparent;
 }
 
 /* A town and the gunsmith have more to offer than fits below each other on a phone in landscape. */
