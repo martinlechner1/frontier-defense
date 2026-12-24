@@ -1,6 +1,6 @@
 /** Keeps the current run on the device, and nothing else. */
 
-import { type Content, linesOf } from "../sim/content.ts";
+import { type Content, linesOf, STOPS } from "../sim/content.ts";
 import type { Stop } from "../sim/overworld.ts";
 import type { Run } from "../sim/run.ts";
 
@@ -54,11 +54,13 @@ function parseRun(text: string, content: Content): Run | undefined {
 }
 
 function fits(run: Run, content: Content): boolean {
-  const { towers, maps, gangs, run: { bonuses, vault, waves } } = content;
+  const { towers, maps, gangs, events, run: { bonuses, buffs, vault, waves } } = content;
   const has = (list: { id: string }[], id: string) => list.some((entry) => entry.id === id);
   const hasWaves = (kind: Stop["kind"], count: number) => {
-    if (kind === "town") return false;
-    const [least, most] = kind === "hideout" ? [waves.hideout, waves.hideout] : waves[kind];
+    if (kind === "town" || kind === "camp") return false;
+    const [least, most] = kind === "hideout"
+      ? [waves.hideout, waves.hideout]
+      : waves[kind === "wanted" ? "wanted" : "skirmish"];
     return least <= count && count <= most;
   };
   const upgrades = towers.flatMap(linesOf).flat();
@@ -66,13 +68,16 @@ function fits(run: Run, content: Content): boolean {
     run.vault > 0 && run.vault <= vault &&
     run.unlocked.every((id) => has(upgrades, id)) &&
     run.bonuses.every((id) => has(bonuses, id)) &&
+    run.buffs.every(({ tower, buff }) => has(upgrades, tower) && has(buffs, buff)) &&
     run.path.every((id) => run.stops[id] !== undefined) &&
-    run.stops.length > 0 &&
-    run.stops.every(({ battle, next, offers, kind }) =>
+    Array.isArray(run.bought) &&
+    run.stops.at(-1)?.column === STOPS - 1 &&
+    run.stops.every(({ battle, next, offers, kind, event }) =>
       (kind === "hideout" || next.length > 0) &&
       next.every((id) => run.stops[id] !== undefined) &&
       (!battle ||
         has(gangs, battle.gang) && has(maps, battle.map) && hasWaves(kind, battle.waves)) &&
+      (event === undefined || has(events, event)) &&
       offers.every((offer) =>
         offer.kind === "gold" ||
         (offer.kind === "bonus"

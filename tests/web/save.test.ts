@@ -52,12 +52,17 @@ Deno.test("a saved run that no longer fits the game is reported and removed", ()
     broken((run) => run.unlocked = ["cannon"]),
     broken((run) => run.bonuses = ["ghost"]),
     broken((run) => run.vault = -5),
+    broken((run) => run.buffs = [{ tower: "cannon", buff: "calibre" }]),
+    broken((run) => run.buffs = [{ tower: "marksman", buff: "ghost" }]),
     broken((run) => run.path = [99]),
     broken((run) => run.stops[0]!.battle!.gang = "ghosts"),
     broken((run) => run.stops[0]!.battle!.map = "moon"),
     broken((run) => (run.stops[0]!.battle as { waves: number }).waves = 3),
     broken((run) => run.stops[0]!.offers[0] = { kind: "line", towers: ["cannon"] }),
     broken((run) => run.stops.pop()),
+    // From before the branching overworld.
+    broken((run) => Object.assign(run, { bought: undefined })),
+    broken((run) => Object.assign(run.stops.find((stop) => stop.event)!, { event: "ghosts" })),
   ];
   for (const text of texts) {
     const storage = memory(text);

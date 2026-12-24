@@ -6,6 +6,7 @@ export interface Choice {
   name: string;
   description?: string;
   draw?: (canvas: HTMLCanvasElement) => void;
+  isDisabled?: boolean;
   choose(): void;
 }
 
@@ -20,9 +21,10 @@ export function createDialog(): Dialog {
     open(title, text, choices) {
       element("dialog-title").textContent = title;
       element("dialog-text").textContent = text;
-      const buttons = choices.map(({ name, description, draw, choose }) => {
+      const buttons = choices.map(({ name, description, draw, isDisabled = false, choose }) => {
         const button = document.createElement("button");
         button.type = "button";
+        button.disabled = isDisabled;
         if (draw) {
           const canvas = document.createElement("canvas");
           canvas.width = canvas.height = 104;
@@ -46,7 +48,7 @@ export function createDialog(): Dialog {
       });
       list.replaceChildren(...buttons);
       dialog.hidden = false;
-      buttons[0]?.focus({ preventScroll: true });
+      buttons.find((button) => !button.disabled)?.focus({ preventScroll: true });
     },
   };
 }

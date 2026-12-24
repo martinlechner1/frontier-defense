@@ -74,7 +74,7 @@
             "range": 2.2,
             "cooldown": 1.1,
             "flightTime": 0.1,
-            "effect": { "kind": "damage", "amount": 31, "targets": 5 }
+            "effect": { "kind": "damage", "amount": 28, "targets": 5 }
           },
           {
             "id": "fan-shooter",
@@ -195,7 +195,7 @@
             "range": 2.5,
             "cooldown": 2.4,
             "flightTime": 0.5,
-            "effect": { "kind": "blast", "amount": 72, "radius": 0.65, "ignoresArmour": true }
+            "effect": { "kind": "blast", "amount": 67, "radius": 0.65, "ignoresArmour": true }
           }
         ]
       }

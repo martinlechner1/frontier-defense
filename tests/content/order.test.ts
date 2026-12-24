@@ -21,10 +21,10 @@ Deno.test("new outlaws appear gradually (FR-006 of 003)", () => {
     ["bandit", 1],
     ["rider", 1],
     ["brute", 1],
-    ["armoured", 4],
-    ["doctor", 4],
-    ["stagecoach", 4],
-    ["leader", 6],
+    ["armoured", 8],
+    ["doctor", 8],
+    ["stagecoach", 8],
+    ["leader", 15],
   ]);
 });
 
@@ -85,7 +85,17 @@ const battles = gangs.flatMap((gang) =>
     return kinds.map((kind) => {
       const waves = kind === "hideout" ? run.waves.hideout : run.waves[kind][1];
       const battle = { gang: gang.id, map: "prairie", waves };
-      const stop: Stop = { id: 0, column, row: 0, kind, next: [], offers: [], gold: 0, battle };
+      const stop: Stop = {
+        id: 0,
+        column,
+        row: 0,
+        kind,
+        next: [],
+        offers: [],
+        gold: 0,
+        luck: 0,
+        battle,
+      };
       return { name: `${kind} against ${gang.id} at stop ${column + 1}`, column, kind, stop };
     });
   })
@@ -154,5 +164,24 @@ Deno.test("most cash is earned in the battle, not given at the start (FR-024 of 
       `${name}: ${cash} at the start, ${bounties} in bounties`,
     );
     assert(cash <= 10 * cheapest, `${name}: enough for ${cash / cheapest} towers`);
+  }
+});
+
+Deno.test("wanted gangs are much tougher than skirmishes, but not larger (FR-016 of 008)", () => {
+  const healthOf = ({ stop }: typeof battles[number], wave: number) =>
+    wavesOf(shippedContent(), stop)[wave]!.reduce(
+      (sum, { bandit: id, count, toughness = 1 }) => sum + count * bandit(id).health * toughness,
+      0,
+    );
+  const wanted = battles.filter(({ kind }) => kind === "wanted");
+  assert(wanted.length > 0);
+  for (const battle of wanted) {
+    const same = battles.find(({ kind, column, stop }) =>
+      kind === "skirmish" && column === battle.column &&
+      stop.battle!.gang === battle.stop.battle!.gang
+    )!;
+    for (let wave = 0; wave < run.waves.skirmish[0]; wave++) {
+      assert(healthOf(battle, wave) >= 1.2 * healthOf(same, wave), battle.name);
+    }
   }
 });

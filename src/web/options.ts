@@ -1,11 +1,12 @@
 import type { TowerType } from "../sim/content.ts";
-import { type Stats, statsAt } from "../sim/levels.ts";
+import type { Stats } from "../sim/levels.ts";
 import {
   type Command,
   isOver,
   nextInterest,
   refundFor,
   type Round,
+  statsIn,
   type Tower,
   trainingPrice,
 } from "../sim/round.ts";
@@ -54,7 +55,7 @@ export function optionsFor(round: Round, spot: string | undefined): Option[] {
       name: type.name,
       description: type.description,
       price: type.price,
-      stats: statsAt(round.content, type, 1),
+      stats: statsIn(round, type, 1),
       losesLevel,
       confirm: kind === "build" ? "Build" : "Upgrade",
       command: { kind, spot, tower: type.id },
@@ -75,7 +76,7 @@ export function optionsFor(round: Round, spot: string | undefined): Option[] {
         ? "Slows for longer and reaches further."
         : "More damage and range.") + (canChange ? " Lost if the type changes." : ""),
       price,
-      stats: statsAt(round.content, tower.type, tower.level + 1),
+      stats: statsIn(round, tower.type, tower.level + 1),
       losesLevel: false,
       confirm: "Train",
       command: { kind: "train", spot },

@@ -18,9 +18,9 @@ export function testTaste(name: string, taste: Taste) {
     assert(won.length >= RUNS / 5 && won.length <= RUNS * 0.7, `${won.length} of ${RUNS} runs won`);
     const unlocks = new Set(won.map(({ run }) => run.unlocked.toSorted().join()));
     assert(unlocks.size >= 3, `only ${unlocks.size} different sets of unlocks`);
-    // Building, choosing and looking around take the rest of the 30 minutes (SC-002 of 006).
+    // Building, choosing and looking around take the rest of the 50 minutes (SC-003 of 008).
     const minutes = won.map(({ steps }) => steps / STEPS_PER_SECOND / PACE / 60);
     const average = minutes.reduce((sum, m) => sum + m, 0) / won.length;
-    assert(average >= 11 && average <= 20, `the waves of a won run take ${average} minutes`);
+    assert(average >= 18 && average <= 28, `the waves of a won run take ${average} minutes`);
   });
 }

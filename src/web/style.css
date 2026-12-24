@@ -323,10 +323,28 @@ button:focus-visible {
 }
 
 #frontier {
-  position: relative;
   flex: 1;
   min-width: 0;
   min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-x pan-y;
+  scrollbar-width: thin;
+  scrollbar-color: var(--wood) transparent;
+}
+
+/* Longer than most screens. The way leads to the right, or down on an upright screen. */
+#frontier-map {
+  position: relative;
+  width: max(100%, 1090px);
+  height: 100%;
+}
+
+@media (orientation: portrait) {
+  #frontier-map {
+    width: 100%;
+    height: max(100%, 1180px);
+  }
 }
 
 #trails {
@@ -348,6 +366,10 @@ button:focus-visible {
   stroke: var(--ink);
 }
 
+#trails line.lost {
+  opacity: 0.3;
+}
+
 #trails line.travelled {
   stroke: var(--red);
   stroke-width: 5;
@@ -356,8 +378,8 @@ button:focus-visible {
 
 .stop {
   position: absolute;
-  width: clamp(45px, 9vmin, 76px);
-  height: clamp(45px, 9vmin, 76px);
+  width: clamp(45px, 7.5vmin, 60px);
+  height: clamp(45px, 7.5vmin, 60px);
   min-width: 0;
   min-height: 0;
   padding: 0;
@@ -378,8 +400,17 @@ button:focus-visible {
   background: var(--paper);
 }
 
-.stop.town {
+.stop.town,
+.stop.camp {
   border-radius: 10px;
+}
+
+.stop.camp {
+  background: #8a9a5b;
+}
+
+.stop.mystery {
+  background: #6f5a86;
 }
 
 .stop.hideout {
@@ -391,8 +422,10 @@ button:focus-visible {
   box-shadow: 0 0 0 3px var(--gold);
 }
 
-.stop.far {
-  filter: saturate(0.6) brightness(0.88);
+/* No trail leads there any more. */
+.stop.lost {
+  opacity: 0.35;
+  filter: grayscale(0.8);
 }
 
 .stop.travelled {
@@ -455,6 +488,15 @@ button:focus-visible {
 
 #stop-title {
   font-size: 17px;
+}
+
+#stop-place:empty,
+#stop-note:empty {
+  display: none;
+}
+
+#stop-note {
+  white-space: pre-line;
 }
 
 #stop-outlaws {

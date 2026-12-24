@@ -1,20 +1,27 @@
-/** What towers can do at each level. */
+/** What towers can do at each level and with buffs. */
 
-import type { Content, Effect, TowerType } from "./content.ts";
+import type { Buff, Content, Effect, TowerType } from "./content.ts";
 
-/** The part of a tower type that counts in a battle. The cooldown stays the same at every level. */
+/** The part of a tower type that counts in a battle. */
 export type Stats = Pick<TowerType, "range" | "cooldown" | "effect">;
 
 export const LEVELS = 3;
 
-export function statsAt(content: Content, type: TowerType, level: number): Stats {
+export function statsAt(
+  content: Content,
+  type: TowerType,
+  level: number,
+  buffs: readonly Buff[] = [],
+): Stats {
   const { range, cooldown, effect } = type;
   const gain = content.run.levels[level - 2];
-  if (!gain) return { range, cooldown, effect };
+  if (!gain && buffs.length === 0) return { range, cooldown, effect };
+  const product = (field: "power" | "range" | "cooldown") =>
+    buffs.reduce((factor, buff) => factor * (buff[field] ?? 1), 1);
   return {
-    range: rounded(range * gain.range, 1),
-    cooldown,
-    effect: strengthened(effect, gain.power),
+    range: rounded(range * (gain?.range ?? 1) * product("range"), 1),
+    cooldown: rounded(cooldown * product("cooldown"), 3),
+    effect: strengthened(effect, (gain?.power ?? 1) * product("power")),
   };
 }
 

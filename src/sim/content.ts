@@ -31,8 +31,8 @@ export const BANDIT_SPRITES = [
 export const SCENERIES = ["prairie", "railway", "mine", "canyon"] as const;
 /** Closer spots could not be tapped reliably on the smallest phone. */
 export const MIN_SPOT_DISTANCE = 1.5;
-/** On every path through the overworld, with the hideout. */
-export const STOPS = 6;
+/** On every trail through the overworld, with the hideout. */
+export const STOPS = 15;
 
 export type Effect =
   | {
@@ -143,6 +143,37 @@ export interface Bonus {
   cash?: number;
   /** Is added to the share of the interest. */
   interest?: number;
+  /** Is added to the most interest that is paid after a wave. */
+  limit?: number;
+}
+
+/** What can happen at a mystery stop. The player takes one of the choices. */
+export interface FrontierEvent {
+  id: string;
+  name: string;
+  text: string;
+  choices: EventChoice[];
+}
+
+export interface EventChoice {
+  name: string;
+  /** For the vault, or from it if it is negative. */
+  gold?: number;
+  /** What the player gets besides: the upgrade or the bonus of this stop. */
+  gains?: "unlock" | "bonus";
+  /** Pays this much gold for the vault, but only with this chance. */
+  bet?: { chance: number; gold: number };
+}
+
+/** Makes one tower type stronger until the end of a run. Has exactly one of the factors. */
+export interface Buff {
+  id: string;
+  name: string;
+  /** Multiplies the damage, or how long a tower slows. */
+  power?: number;
+  range?: number;
+  /** Multiplies the time between two shots, so less is better. */
+  cooldown?: number;
 }
 
 export interface LevelGain {
@@ -158,25 +189,33 @@ export interface RunRules {
   /** Paid after every wave but the last: a share of the unspent cash, up to a limit. */
   interest: { share: number; limit: number };
   /**
-   * One entry for each stop of a path. The strength multiplies the number of outlaws, bossHealth the
+   * One entry for each row of the overworld. The strength multiplies the number of outlaws, bossHealth the
    * health of a wanted boss.
    */
   stops: { cash: number; strength: number; bossHealth: number }[];
   /** What a tower of level 2 and of level 3 is multiplied with, compared with level 1. */
   levels: [LevelGain, LevelGain];
-  /** Multiplies the strength of the stop for wanted gangs. */
+  /** Multiplies the health of all outlaws in wanted gangs. */
   wantedStrength: number;
   /** The smallest and the largest number of waves. */
   waves: { skirmish: [number, number]; wanted: [number, number]; hideout: number };
   gold: {
     /** For defeating a wanted gang, in addition to the unlock. */
     wanted: number;
-    /** What a town offers. */
-    town: number;
+    /** What a camp offers. */
+    camp: number;
     /** What a stop gives if all of its unlocks are already owned. */
     instead: number;
   };
+  /** What a town asks for an upgrade of the second and of the third row, and for a bonus. */
+  prices: { first: number; second: number; bonus: number };
+  /** How often each kind of stop is drawn, compared with the others. */
+  frequency: Record<"skirmish" | "wanted" | "town" | "camp" | "mystery", number>;
+  /** The share of mystery stops that hide a battle. */
+  ambush: number;
   bonuses: Bonus[];
+  /** One of them goes to a random tower type when a wanted gang is beaten. */
+  buffs: Buff[];
 }
 
 export interface Content {
@@ -185,6 +224,7 @@ export interface Content {
   bandits: BanditType[];
   maps: GameMap[];
   gangs: Gang[];
+  events: FrontierEvent[];
   run: RunRules;
 }
 
@@ -344,15 +384,41 @@ const RUN_RULES: Rules = {
   wantedStrength: positive,
   waves: object,
   gold: object,
+  prices: object,
+  frequency: object,
+  ambush: share,
   bonuses: unchecked,
+  buffs: unchecked,
 };
 const INTEREST_RULES: Rules = { share, limit: positiveWhole };
 const STOP_RULES: Rules = { cash: positiveWhole, strength: positive, bossHealth: positive };
 const LEVEL_RULES: Rules = { power: positive, range: positive };
 const WAVES_RULES: Rules = { skirmish: waveNumbers, wanted: waveNumbers, hideout: positiveWhole };
-const GOLD_RULES: Rules = { wanted: positiveWhole, town: positiveWhole, instead: positiveWhole };
+const GOLD_RULES: Rules = { wanted: positiveWhole, camp: positiveWhole, instead: positiveWhole };
+const PRICE_RULES: Rules = { first: positiveWhole, second: positiveWhole, bonus: positiveWhole };
+const FREQUENCY_RULES: Rules = {
+  skirmish: positive,
+  wanted: notNegative,
+  town: notNegative,
+  camp: notNegative,
+  mystery: notNegative,
+};
 const BONUS_RULES: Rules = { id: text, name: text, description: text };
-const OPTIONAL_BONUS_RULES: Rules = { cash: positiveWhole, interest: share };
+const OPTIONAL_BONUS_RULES: Rules = {
+  cash: positiveWhole,
+  interest: share,
+  limit: positiveWhole,
+};
+const BUFF_RULES: Rules = { id: text, name: text };
+const BUFF_FACTOR_RULES: Rules = { power: positive, range: positive, cooldown: positive };
+const EVENT_RULES: Rules = { id: text, name: text, text, choices: unchecked };
+const CHOICE_RULES: Rules = { name: text };
+const OPTIONAL_CHOICE_RULES: Rules = {
+  gold: numberRule("a whole number", Number.isInteger),
+  gains: oneOf(["unlock", "bonus"]),
+  bet: object,
+};
+const BET_RULES: Rules = { chance: share, gold: positiveWhole };
 
 export function validateContent(files: RawFiles): { content: Content } | { errors: string[] } {
   const errors: string[] = [];
@@ -456,13 +522,37 @@ export function validateContent(files: RawFiles): { content: Content } | { error
     }
     if (isEntry(run.waves)) checkFields(`${place}, waves`, run.waves, WAVES_RULES);
     if (isEntry(run.gold)) checkFields(`${place}, gold`, run.gold, GOLD_RULES);
+    if (isEntry(run.prices)) checkFields(`${place}, prices`, run.prices, PRICE_RULES);
+    if (isEntry(run.frequency)) checkFields(`${place}, frequency`, run.frequency, FREQUENCY_RULES);
     const bonuses = checkNamed(place, "bonus", run.bonuses, BONUS_RULES, OPTIONAL_BONUS_RULES);
     for (const { place, entry } of bonuses) {
-      if (!("cash" in entry || "interest" in entry)) {
-        report(place, 'must have "cash" or "interest"');
+      if (!("cash" in entry || "interest" in entry || "limit" in entry)) {
+        report(place, 'must have "cash", "interest" or "limit"');
+      }
+    }
+    for (const buff of checkNamed(place, "buff", run.buffs, BUFF_RULES, BUFF_FACTOR_RULES)) {
+      const count = Object.keys(BUFF_FACTOR_RULES).filter((field) => field in buff.entry).length;
+      if (count !== 1) {
+        report(buff.place, 'must have exactly one of "power", "range" and "cooldown"');
       }
     }
     checkInterest(place, run, bonuses.map(({ entry }) => entry.interest));
+  }
+
+  function checkEvents(events: unknown) {
+    for (const { place, entry } of checkNamed("data/events.json", "entry", events, EVENT_RULES)) {
+      const choices = listAt(`${place}, choices`, entry.choices);
+      if (choices.length < 2) report(place, "must have at least 2 choices");
+      choices.forEach((choice, i) => {
+        const where = `${place}, choice ${i + 1}`;
+        if (!checkFields(where, choice, CHOICE_RULES, OPTIONAL_CHOICE_RULES)) return;
+        if (isEntry(choice.bet)) checkFields(`${where}, bet`, choice.bet, BET_RULES);
+      });
+      // Otherwise a player with little gold could not go on.
+      const isFree = (choice: unknown) =>
+        isEntry(choice) && !(isNumber(choice.gold) && choice.gold < 0);
+      if (!choices.some(isFree)) report(place, "must have a choice without a cost");
+    }
   }
 
   function checkInterest(file: string, { refundShare, interest }: Entry, bonuses: unknown[]) {
@@ -592,6 +682,7 @@ export function validateContent(files: RawFiles): { content: Content } | { error
     checkMap(place, entry);
   }
   checkRun(files.run);
+  checkEvents(files.events);
 
   return errors.length > 0 ? { errors } : { content: files as Content };
 }

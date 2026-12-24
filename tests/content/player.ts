@@ -13,13 +13,15 @@ import {
 } from "../../src/sim/round.ts";
 import {
   battleOf,
+  canAfford,
+  choicesAt,
+  choose,
   createRun,
   currentStop,
   finishBattle,
+  leave,
   reachable,
-  rewardsAt,
   type Run,
-  takeReward,
   travel,
 } from "../../src/sim/run.ts";
 import { reach } from "./play.ts";
@@ -49,17 +51,21 @@ export function playRun(content: Content, seed: number, taste: Taste): PlayedRun
       steps += round.step;
       finishBattle(content, run, round.vault);
     }
-    if (run.phase === "reward") {
-      const rewards = rewardsAt(content, run, currentStop(run)!);
-      const isTown = currentStop(run)!.kind === "town";
-      // In a town, gold comes first. It is worth more the emptier the vault is.
-      const index = isTown
-        ? run.vault < content.run.vault / 2 ? 0 : rewards.length - 1
-        : Math.floor(random() * rewards.length);
-      takeReward(content, run, index);
-    }
+    while (run.phase === "reward") chooseAtStop(content, run, random);
   }
   return { run, steps };
+}
+
+/** Chooses at random, but looks after the vault: gold when it is low, and no purchases then. */
+export function chooseAtStop(content: Content, run: Run, random: Random) {
+  const stop = currentStop(run)!;
+  const isLow = run.vault < content.run.vault * 0.6;
+  const choices = choicesAt(content, run, stop).map((choice, i) => ({ ...choice, i }))
+    .filter((choice) => canAfford(run, choice) && !(isLow && choice.cost > 0));
+  const gold = choices.filter((choice) => choice.gains.some((gain) => gain.kind === "gold"));
+  // In a town, about every second offer is bought.
+  if (stop.kind === "town" && (choices.length === 0 || random() < 0.4)) leave(run);
+  else choose(content, run, pick(isLow && gold.length > 0 ? gold : choices, random).i);
 }
 
 const pick = <T>(list: readonly T[], random: Random): T =>

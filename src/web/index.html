@@ -58,7 +58,10 @@
     </main>
     <section id="overworld" aria-label="The frontier" hidden>
       <div id="frontier">
-        <svg id="trails" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <div id="frontier-map">
+          <svg id="trails" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          </svg>
+        </div>
       </div>
       <aside id="journey">
         <p id="run-state"></p>
@@ -66,7 +69,7 @@
           <h2 id="stop-title"></h2>
           <p id="stop-place"></p>
           <div id="stop-outlaws"></div>
-          <p id="stop-reward"></p>
+          <p id="stop-note"></p>
         </div>
         <div id="journey-buttons">
           <button id="ride" type="button">Ride here</button>

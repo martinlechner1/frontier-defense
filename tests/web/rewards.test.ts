@@ -1,5 +1,12 @@
 import { assertEquals } from "@std/assert";
-import { rewardDescription, rewardName, unlockedTower } from "../../src/web/rewards.ts";
+import {
+  buffDescription,
+  choiceDescription,
+  choiceName,
+  rewardDescription,
+  rewardName,
+  unlockedTower,
+} from "../../src/web/rewards.ts";
 import { contentFrom, gameFiles, rawFiles } from "../sim/fixtures.ts";
 
 const content = contentFrom(gameFiles(rawFiles()));
@@ -17,4 +24,29 @@ Deno.test("an unlock tells which tower can become it", () => {
     rewardDescription(content, reward),
     "pete can become this. This is the double.",
   );
+});
+
+Deno.test("choices in an event show their costs, gains and chances (US2 of 008)", () => {
+  const purse = { kind: "bonus", bonus: "purse" } as const;
+  const about = (choice: Parameters<typeof choiceName>[1]) => [
+    choiceName(content, choice),
+    choiceDescription(content, choice),
+  ];
+  assertEquals(about({ name: "Play", cost: 50, gains: [], bet: { chance: 0.55, gold: 120 } }), [
+    "Play",
+    "Costs $50 from the vault. 55% chance to win $120.",
+  ]);
+  assertEquals(about({ name: "Trade", cost: 0, gains: [{ kind: "gold", amount: 60 }, purse] }), [
+    "Trade",
+    "$60 for the vault. Purse: More cash.",
+  ]);
+  assertEquals(about({ name: "Ride on", cost: 0, gains: [] }), ["Ride on", "Nothing happens."]);
+  assertEquals(about({ cost: 30, gains: [purse] }), ["Purse: $30", "More cash."]);
+});
+
+Deno.test("a buff says in numbers what it does (FR-017 of 008)", () => {
+  const about = (tower: string, buff: string) => buffDescription(content, { tower, buff });
+  assertEquals(about("pete", "power"), "Power for pete: 50% more damage");
+  assertEquals(about("pete", "sights"), "Sights for pete: 20% more range");
+  assertEquals(about("pete", "hands"), "Hands for pete: shoots 100% faster");
 });

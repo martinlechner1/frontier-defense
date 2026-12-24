@@ -3,17 +3,29 @@
   "refundShare": 0.7,
   "interest": { "share": 0.1, "limit": 50 },
   "stops": [
-    { "cash": 175, "strength": 1.5, "bossHealth": 1 },
-    { "cash": 250, "strength": 1.54, "bossHealth": 1 },
-    { "cash": 300, "strength": 1.58, "bossHealth": 1.3 },
-    { "cash": 400, "strength": 1.68, "bossHealth": 1.7 },
-    { "cash": 440, "strength": 1.74, "bossHealth": 2.1 },
-    { "cash": 500, "strength": 1.76, "bossHealth": 1 }
+    { "cash": 175, "strength": 1.25, "bossHealth": 1.0 },
+    { "cash": 255, "strength": 1.3, "bossHealth": 1.08 },
+    { "cash": 280, "strength": 1.34, "bossHealth": 1.17 },
+    { "cash": 300, "strength": 1.39, "bossHealth": 1.25 },
+    { "cash": 315, "strength": 1.44, "bossHealth": 1.34 },
+    { "cash": 325, "strength": 1.48, "bossHealth": 1.42 },
+    { "cash": 335, "strength": 1.53, "bossHealth": 1.51 },
+    { "cash": 345, "strength": 1.57, "bossHealth": 1.59 },
+    { "cash": 355, "strength": 1.62, "bossHealth": 1.68 },
+    { "cash": 365, "strength": 1.67, "bossHealth": 1.76 },
+    { "cash": 380, "strength": 1.71, "bossHealth": 1.85 },
+    { "cash": 390, "strength": 1.76, "bossHealth": 1.93 },
+    { "cash": 400, "strength": 1.81, "bossHealth": 2.02 },
+    { "cash": 410, "strength": 1.85, "bossHealth": 2.1 },
+    { "cash": 470, "strength": 2.25, "bossHealth": 1 }
   ],
   "levels": [{ "power": 1.4, "range": 1.08 }, { "power": 1.9, "range": 1.16 }],
-  "wantedStrength": 1.15,
+  "wantedStrength": 1.25,
   "waves": { "skirmish": [6, 6], "wanted": [8, 8], "hideout": 10 },
-  "gold": { "wanted": 350, "town": 450, "instead": 100 },
+  "gold": { "wanted": 400, "camp": 450, "instead": 100 },
+  "prices": { "first": 120, "second": 180, "bonus": 100 },
+  "frequency": { "skirmish": 40, "wanted": 22, "town": 12, "camp": 10, "mystery": 16 },
+  "ambush": 0.25,
   "bonuses": [
     {
       "id": "purse",
@@ -26,6 +38,29 @@
       "name": "Friendly banker",
       "description": "The bank pays 5% more interest.",
       "interest": 0.05
+    },
+    {
+      "id": "saddlebags",
+      "name": "Full saddlebags",
+      "description": "Every battle starts with $50 more cash.",
+      "cash": 50
+    },
+    {
+      "id": "telegraph",
+      "name": "Telegraph to the stock exchange",
+      "description": "The bank pays 5% more interest.",
+      "interest": 0.05
+    },
+    {
+      "id": "strongbox",
+      "name": "Bigger strongbox",
+      "description": "The bank pays up to $40 more interest per wave.",
+      "limit": 40
     }
+  ],
+  "buffs": [
+    { "id": "calibre", "name": "Heavy calibre", "power": 1.4 },
+    { "id": "sights", "name": "Better sights", "range": 1.2 },
+    { "id": "hands", "name": "Quick hands", "cooldown": 0.75 }
   ]
 }

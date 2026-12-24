@@ -82,6 +82,14 @@ export interface Battle {
   readonly interest: { readonly share: number; readonly limit: number };
   /** The upgrades that the player may use. */
   readonly unlocked: readonly string[];
+  /** Which tower types are stronger in this run. */
+  readonly buffs: readonly TowerBuff[];
+}
+
+/** The ids of a tower type and of the buff that it has. */
+export interface TowerBuff {
+  readonly tower: string;
+  readonly buff: string;
 }
 
 export interface Round {
@@ -146,6 +154,13 @@ export function createRound(content: Content, battle: Battle): Round {
     arrivals: [],
     nextNumber: 1,
   };
+}
+
+/** What a tower of this type can do in this battle, with the buffs of the run. */
+export function statsIn({ content, battle }: Round, type: TowerType, level: number): Stats {
+  const buffs = battle.buffs.filter(({ tower }) => tower === type.id)
+    .map(({ buff }) => content.run.buffs.find(({ id }) => id === buff)!);
+  return statsAt(content, type, level, buffs);
 }
 
 export function apply(round: Round, command: Command): Result {
@@ -248,7 +263,7 @@ function build(round: Round, spotId: string, towerId: string): Result {
   if (round.towers.some((t) => t.spot === spot)) return rejected("the spot is occupied");
   if (round.cash < type.price) return rejected("not enough cash");
   round.cash -= type.price;
-  const stats = statsAt(round.content, type, 1);
+  const stats = statsIn(round, type, 1);
   round.towers.push({ spot, type, level: 1, stats, paid: type.price, readyAt: round.step });
   return { ok: true };
 }
@@ -285,7 +300,7 @@ function train(round: Round, spotId: string): Result {
 
 function setLevel(round: Round, tower: Tower, level: number) {
   tower.level = level;
-  tower.stats = statsAt(round.content, tower.type, level);
+  tower.stats = statsIn(round, tower.type, level);
 }
 
 /** What the player gets back for a tower, in whole dollars. */
@@ -450,7 +465,7 @@ function fireTowers(round: Round, events: GameEvent[]) {
     const count = effect.kind === "blast" ? 1 : effect.targets ?? 1;
     const targets = healer ? [healer] : inRange.slice(0, count);
     if (targets.length === 0) continue;
-    tower.readyAt = round.step + toSteps(type.cooldown);
+    tower.readyAt = round.step + toSteps(stats.cooldown);
     for (const target of targets) shoot(round, tower, target, events);
   }
 }

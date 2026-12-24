@@ -23,6 +23,7 @@ function createLargestWave(content: Content): Round {
     next: [],
     offers: [],
     gold: 0,
+    luck: 0,
     battle: { gang: gang.id, map: map.id, waves: run.waves.hideout },
   });
   const lines = towers.flatMap(linesOf);
@@ -34,6 +35,7 @@ function createLargestWave(content: Content): Round {
     refundShare: run.refundShare,
     interest: run.interest,
     unlocked: lines.flat().map((type) => type.id),
+    buffs: [],
   });
   map.spots.forEach(({ id: spot }, i) => {
     const [base, ...upgrades] = lines[i % lines.length]!;

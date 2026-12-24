@@ -21,7 +21,7 @@ the game and publishes it to GitHub Pages, where it can be added to the home scr
 
 | Folder | Content |
 |--------|---------|
-| `data/` | Towers, outlaws, gangs, maps and the values of a run. Change these to balance the game. |
+| `data/` | Towers, outlaws, gangs, maps, events and the values of a run. Change these to balance the game. |
 | `src/sim/` | The rules of the game, without any graphics |
 | `src/web/` | Drawing and controls |
 | `specs/` | What the game should do and why, one folder per feature |

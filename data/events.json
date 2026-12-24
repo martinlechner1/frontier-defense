@@ -1,0 +1,69 @@
+[
+  {
+    "id": "cards",
+    "name": "A game of cards",
+    "text": "Two strangers at the campfire shuffle their cards and look at your vault.",
+    "choices": [
+      { "name": "Play for a small stake", "gold": -80, "bet": { "chance": 0.55, "gold": 220 } },
+      { "name": "Play for a high stake", "gold": -200, "bet": { "chance": 0.45, "gold": 600 } },
+      { "name": "Ride on" }
+    ]
+  },
+  {
+    "id": "gunsmith",
+    "name": "The travelling gunsmith",
+    "text": "His wagon is full of tools, and his coffee is hot.",
+    "choices": [
+      { "name": "Pay for a lesson", "gold": -90, "gains": "unlock" },
+      { "name": "Guard his wagon for the night", "gold": 100 }
+    ]
+  },
+  {
+    "id": "mine",
+    "name": "The abandoned mine",
+    "text": "Something glitters behind the broken beams.",
+    "choices": [
+      { "name": "Dig carefully", "gold": 90 },
+      { "name": "Buy dynamite and blast", "gold": -60, "bet": { "chance": 0.5, "gold": 330 } },
+      { "name": "Search the old office", "gains": "bonus" }
+    ]
+  },
+  {
+    "id": "peddler",
+    "name": "The book peddler",
+    "text": "He swears that every trick of the big city banks is in his books.",
+    "choices": [
+      { "name": "Buy a book", "gold": -70, "gains": "bonus" },
+      { "name": "Sell him your old newspapers", "gold": 60 }
+    ]
+  },
+  {
+    "id": "coach",
+    "name": "A coach with a broken wheel",
+    "text": "The passengers wave their hats. One of them carries a heavy bag.",
+    "choices": [
+      { "name": "Repair the wheel for a reward", "gold": 130 },
+      { "name": "Ask the old marshal on board for advice", "gains": "unlock" }
+    ]
+  },
+  {
+    "id": "sheriff",
+    "name": "The retired sheriff",
+    "text": "He knows every gang in these hills and has seen better days.",
+    "choices": [
+      { "name": "Buy his secrets", "gold": -120, "gains": "unlock" },
+      { "name": "Listen to his stories", "gains": "bonus" },
+      { "name": "Collect an old debt for him", "bet": { "chance": 0.5, "gold": 250 } }
+    ]
+  },
+  {
+    "id": "horse",
+    "name": "The horse race",
+    "text": "The whole village has come to bet on two horses.",
+    "choices": [
+      { "name": "Bet on the favourite", "gold": -150, "bet": { "chance": 0.7, "gold": 260 } },
+      { "name": "Bet on the lame one", "gold": -50, "bet": { "chance": 0.2, "gold": 420 } },
+      { "name": "Sell lemonade", "gold": 50 }
+    ]
+  }
+]

@@ -3,13 +3,16 @@ import { type Content, STOPS, validateContent } from "../sim/content.ts";
 import { apply, createRound, isOver, type Round, step } from "../sim/round.ts";
 import {
   battleOf,
+  canAfford,
+  type Choice,
+  choicesAt,
+  choose,
   createRun,
   currentStop,
   finishBattle,
   giveUp,
-  rewardsAt,
+  leave,
   type Run,
-  takeReward,
   travel,
 } from "../sim/run.ts";
 import { createClock, nextSpeed } from "./clock.ts";
@@ -21,7 +24,13 @@ import { optionsFor } from "./options.ts";
 import { dollars, element } from "./page.ts";
 import { measureFrames } from "./perf.ts";
 import { createRenderer } from "./render.ts";
-import { rewardDescription, rewardName, unlockedTower } from "./rewards.ts";
+import {
+  buffDescription,
+  choiceDescription,
+  choiceName,
+  rewardName,
+  unlockedTower,
+} from "./rewards.ts";
 import { openStore, readRun, writeRun } from "./save.ts";
 import { watchForUpdates } from "./update.ts";
 import { createSelection } from "./selection.ts";
@@ -107,28 +116,51 @@ function startGame(content: Content) {
       return;
     }
     journey.show(run);
-    if (run.phase === "reward") offerReward();
+    if (run.phase === "reward") offerChoices();
     else if (run.phase !== "travelling") showEnd();
   }
 
-  function offerReward() {
-    const rewards = rewardsAt(content, run, currentStop(run)!);
-    const title = rewards.length > 1 ? "Choose your reward" : "Your reward";
+  /** Shows what a battle, a town, a camp or an event has to offer. */
+  function offerChoices() {
+    const stop = currentStop(run)!;
+    const choices = choicesAt(content, run, stop);
+    const event = content.events.find((event) => event.id === stop.event);
+    const vault = `The vault holds ${dollars(run.vault)}.`;
+    const [title, text] = event
+      ? [event.name, `${event.text} ${vault}`]
+      : stop.kind === "town"
+      ? ["Welcome to town", `You pay with gold from the vault. ${vault}`]
+      : stop.kind === "camp"
+      ? ["A quiet night", vault]
+      : [choices.length > 1 ? "Choose your reward" : "Your reward", ""];
+    const buttons = choices.map((choice, i) => {
+      const [first] = choice.gains;
+      const tower = first && unlockedTower(content, first)?.type;
+      return {
+        name: choiceName(content, choice),
+        description: choiceDescription(content, choice),
+        isDisabled: !canAfford(run, choice),
+        ...(tower && { draw: (canvas: HTMLCanvasElement) => drawTowerPortrait(canvas, tower) }),
+        choose: () => take(choice, i),
+      };
+    });
+    if (stop.kind !== "town") return dialog.open(title, text, buttons);
+    const rideOn = () => {
+      leave(run);
+      goOn();
+    };
+    dialog.open(title, text, [...buttons, { name: "Ride on", choose: rideOn }]);
+  }
+
+  function take({ bet }: Choice, index: number) {
+    const result = choose(content, run, index);
+    if (!result.ok || !bet || !("isWon" in result)) return goOn();
+    // Saved at once, so that closing the game does not undo it.
+    writeRun(store, run);
     dialog.open(
-      title,
-      "",
-      rewards.map((reward, i) => {
-        const tower = unlockedTower(content, reward)?.type;
-        return {
-          name: rewardName(content, reward),
-          description: rewardDescription(content, reward),
-          ...(tower && { draw: (canvas) => drawTowerPortrait(canvas, tower) }),
-          choose() {
-            takeReward(content, run, i);
-            goOn();
-          },
-        };
-      }),
+      result.isWon ? "You won!" : "No luck this time",
+      result.isWon ? `${dollars(bet.gold)} go into the vault.` : "The gold is gone.",
+      [{ name: "Ride on", choose: goOn }],
     );
   }
 
@@ -163,7 +195,9 @@ function startGame(content: Content) {
       : `They got away with ${dollars(stolen)}.`;
     const added = run.vault - vault;
     const bounty = added > 0 ? ` A bounty of ${dollars(added)} goes into the vault.` : "";
-    dialog.open(isLost ? "The vault is empty" : "The bank is safe!", text + bounty, [
+    const buff = !isLost && currentStop(run)!.kind === "wanted" && run.buffs.at(-1);
+    const stronger = buff ? ` For the rest of this run: ${buffDescription(content, buff)}.` : "";
+    dialog.open(isLost ? "The vault is empty" : "The bank is safe!", text + bounty + stronger, [
       { name: "Continue", choose: goOn },
     ]);
   }

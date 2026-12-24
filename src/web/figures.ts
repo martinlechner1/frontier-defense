@@ -42,6 +42,37 @@ export function drawTown(canvas: HTMLCanvasElement) {
   }
 }
 
+/** A tent and a fire. */
+export function drawCamp(canvas: HTMLCanvasElement) {
+  const pen = canvas.getContext("2d")!;
+  const scale = canvas.width / 2;
+  pen.setTransform(scale, 0, 0, scale, canvas.width / 2, canvas.height * 0.8);
+  const triangle = (x: number, width: number, height: number, color: string) => {
+    pen.beginPath();
+    pen.moveTo(x - width / 2, 0);
+    pen.lineTo(x, -height);
+    pen.lineTo(x + width / 2, 0);
+    pen.fillStyle = color;
+    pen.fill();
+  };
+  triangle(-0.18, 1.24, 1.12, INK);
+  triangle(-0.18, 1.02, 0.95, "#e9d3a4");
+  triangle(-0.18, 0.4, 0.62, INK);
+  triangle(0.55, 0.4, 0.6, "#e0672b");
+  triangle(0.55, 0.22, 0.34, "#ffd257");
+  box(pen, 0.33, -0.06, 0.44, 0.1, INK);
+}
+
+export function drawMystery(canvas: HTMLCanvasElement) {
+  const pen = canvas.getContext("2d")!;
+  pen.setTransform(1, 0, 0, 1, 0, 0);
+  pen.fillStyle = "#fff6e0";
+  pen.font = `bold ${canvas.width * 0.75}px Georgia, serif`;
+  pen.textAlign = "center";
+  pen.textBaseline = "middle";
+  pen.fillText("?", canvas.width / 2, canvas.height * 0.54);
+}
+
 export function circle(pen: Pen, x: number, y: number, radius: number, color: string) {
   pen.beginPath();
   pen.arc(x, y, radius, 0, TAU);

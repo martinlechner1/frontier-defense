@@ -86,21 +86,42 @@ export function gameFiles({ towers, bandits, waves, map, round }: BattleFiles) {
       look: { ground: "#dca866", trail: "#c99257", scenery: "prairie" },
       ...map,
     }],
-    gangs: [{ id: "gang", name: "The gang", from: 1, to: 6, waves }],
+    gangs: [{ id: "gang", name: "The gang", from: 1, to: 15, waves }],
     run: {
       vault: round.vault,
       refundShare: round.refundShare,
       interest: round.interest,
-      stops: Array.from({ length: 6 }, () => ({ cash: round.cash, strength: 1, bossHealth: 1 })),
+      stops: Array.from({ length: 15 }, () => ({ cash: round.cash, strength: 1, bossHealth: 1 })),
       levels: [{ power: 1.5, range: 1.1 }, { power: 2, range: 1.25 }],
       wantedStrength: 1.5,
       waves: { skirmish: [1, 1], wanted: [1, 1], hideout: 1 },
-      gold: { wanted: 20, town: 80, instead: 10 },
+      gold: { wanted: 20, camp: 80, instead: 10 },
+      prices: { first: 40, second: 60, bonus: 30 },
+      frequency: { skirmish: 5, wanted: 2, town: 1, camp: 1, mystery: 2 },
+      ambush: 0.25,
+      buffs: [
+        { id: "power", name: "Power", power: 1.5 },
+        { id: "sights", name: "Sights", range: 1.2 },
+        { id: "hands", name: "Hands", cooldown: 0.5 },
+      ],
       bonuses: [
         { id: "purse", name: "Purse", description: "More cash.", cash: 30 },
         { id: "banker", name: "Banker", description: "More interest.", interest: 0.05 },
       ],
     },
+    events: [
+      {
+        id: "cards",
+        name: "Card game",
+        text: "Two strangers deal.",
+        choices: [
+          { name: "Play", gold: -50, bet: { chance: 0.5, gold: 120 } },
+          { name: "Learn", gold: -20, gains: "unlock" },
+          { name: "Trade", gains: "bonus" },
+          { name: "Ride on" },
+        ],
+      },
+    ],
   };
 }
 
@@ -122,6 +143,7 @@ export function newRound(
     ...files.round,
     map: content.maps[0]!,
     waves: files.waves,
+    buffs: [],
     unlocked: unlocked ?? content.towers.flatMap(linesOf).flat().map((tower) => tower.id),
   };
   return createRound(content, battle);

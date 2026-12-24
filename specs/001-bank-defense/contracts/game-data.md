@@ -77,7 +77,7 @@ Optional traits:
 
 ## `gangs.json`
 
-Who attacks. `from` and `to` are the first and the last stop of a path at which the gang can wait.
+Who attacks. `from` and `to` are the first and the last row of the overworld in which the gang can wait.
 Each wave is a list of groups, which may overlap. `delay` counts from the start of the wave to the
 first bandit of the group. A battle uses the first waves of its gang.
 
@@ -125,27 +125,60 @@ come twice as close together and for twice as long.
   "vault": 1000,
   "refundShare": 0.7,
   "interest": { "share": 0.1, "limit": 50 },
-  "stops": [{ "cash": 400, "strength": 1.4, "bossHealth": 1 }],
+  "stops": [{ "cash": 175, "strength": 1.25, "bossHealth": 1 }],
   "levels": [{ "power": 1.4, "range": 1.08 }, { "power": 1.9, "range": 1.16 }],
-  "wantedStrength": 1.15,
+  "wantedStrength": 1.3,
   "waves": { "skirmish": [6, 6], "wanted": [8, 8], "hideout": 10 },
-  "gold": { "wanted": 350, "town": 450, "instead": 100 },
+  "gold": { "wanted": 300, "camp": 450, "instead": 100 },
+  "prices": { "first": 120, "second": 180, "bonus": 100 },
+  "frequency": { "skirmish": 40, "wanted": 22, "town": 12, "camp": 10, "mystery": 16 },
+  "ambush": 0.25,
   "bonuses": [
     { "id": "purse", "name": "Fat purse", "description": "More cash.", "cash": 100 },
     { "id": "banker", "name": "Friendly banker", "description": "More interest.", "interest": 0.05 }
-  ]
+  ],
+  "buffs": [{ "id": "calibre", "name": "Heavy calibre", "power": 1.3 }]
 }
 ```
 
 | Field | Meaning |
 |-------|---------|
 | `interest` | After every wave but the last, the player receives this share of the unspent cash, up to the limit. |
-| `stops` | Exactly 6: the starting cash, the strength and `bossHealth`, which multiplies the health of a wanted boss, at each stop of a path. The example shows only one. |
+| `stops` | Exactly 15, one for each row of the overworld: the starting cash, the strength and `bossHealth`, which multiplies the health of a wanted boss, there. The example shows only one. |
 | `levels` | Exactly 2: what level 2 and level 3 of every tower are multiplied with, compared with level 1. `power` is for the damage, also of fire, or for the duration of slowing. Damage is rounded to whole numbers, range to one decimal. |
-| `wantedStrength` | Multiplies the strength for wanted gangs |
+| `wantedStrength` | Multiplies the health of all outlaws in wanted gangs, also of the boss |
+| `buffs` | One goes to a random tower type when a wanted gang is beaten. Exactly one factor each: `power` for damage or how long it slows, `range`, or `cooldown`, where less is faster. |
 | `waves` | The smallest and the largest number of waves |
-| `gold` | For the vault: for a wanted gang, offered in towns, and instead of an unlock that is already owned |
-| `bonuses` | `cash` is added at the start of every battle, `interest` to the share |
+| `gold` | For the vault: for a wanted gang, offered in camps, and instead of an unlock that is already owned |
+| `prices` | What a town asks in vault gold: for an upgrade of the second row, of the third row, and for a bonus |
+| `frequency` | How often each kind of stop is drawn compared with the others, before the rules of the overworld are applied |
+| `ambush` | The share of mystery stops that hide a battle |
+| `bonuses` | `cash` is added at the start of every battle, `interest` to the share and `limit` to the limit of the interest |
+
+## `events.json`
+
+What can happen at a mystery stop. The player takes one of the choices.
+
+```json
+[
+  {
+    "id": "cards",
+    "name": "A game of cards",
+    "text": "Two strangers shuffle their cards.",
+    "choices": [
+      { "name": "Play", "gold": -80, "bet": { "chance": 0.55, "gold": 220 } },
+      { "name": "Pay for a lesson", "gold": -90, "gains": "unlock" },
+      { "name": "Ride on" }
+    ]
+  }
+]
+```
+
+| Field | Meaning |
+|-------|---------|
+| `gold` | For the vault, or from it if it is negative. Optional. |
+| `gains` | Optional: `unlock` for the next upgrade of this stop, or `bonus` for its bonus |
+| `bet` | Optional: pays `gold` with this `chance`. What was paid for it is gone either way. |
 
 ## Validation
 
@@ -159,19 +192,20 @@ data/towers.json, entry 2 ("sharpshooter"): "range" must be greater than 0, but 
 | Rule | Applies to |
 |------|------------|
 | Required fields exist and have the right type. Unknown fields are errors, to catch typing mistakes. | all files |
-| Ids are unique within their list, for towers within the whole tree | towers, bandits, maps, gangs, bonuses, spots of a map |
+| Ids are unique within their list, for towers within the whole tree | towers, bandits, maps, gangs, bonuses, events, spots of a map |
 | Greater than 0 | range, cooldown, health, bossHealth, speed, radius, amount, duration, interval, armour, width, height |
-| Whole number greater than 0 | price, count, theft, cash, vault, bountyFactor, targets, interest limit |
+| Whole number greater than 0 | price, count, theft, cash, vault, bountyFactor, targets, interest limit, prices |
 | Whole number of at least 0 | bounty |
 | At least 0 | flightTime, delay |
-| Between 0 and 1, both excluded | factor, refundShare, interest share |
+| Between 0 and 1, both excluded | factor, refundShare, interest share, ambush, chance of a bet |
 | Interest share with all bonuses less than 1 - refundShare | run |
 | The bandit type exists | gangs, passengers |
 | At least one entry, if the list exists | upgrades |
 | At least one group per wave, and as many waves as the longest battle of the gang | gangs |
 | Exactly one boss, and he comes alone | `wanted` of a gang |
 | At least one gang for every stop | gangs |
-| Exactly 6 stops | run |
+| Exactly 15 stops | run |
+| At least two choices, and one of them without a cost | events |
 | Exactly two prices in `training`, and exactly 2 `levels` | towers, run |
 | At least two trail points, no two equal points in a row | maps |
 | Spots lie inside the map and at least 1.5 units apart | maps |

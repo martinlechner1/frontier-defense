@@ -20,6 +20,7 @@ function hideout(map: string): Battle {
     next: [],
     offers: [],
     gold: 0,
+    luck: 0,
     battle,
   };
   return {
@@ -30,6 +31,7 @@ function hideout(map: string): Battle {
     refundShare: run.refundShare,
     interest: run.interest,
     unlocked: content.towers.flatMap(linesOf).flat().map((type) => type.id),
+    buffs: [],
   };
 }
 

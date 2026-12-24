@@ -1,11 +1,11 @@
 /** The overworld screen: where the player is, where the trails lead and what waits there. */
 
 import { type BanditType, type Content, STOPS } from "../sim/content.ts";
-import { type Stop, wavesOf } from "../sim/overworld.ts";
-import { currentStop, reachable, type Reward, rewardsAt, type Run } from "../sim/run.ts";
-import { drawPortrait, drawTown } from "./figures.ts";
+import { LANES, type Stop, wavesOf } from "../sim/overworld.ts";
+import { currentStop, reachable, type Run } from "../sim/run.ts";
+import { drawCamp, drawMystery, drawPortrait, drawTown } from "./figures.ts";
 import { dollars, element } from "./page.ts";
-import { rewardName } from "./rewards.ts";
+import { buffDescription, rewardName } from "./rewards.ts";
 
 export interface JourneyActions {
   ride(stop: number): void;
@@ -21,13 +21,26 @@ const KIND_NAMES = {
   skirmish: "Skirmish",
   wanted: "Wanted gang",
   town: "Town",
+  camp: "Camp",
+  mystery: "Mystery",
   hideout: "Hideout",
 };
+/** What to expect, but not what there is to get. */
+const NOTES = {
+  skirmish: "",
+  wanted: "Much tougher than a skirmish, and led by a boss.",
+  town: "A shop that takes gold from your vault.",
+  camp: "A quiet place to rest.",
+  mystery: "Nobody knows what waits there. It may be an ambush.",
+  hideout: "The gang leader. Keep your vault, and the run is won.",
+};
+const BEGINNING = { column: -1, row: (LANES - 1) / 2 };
 const SVG = "http://www.w3.org/2000/svg";
 
 export function createJourney(content: Content, actions: JourneyActions): Journey {
   const screen = element("overworld");
   const frontier = element("frontier");
+  const map = element("frontier-map");
   const trails = document.getElementById("trails")!;
   const ride = element<HTMLButtonElement>("ride");
   const start = document.createElement("span");
@@ -41,34 +54,60 @@ export function createJourney(content: Content, actions: JourneyActions): Journe
     if (selected !== undefined) actions.ride(selected);
   });
   element("give-up").addEventListener("click", actions.giveUp);
-  upright.addEventListener("change", () => run && draw(run));
+  upright.addEventListener("change", () => {
+    if (!run || screen.hidden) return;
+    draw(run);
+    scrollToPlayer(run);
+  });
 
   /** In percent of the map. The way leads to the right, or down on an upright screen. */
-  function place(column: number, row: number, rows: number): { left: number; top: number } {
-    const along = 5 + (column + 1) * 90 / (STOPS + 0.35);
-    const across = rows === 1 ? 50 : 18 + row * 64 / (rows - 1);
+  function place({ column, row }: { column: number; row: number }) {
+    const along = (column + 1.6) * 100 / (STOPS + 1.2);
+    const across = (row + 0.5) * 100 / LANES;
     return upright.matches ? { left: across, top: along } : { left: along, top: across };
   }
 
-  const placeOf = (stops: Stop[], { column, row }: Stop) =>
-    place(column, row, stops.filter((stop) => stop.column === column).length);
+  /** All stops that can still be visited. */
+  function withinReach(run: Run): Set<number> {
+    const found = new Set(reachable(run).map((stop) => stop.id));
+    // While there is something to choose, the way on is not open yet, but known.
+    for (const id of currentStop(run)?.next ?? []) found.add(id);
+    // The stops are in the order of their rows. A set also goes through what is added on the way.
+    for (const id of found) run.stops[id]!.next.forEach((next) => found.add(next));
+    return found;
+  }
+
+  function scrollToPlayer(run: Run) {
+    const { left, top } = place(currentStop(run) ?? BEGINNING);
+    // The player at a quarter of the way, so that most of what is visible lies ahead.
+    frontier.scrollTo(
+      map.clientWidth * left / 100 - frontier.clientWidth / 4,
+      map.clientHeight * top / 100 - frontier.clientHeight / 4,
+    );
+  }
 
   function draw(run: Run) {
     const { stops, path } = run;
     const open = new Set(reachable(run).map((stop) => stop.id));
     const here = currentStop(run)?.id;
-    const beginning = place(-1, 0, 1);
+    const within = withinReach(run);
+    const beginning = place(BEGINNING);
     const lines = stops.flatMap((stop) => {
-      const from = placeOf(stops, stop);
+      const from = place(stop);
       return stop.next.map((id) => {
-        const isTravelled = path.includes(stop.id) && path.includes(id);
-        const isOpen = stop.id === here && open.has(id);
-        return drawLine(from, placeOf(stops, stops[id]!), isTravelled, isOpen);
+        const state = path.includes(stop.id) && path.includes(id)
+          ? "travelled"
+          : stop.id === here && open.has(id)
+          ? "open"
+          : stop.id === here || within.has(stop.id)
+          ? ""
+          : "lost";
+        return drawLine(from, place(stops[id]!), state);
       });
     });
     for (const stop of stops.filter((stop) => stop.column === 0)) {
-      const isTravelled = path[0] === stop.id;
-      lines.push(drawLine(beginning, placeOf(stops, stop), isTravelled, open.has(stop.id)));
+      const state = path[0] === stop.id ? "travelled" : open.has(stop.id) ? "open" : "lost";
+      lines.push(drawLine(beginning, place(stop), state));
     }
     trails.replaceChildren(...lines);
     start.style.left = `${beginning.left}%`;
@@ -81,14 +120,17 @@ export function createJourney(content: Content, actions: JourneyActions): Journe
         ? "travelled"
         : open.has(stop.id)
         ? "open"
-        : "far";
-      return drawStop(stop, state, placeOf(stops, stop));
+        : within.has(stop.id)
+        ? ""
+        : "lost";
+      return drawStop(run, stop, state);
     });
-    frontier.replaceChildren(trails, start, ...buttons);
+    map.replaceChildren(trails, start, ...buttons);
     describe(run);
   }
 
-  function drawStop(stop: Stop, state: string, { left, top }: { left: number; top: number }) {
+  function drawStop(run: Run, stop: Stop, state: string) {
+    const { left, top } = place(stop);
     const button = document.createElement("button");
     button.type = "button";
     button.className = `stop ${stop.kind} ${state}`;
@@ -99,15 +141,20 @@ export function createJourney(content: Content, actions: JourneyActions): Journe
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 128;
     if (stop.kind === "town") drawTown(canvas);
+    else if (stop.kind === "camp") drawCamp(canvas);
+    else if (isUnknown(run, stop) || !stop.battle) drawMystery(canvas);
     else drawPortrait(canvas, outlawsAt(stop)[0]!);
     if (stop.kind === "wanted") writeWanted(canvas);
     button.append(canvas);
     button.addEventListener("click", () => {
       selected = stop.id;
-      if (run) draw(run);
+      draw(run);
     });
     return button;
   }
+
+  const isUnknown = (run: Run, stop: Stop) =>
+    stop.kind === "mystery" && !run.path.includes(stop.id);
 
   /** The most special ones first. */
   function outlawsAt(stop: Stop): BanditType[] {
@@ -121,7 +168,9 @@ export function createJourney(content: Content, actions: JourneyActions): Journe
     state.textContent = dollars(run.vault);
     element("run-state").replaceChildren(
       state,
-      ` in the vault, ${run.path.length} of ${STOPS} stops`,
+      run.path.length === 0
+        ? ` in the vault, ${STOPS} stops to the hideout`
+        : ` in the vault, stop ${run.path.length} of ${STOPS}`,
     );
     const outlaws = element("stop-outlaws");
     const canRide = stop !== undefined && reachable(run).includes(stop);
@@ -130,11 +179,19 @@ export function createJourney(content: Content, actions: JourneyActions): Journe
       element("stop-title").textContent = "Where to?";
       element("stop-place").textContent = "Tap a stop to see what waits there.";
       outlaws.replaceChildren();
-      element("stop-reward").textContent = describeUnlocks(run);
+      element("stop-note").textContent = describeUnlocks(run);
+      return;
+    }
+    // Once the player has been at a mystery, its name says what it was.
+    element("stop-note").textContent = run.path.includes(stop.id) ? "" : NOTES[stop.kind];
+    if (isUnknown(run, stop) || !stop.battle) {
+      element("stop-title").textContent = titleOf(run, stop);
+      element("stop-place").textContent = "";
+      outlaws.replaceChildren();
       return;
     }
     const gang = content.gangs.find((gang) => gang.id === stop.battle?.gang);
-    const map = content.maps.find((map) => map.id === stop.battle?.map);
+    const battleMap = content.maps.find((map) => map.id === stop.battle?.map)!;
     // The poster names the boss, and the line below his gang.
     const boss = stop.kind === "wanted" && outlawsAt(stop).find((type) => type.boss);
     element("stop-title").textContent = boss
@@ -142,9 +199,8 @@ export function createJourney(content: Content, actions: JourneyActions): Journe
       : gang
       ? `${KIND_NAMES[stop.kind]}: ${gang.name}`
       : KIND_NAMES[stop.kind];
-    element("stop-place").textContent = map
-      ? `${stop.battle!.waves} waves at ${map.name}${boss ? ` against the ${gang!.name}` : ""}`
-      : "No battle, just a good trade.";
+    const against = boss ? ` against the ${gang!.name}` : "";
+    element("stop-place").textContent = `${stop.battle.waves} waves at ${battleMap.name}${against}`;
     outlaws.replaceChildren(
       ...outlawsAt(stop).map((type) => {
         const portrait = document.createElement("canvas");
@@ -156,13 +212,11 @@ export function createJourney(content: Content, actions: JourneyActions): Journe
         return portrait;
       }),
     );
-    element("stop-reward").textContent = describeReward(stop, rewardsAt(content, run, stop));
   }
 
-  function describeReward(stop: Stop, rewards: Reward[]): string {
-    if (stop.kind === "hideout") return "The gang leader. Keep your vault, and the run is won.";
-    const names = rewards.map((reward) => rewardName(content, reward)).join(" or ");
-    return `Reward: ${names}${stop.gold > 0 ? `, and ${dollars(stop.gold)} for the vault` : ""}`;
+  function titleOf(run: Run, stop: Stop): string {
+    const event = content.events.find((event) => event.id === stop.event);
+    return event && !isUnknown(run, stop) ? event.name : KIND_NAMES[stop.kind];
   }
 
   function describeUnlocks(run: Run): string {
@@ -170,7 +224,11 @@ export function createJourney(content: Content, actions: JourneyActions): Journe
       ...run.unlocked.map((tower) => rewardName(content, { kind: "upgrade", tower })),
       ...run.bonuses.map((bonus) => rewardName(content, { kind: "bonus", bonus })),
     ];
-    return names.length > 0 ? `You have: ${names.join(", ")}` : "You have no upgrades yet.";
+    const buffs = run.buffs.map((buff) => buffDescription(content, buff));
+    const unlocks = names.length > 0
+      ? `You have: ${names.join(", ")}.`
+      : "You have no upgrades yet.";
+    return [unlocks, ...buffs.map((buff) => `${buff}.`)].join("\n");
   }
 
   return {
@@ -181,6 +239,7 @@ export function createJourney(content: Content, actions: JourneyActions): Journe
       run = next;
       screen.hidden = false;
       draw(next);
+      scrollToPlayer(next);
     },
     hide() {
       screen.hidden = true;
@@ -191,15 +250,14 @@ export function createJourney(content: Content, actions: JourneyActions): Journe
 function drawLine(
   from: { left: number; top: number },
   to: { left: number; top: number },
-  isTravelled: boolean,
-  isOpen: boolean,
+  state: string,
 ) {
   const line = document.createElementNS(SVG, "line");
   line.setAttribute("x1", String(from.left));
   line.setAttribute("y1", String(from.top));
   line.setAttribute("x2", String(to.left));
   line.setAttribute("y2", String(to.top));
-  line.setAttribute("class", isTravelled ? "travelled" : isOpen ? "open" : "");
+  line.setAttribute("class", state);
   return line;
 }
 
