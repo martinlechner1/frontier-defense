@@ -8,11 +8,10 @@ Deno.test("the shipped game data is valid", () => {
   assertEquals("errors" in result ? result.errors : [], []);
 });
 
-Deno.test("a path has 6 stops with battles of 3 to 5 waves (FR-001, FR-016 of 003)", () => {
+Deno.test("a path has 6 stops with battles of 6, 8 and 10 waves (FR-001 of 003 and 006)", () => {
   const { stops, waves } = shippedContent().run;
   assertEquals(stops.length, 6);
-  const numbers = [...waves.skirmish, ...waves.wanted, waves.hideout];
-  assert(Math.min(...numbers) >= 3 && Math.max(...numbers) <= 5);
+  assertEquals(waves, { skirmish: [6, 6], wanted: [8, 8], hideout: 10 });
 });
 
 const { towers, bandits } = shippedContent();
@@ -30,7 +29,7 @@ Deno.test("two towers can be built: one shoots, one has a small blast (FR-007 of
   ]);
   const radii = all.flatMap((t) => t.effect.kind === "blast" ? [t.effect.radius] : []);
   assert(radii.some((radius) => radius > 1.4 * radii[0]!));
-  assertEquals(bandits.length, 7);
+  assertEquals(bandits.filter((b) => !b.boss).length, 6);
 });
 
 Deno.test("the towers grow as specified (US2 of 003)", () => {
@@ -83,6 +82,9 @@ Deno.test("riders are fast and weak, brutes slow and tough (FR-007)", () => {
 });
 
 Deno.test("every bandit type belongs to a gang", () => {
-  const groups = shippedContent().gangs.flatMap((gang) => gang.waves.flat());
+  const groups = shippedContent().gangs.flatMap((gang) => [
+    ...gang.waves.flat(),
+    ...gang.wanted ?? [],
+  ]);
   assertEquals(new Set(groups.map((group) => group.bandit)).size, bandits.length);
 });

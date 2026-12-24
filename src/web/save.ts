@@ -1,6 +1,7 @@
 /** Keeps the current run on the device, and nothing else. */
 
 import { type Content, linesOf } from "../sim/content.ts";
+import type { Stop } from "../sim/overworld.ts";
 import type { Run } from "../sim/run.ts";
 
 const KEY = "frontier-defense-run";
@@ -52,8 +53,14 @@ function parseRun(text: string, content: Content): Run | undefined {
   }
 }
 
-function fits(run: Run, { towers, maps, gangs, run: { bonuses, vault } }: Content): boolean {
+function fits(run: Run, content: Content): boolean {
+  const { towers, maps, gangs, run: { bonuses, vault, waves } } = content;
   const has = (list: { id: string }[], id: string) => list.some((entry) => entry.id === id);
+  const hasWaves = (kind: Stop["kind"], count: number) => {
+    if (kind === "town") return false;
+    const [least, most] = kind === "hideout" ? [waves.hideout, waves.hideout] : waves[kind];
+    return least <= count && count <= most;
+  };
   const upgrades = towers.flatMap(linesOf).flat();
   return PHASES.includes(run.phase) &&
     run.vault > 0 && run.vault <= vault &&
@@ -64,7 +71,8 @@ function fits(run: Run, { towers, maps, gangs, run: { bonuses, vault } }: Conten
     run.stops.every(({ battle, next, offers, kind }) =>
       (kind === "hideout" || next.length > 0) &&
       next.every((id) => run.stops[id] !== undefined) &&
-      (!battle || has(gangs, battle.gang) && has(maps, battle.map)) &&
+      (!battle ||
+        has(gangs, battle.gang) && has(maps, battle.map) && hasWaves(kind, battle.waves)) &&
       offers.every((offer) =>
         offer.kind === "gold" ||
         (offer.kind === "bonus"

@@ -33,6 +33,7 @@ export interface Bandit {
   readonly number: number;
   readonly type: BanditType;
   health: number;
+  readonly maxHealth: number;
   /** Distance covered along the trail. */
   distance: number;
   /** Applies to the speed until the step in slowedUntil. */
@@ -64,6 +65,7 @@ export interface Fire {
 
 export interface Arrival {
   readonly type: BanditType;
+  readonly toughness: number;
   readonly step: number;
 }
 
@@ -225,6 +227,7 @@ function startWave(round: Round): Result {
     const type = round.content.bandits.find((b) => b.id === group.bandit)!;
     return Array.from({ length: group.count }, (_, i) => ({
       type,
+      toughness: group.toughness ?? 1,
       step: round.step + 1 + toSteps(group.delay + i * group.interval),
     }));
   }).sort((a, b) => a.step - b.step);
@@ -272,17 +275,19 @@ function sell(round: Round, spotId: string): Result {
 
 function letBanditsAppear(round: Round, events: GameEvent[]) {
   while (round.arrivals[0] && round.arrivals[0].step <= round.step) {
-    const { type } = round.arrivals.shift()!;
-    addBandit(round, type, 0);
+    const { type, toughness } = round.arrivals.shift()!;
+    addBandit(round, type, 0, toughness);
     if (type.boss) events.push({ kind: "bossAppeared", name: type.name });
   }
 }
 
-function addBandit(round: Round, type: BanditType, distance: number) {
+function addBandit(round: Round, type: BanditType, distance: number, toughness = 1) {
+  const health = Math.round(type.health * toughness);
   round.bandits.push({
     number: round.nextNumber++,
     type,
-    health: type.health,
+    health,
+    maxHealth: health,
     distance,
     slowFactor: 1,
     slowedUntil: 0,
@@ -311,11 +316,11 @@ function healBandits(round: Round, events: GameEvent[]) {
     doctor.healsAt = round.step + toSteps(healing.interval);
     const position = positionAt(round.trail, doctor.distance);
     const patients = round.bandits.filter((bandit) =>
-      bandit !== doctor && bandit.health < bandit.type.health &&
+      bandit !== doctor && bandit.health < bandit.maxHealth &&
       isWithin(positionAt(round.trail, bandit.distance), position, healing.radius)
     );
     for (const bandit of patients) {
-      bandit.health = Math.min(bandit.type.health, bandit.health + healing.amount);
+      bandit.health = Math.min(bandit.maxHealth, bandit.health + healing.amount);
     }
     if (patients.length > 0) events.push({ kind: "healed", position, radius: healing.radius });
   }

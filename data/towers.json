@@ -42,9 +42,9 @@
             "healersFirst": true,
             "price": 190,
             "range": 4.7,
-            "cooldown": 2.7,
+            "cooldown": 3.2,
             "flightTime": 0.08,
-            "effect": { "kind": "damage", "amount": 92, "bountyFactor": 2 }
+            "effect": { "kind": "damage", "amount": 80, "bountyFactor": 2 }
           }
         ]
       },
@@ -169,7 +169,7 @@
         "range": 2.4,
         "cooldown": 2.4,
         "flightTime": 0.5,
-        "effect": { "kind": "blast", "amount": 76, "radius": 0.55 },
+        "effect": { "kind": "blast", "amount": 66, "radius": 0.55 },
         "upgrades": [
           {
             "id": "tunnel-blaster",
@@ -180,7 +180,7 @@
             "range": 2.5,
             "cooldown": 2.4,
             "flightTime": 0.5,
-            "effect": { "kind": "blast", "amount": 92, "radius": 0.7, "ignoresArmour": true }
+            "effect": { "kind": "blast", "amount": 72, "radius": 0.65, "ignoresArmour": true }
           }
         ]
       }

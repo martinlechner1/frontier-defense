@@ -143,3 +143,18 @@ Deno.test("a boss is announced when he appears", () => {
   start(round);
   assertEquals(step(round), [{ kind: "bossAppeared", name: "Gang leader" }]);
 });
+
+Deno.test("a tougher bandit has more health, and doctors heal him up to it (006)", () => {
+  const round = newRound((f) => {
+    withOutlaw({ healing: { amount: 8, interval: 2, radius: 5 } })(f);
+    f.waves[0]!.push({ bandit: "bandit", count: 1, interval: 1, delay: 0.5 });
+  });
+  round.battle.waves[0]![1]!.toughness = 1.5;
+  start(round);
+  run(round, 1);
+  const tough = round.bandits[1]!;
+  assertEquals([tough.health, tough.maxHealth, round.bandits[0]!.maxHealth], [45, 45, 30]);
+  tough.health = 40;
+  runUntil(round, "healed");
+  assertEquals(tough.health, 45);
+});

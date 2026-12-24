@@ -20,6 +20,13 @@ export const BANDIT_SPRITES = [
   "doctor",
   "stagecoach",
   "leader",
+  "dan",
+  "kate",
+  "mule",
+  "jack",
+  "ike",
+  "sal",
+  "rattlesnake",
 ] as const;
 export const SCENERIES = ["prairie", "railway", "mine", "canyon"] as const;
 /** Closer spots could not be tapped reliably on the smallest phone. */
@@ -93,6 +100,8 @@ export interface WaveGroup {
   count: number;
   interval: number;
   delay: number;
+  /** Multiplies the health. Depends on the stop and is not part of the data. */
+  toughness?: number;
 }
 
 export interface Spot {
@@ -119,6 +128,8 @@ export interface Gang {
   to: number;
   /** A battle uses the first ones, as many as it has waves. */
   waves: WaveGroup[][];
+  /** The boss and his escort. They join the last wave if the gang is wanted. */
+  wanted?: WaveGroup[];
 }
 
 /** Applies until the end of a run. */
@@ -138,8 +149,11 @@ export interface RunRules {
   refundShare: number;
   /** Paid after every wave but the last: a share of the unspent cash, up to a limit. */
   interest: { share: number; limit: number };
-  /** One entry for each stop of a path. The strength multiplies the number of outlaws. */
-  stops: { cash: number; strength: number }[];
+  /**
+   * One entry for each stop of a path. The strength multiplies the number of outlaws, bossHealth the
+   * health of a wanted boss.
+   */
+  stops: { cash: number; strength: number; bossHealth: number }[];
   /** Multiplies the strength of the stop for wanted gangs. */
   wantedStrength: number;
   /** The smallest and the largest number of waves. */
@@ -316,7 +330,7 @@ const RUN_RULES: Rules = {
   bonuses: unchecked,
 };
 const INTEREST_RULES: Rules = { share, limit: positiveWhole };
-const STOP_RULES: Rules = { cash: positiveWhole, strength: positive };
+const STOP_RULES: Rules = { cash: positiveWhole, strength: positive, bossHealth: positive };
 const WAVES_RULES: Rules = { skirmish: waveNumbers, wanted: waveNumbers, hideout: positiveWhole };
 const GOLD_RULES: Rules = { wanted: positiveWhole, town: positiveWhole, instead: positiveWhole };
 const BONUS_RULES: Rules = { id: text, name: text, description: text };
@@ -454,24 +468,39 @@ export function validateContent(files: RawFiles): { content: Content } | { error
     else if (type.passengers) report(`${place}, passengers`, `${name} has passengers itself`);
   }
 
-  /** The largest number of waves a battle can have, or 0 if the numbers are not valid. */
-  function longestBattle(): number {
+  /** The largest number of waves a gang can need, or 0 if the numbers are not valid. */
+  function longestBattle({ from, to }: Entry): number {
     const waves = isEntry(files.run) ? files.run.waves : undefined;
     if (!isEntry(waves)) return 0;
-    const largest = Math.max(...[waves.skirmish, waves.wanted, waves.hideout].flat().map(Number));
+    const largest = Math.max(
+      ...(from === STOPS ? [] : [waves.skirmish, waves.wanted].flat().map(Number)),
+      to === STOPS ? Number(waves.hideout) : 0,
+    );
     return Number.isFinite(largest) ? largest : 0;
   }
 
-  function checkGangs(banditIds: Set<unknown>) {
+  function checkGangs(bandits: Entry[]) {
+    const banditIds = new Set(bandits.map((bandit) => bandit.id));
+    const isBoss = (group: unknown) =>
+      isEntry(group) && bandits.some((bandit) => bandit.boss && bandit.id === group.bandit);
     const file = "data/gangs.json";
-    const needed = longestBattle();
-    const gangs = checkNamed(file, "entry", files.gangs, GANG_RULES);
+    const gangs = checkNamed(file, "entry", files.gangs, GANG_RULES, { wanted: unchecked });
     for (const { place, entry } of gangs) {
+      const needed = longestBattle(entry);
       const waves = listAt(`${place}, waves`, entry.waves);
       if (waves.length > 0 && waves.length < needed) {
         report(place, `must have at least ${needed} waves`);
       }
       waves.forEach((wave, w) => checkWave(`${place}, waves, wave ${w + 1}`, wave, banditIds));
+      if (!("wanted" in entry)) continue;
+      const wanted = listAt(`${place}, wanted`, entry.wanted);
+      checkWave(`${place}, wanted`, entry.wanted, banditIds);
+      const count = wanted.filter(isBoss)
+        .reduce((sum: number, group) => sum + Number(isEntry(group) && group.count), 0);
+      const isKnown = wanted.every((group) => isEntry(group) && banditIds.has(group.bandit));
+      if (isKnown && wanted.length > 0 && count !== 1) {
+        report(`${place}, wanted`, "must have exactly one boss");
+      }
     }
     const ranges = gangs.map(({ entry }) => [entry.from, entry.to]);
     if (ranges.flat().some((stop) => stopNumber(stop) !== undefined)) return;
@@ -535,7 +564,7 @@ export function validateContent(files: RawFiles): { content: Content } | { error
     checkLook(place, entry.look, BANDIT_SPRITES);
     checkTraits(place, entry, bandits.map((bandit) => bandit.entry));
   }
-  checkGangs(new Set(bandits.map(({ entry }) => entry.id)));
+  checkGangs(bandits.map(({ entry }) => entry));
   for (const { place, entry } of checkNamed("data/maps.json", "entry", files.maps, MAP_RULES)) {
     checkMap(place, entry);
   }

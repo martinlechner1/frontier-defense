@@ -212,11 +212,18 @@ export function wavesOf(content: Content, { battle, column, kind }: Stop): WaveG
   if (!battle) return [];
   const gang = content.gangs.find((gang) => gang.id === battle.gang)!;
   const factor = kind === "wanted" ? content.run.wantedStrength : 1;
-  const strength = content.run.stops[column]!.strength * factor;
+  const { bossHealth, strength: base } = content.run.stops[column]!;
+  const strength = base * factor;
   const isBoss = (id: string) => content.bandits.find((bandit) => bandit.id === id)!.boss;
-  return gang.waves.slice(0, battle.waves).map((wave) =>
+  const join = (wave: WaveGroup[], i: number) => {
+    const isLast = i === battle.waves - 1;
+    return kind === "wanted" && isLast ? [...wave, ...gang.wanted ?? []] : wave;
+  };
+  return gang.waves.slice(0, battle.waves).map(join).map((wave) =>
     wave.map((group) => {
-      if (isBoss(group.bandit)) return group;
+      if (isBoss(group.bandit)) {
+        return kind === "wanted" ? { ...group, toughness: bossHealth } : group;
+      }
       const count = Math.max(1, Math.round(group.count * strength));
       // Stronger gangs come closer together, but also for longer.
       return { ...group, count, interval: group.interval * Math.sqrt(group.count / count) };

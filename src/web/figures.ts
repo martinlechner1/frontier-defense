@@ -11,14 +11,14 @@ export const TAU = Math.PI * 2;
 /** Shows one outlaw on its own small canvas. */
 export function drawPortrait(canvas: HTMLCanvasElement, type: BanditType) {
   const pen = canvas.getContext("2d")!;
-  const size =
-    { leader: 2.1, stagecoach: 2.5, brute: 1.6, rider: 1.65 }[type.look.sprite as string] ?? 1.35;
+  const { base, scale: larger } = figureOf(type.look.sprite);
+  const size = PORTRAIT_SIZES[base] * larger;
   const scale = canvas.width / size;
   pen.setTransform(1, 0, 0, 1, 0, 0);
   pen.clearRect(0, 0, canvas.width, canvas.height);
   pen.setTransform(scale, 0, 0, scale, canvas.width / 2, canvas.height * 0.92);
   // The horse makes a coach longer at the front.
-  const x = type.look.sprite === "stagecoach" ? -0.2 : 0;
+  const x = base === "stagecoach" ? -0.2 * larger : 0;
   drawBandit(pen, { x, y: -0.3 }, type, 0, false);
 }
 
@@ -280,8 +280,40 @@ export function drawCaught(pen: Pen, { x, y }: Point) {
   }
 }
 
+type BanditSprite = BanditType["look"]["sprite"];
+type BaseSprite = "bandit" | "rider" | "brute" | "armoured" | "doctor" | "stagecoach" | "leader";
+
+/** Wanted bosses are larger figures of an ordinary kind, with something of their own. */
+const BOSSES: Partial<Record<BanditSprite, { base: BaseSprite; scale: number; top?: number }>> = {
+  dan: { base: "bandit", scale: 1.8 },
+  kate: { base: "rider", scale: 1.45 },
+  mule: { base: "brute", scale: 1.6, top: 0.35 },
+  jack: { base: "rider", scale: 1.45 },
+  ike: { base: "armoured", scale: 1.75, top: 0.3 },
+  sal: { base: "stagecoach", scale: 1.3, top: 0.65 },
+  rattlesnake: { base: "doctor", scale: 1.7 },
+};
+const figureOf = (sprite: BanditSprite) =>
+  BOSSES[sprite] ?? { base: sprite as BaseSprite, scale: 1, top: 0 };
+
+const PORTRAIT_SIZES: Record<BaseSprite, number> = {
+  bandit: 1.35,
+  rider: 1.65,
+  brute: 1.6,
+  armoured: 1.35,
+  doctor: 1.35,
+  stagecoach: 2.5,
+  leader: 2.1,
+};
+
 /** How far above its position the health bar of a bandit is. */
-export const HEALTH_HEIGHTS = {
+export function healthHeight(sprite: BanditSprite): number {
+  const { base, scale, top = 0 } = figureOf(sprite);
+  // The feet are 0.3 below the position.
+  return (HEALTH_HEIGHTS[base] + 0.3) * scale - 0.3 + top;
+}
+
+const HEALTH_HEIGHTS: Record<BaseSprite, number> = {
   bandit: 0.72,
   rider: 0.98,
   brute: 1.06,
@@ -298,22 +330,33 @@ export function drawBandit(
   distance: number,
   facesLeft: boolean,
 ) {
-  const swing = Math.sin(distance * (sprite === "rider" ? 6 : 9));
+  const { base, scale } = figureOf(sprite);
+  // Longer legs take fewer steps.
+  const swing = Math.sin(distance * (base === "rider" ? 6 : 9) / scale);
   pen.save();
   pen.translate(x, y + 0.3);
   if (facesLeft) pen.scale(-1, 1);
-  if (sprite === "stagecoach") {
+  pen.scale(scale, scale);
+  if (base === "stagecoach") {
     drawCoach(pen, color, distance);
-  } else if (sprite === "rider") {
+    if (sprite === "sal") drawSal(pen);
+  } else if (base === "rider") {
     drawHorse(pen, swing);
     pen.translate(-0.05, -0.34 - Math.abs(swing) * 0.05);
     pen.scale(0.85, 0.85);
-    drawPerson(pen, color, "#26222b");
-    drawScarf(pen);
+    if (sprite === "jack") drawCape(pen, swing);
+    drawPerson(pen, color, sprite === "kate" ? "#f4efe4" : "#26222b");
+    if (sprite === "jack") drawSkull(pen);
+    else drawScarf(pen);
+    if (sprite === "kate") drawBraid(pen);
   } else {
-    if (sprite === "brute") pen.scale(1.4, 1.4);
-    if (sprite === "leader") pen.scale(1.95, 1.95);
-    drawWalker(pen, sprite, color, swing);
+    if (base === "brute") pen.scale(1.4, 1.4);
+    if (base === "leader") pen.scale(1.95, 1.95);
+    drawWalker(pen, base, color, swing);
+    if (sprite === "dan") drawEyePatch(pen);
+    if (sprite === "mule") drawMuleEars(pen);
+    if (sprite === "ike") drawSpikes(pen);
+    if (sprite === "rattlesnake") drawSnake(pen);
   }
   pen.restore();
 }
@@ -366,6 +409,98 @@ function drawWalker(pen: Pen, sprite: string, color: string, swing: number) {
       box(pen, side * 0.29 - 0.02, -0.28, 0.04, 0.2, "#c9ced4");
     }
   }
+}
+
+/** Dusty Dan: an eye patch and a pale, torn scarf over his shoulders. */
+function drawEyePatch(pen: Pen) {
+  box(pen, -0.16, -0.575, 0.32, 0.03, INK);
+  circle(pen, 0.07, -0.55, 0.055, INK);
+  box(pen, -0.2, -0.33, 0.4, 0.08, "#e7d3a6");
+  box(pen, 0.08, -0.28, 0.08, 0.2, "#e7d3a6");
+}
+
+/** Coyote Kate: a long red braid. */
+function drawBraid(pen: Pen) {
+  for (const [i, y] of [-0.44, -0.34, -0.24, -0.14].entries()) {
+    circle(pen, -0.17 - i * 0.03, y, 0.07, INK);
+    circle(pen, -0.17 - i * 0.03, y, 0.045, "#d8562f");
+  }
+}
+
+/** Big Mule: a beard, and the ears of a mule on his hat. */
+function drawMuleEars(pen: Pen) {
+  oval(pen, 0, -0.4, 0.28, 0.24, "#6b4428");
+  for (const side of [-1, 1]) {
+    oval(pen, side * 0.12, -0.87, 0.13, 0.36, INK);
+    oval(pen, side * 0.12, -0.87, 0.06, 0.26, "#d9a48a");
+  }
+}
+
+/** Midnight Jack: a cape that flies behind him, and a skull for a face. */
+function drawCape(pen: Pen, swing: number) {
+  pen.beginPath();
+  pen.moveTo(0.05, -0.42);
+  pen.lineTo(-0.62, -0.3 + swing * 0.06);
+  pen.lineTo(-0.55, 0.02 + swing * 0.06);
+  pen.lineTo(0.05, 0.02);
+  pen.fillStyle = "#5a3f8f";
+  pen.fill();
+  pen.lineWidth = 0.05;
+  pen.strokeStyle = INK;
+  pen.stroke();
+}
+
+function drawSkull(pen: Pen) {
+  circle(pen, 0, -0.52, 0.15, "#f4efe4");
+  for (const x of [-0.06, 0.06]) circle(pen, x, -0.53, 0.04, INK);
+  for (const x of [-0.05, 0, 0.05]) box(pen, x - 0.01, -0.44, 0.02, 0.06, INK);
+}
+
+/** Iron Ike: three spikes on his bucket and a rivet on each shoulder. */
+function drawSpikes(pen: Pen) {
+  for (const x of [-0.14, 0, 0.14]) {
+    pen.beginPath();
+    pen.moveTo(x - 0.07, -0.85);
+    pen.lineTo(x, -1.05);
+    pen.lineTo(x + 0.07, -0.85);
+    pen.closePath();
+    pen.fillStyle = "#e0b04a";
+    pen.fill();
+    pen.lineWidth = 0.04;
+    pen.strokeStyle = INK;
+    pen.stroke();
+  }
+  for (const x of [-0.22, 0.22]) circle(pen, x, -0.3, 0.06, "#e0b04a");
+}
+
+/** Stagecoach Sal: she stands on the roof, with a flag. */
+function drawSal(pen: Pen) {
+  box(pen, -0.62, -1.62, 0.05, 0.64, INK);
+  box(pen, -0.94, -1.6, 0.34, 0.24, INK);
+  box(pen, -0.91, -1.57, 0.28, 0.18, "#c23b2e");
+  pen.save();
+  pen.translate(-0.1, -1);
+  pen.scale(0.8, 0.8);
+  drawPerson(pen, "#2f6f73", "#f0d79c");
+  drawScarf(pen);
+  pen.restore();
+}
+
+/** Doc Rattlesnake: his snake winds around the hat. */
+function drawSnake(pen: Pen) {
+  pen.lineCap = "round";
+  pen.lineJoin = "round";
+  for (const [width, color] of [[0.13, INK], [0.07, "#b9d047"]] as const) {
+    pen.beginPath();
+    pen.moveTo(-0.2, -0.72);
+    pen.lineTo(0.19, -0.8);
+    pen.lineTo(-0.19, -0.9);
+    pen.lineTo(0.3, -1.0);
+    pen.lineWidth = width;
+    pen.strokeStyle = color;
+    pen.stroke();
+  }
+  circle(pen, 0.3, -1.02, 0.025, INK);
 }
 
 /** The scarf hides the lower half of the face. */

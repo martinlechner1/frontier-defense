@@ -67,11 +67,91 @@
     "name": "Gang leader",
     "description": "The boss. His breastplate takes 20 off every hit, and he steals 500 dollars.",
     "look": { "sprite": "leader", "color": "#1f1b24" },
-    "health": 1700,
+    "health": 2200,
     "speed": 0.5,
     "bounty": 60,
     "theft": 500,
     "boss": true,
     "armour": 20
+  },
+  {
+    "id": "dusty-dan",
+    "name": "Dusty Dan",
+    "description": "Leads the Drifters. Takes a lot of lead.",
+    "look": { "sprite": "dan", "color": "#8a6a45" },
+    "health": 1500,
+    "speed": 0.65,
+    "bounty": 40,
+    "theft": 350,
+    "boss": true
+  },
+  {
+    "id": "coyote-kate",
+    "name": "Coyote Kate",
+    "description": "Leads the Coyotes. Fast for a boss.",
+    "look": { "sprite": "kate", "color": "#a8452f" },
+    "health": 1350,
+    "speed": 0.75,
+    "bounty": 40,
+    "theft": 350,
+    "boss": true
+  },
+  {
+    "id": "big-mule",
+    "name": "Big Mule",
+    "description": "Leads the Mule Gang. The toughest of all, but very slow.",
+    "look": { "sprite": "mule", "color": "#6d5a48" },
+    "health": 1900,
+    "speed": 0.42,
+    "bounty": 40,
+    "theft": 350,
+    "boss": true
+  },
+  {
+    "id": "midnight-jack",
+    "name": "Midnight Jack",
+    "description": "Leads the Night Riders and brings more of them along.",
+    "look": { "sprite": "jack", "color": "#23202c" },
+    "health": 1350,
+    "speed": 0.7,
+    "bounty": 40,
+    "theft": 350,
+    "boss": true
+  },
+  {
+    "id": "iron-ike",
+    "name": "Iron Ike",
+    "description": "Leads the Iron Brothers. His plate takes 5 off every hit.",
+    "look": { "sprite": "ike", "color": "#98a2ab" },
+    "health": 1400,
+    "speed": 0.6,
+    "bounty": 40,
+    "theft": 350,
+    "boss": true,
+    "armour": 5
+  },
+  {
+    "id": "stagecoach-sal",
+    "name": "Stagecoach Sal",
+    "description": "Leads the Stage Robbers. Eight bandits sit in her coach.",
+    "look": { "sprite": "sal", "color": "#7b2f45" },
+    "health": 1350,
+    "speed": 0.6,
+    "bounty": 40,
+    "theft": 350,
+    "boss": true,
+    "passengers": { "bandit": "bandit", "count": 8 }
+  },
+  {
+    "id": "doc-rattlesnake",
+    "name": "Doc Rattlesnake",
+    "description": "Leads the Medicine Show. Heals everyone around him.",
+    "look": { "sprite": "rattlesnake", "color": "#4f7a2a" },
+    "health": 1350,
+    "speed": 0.65,
+    "bounty": 40,
+    "theft": 350,
+    "boss": true,
+    "healing": { "amount": 50, "interval": 2, "radius": 2.2 }
   }
 ]

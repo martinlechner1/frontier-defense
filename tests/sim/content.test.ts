@@ -198,12 +198,23 @@ const cases: [string, (f: Files) => void, string][] = [
   ["refund share", (f) => f.round.refundShare = 1, '"refundShare" must be between 0 and 1'],
 ];
 
+const wanted = (f: ReturnType<typeof gameFiles>, groups: { bandit: string }[]) =>
+  Object.assign(f.gangs[0]!, {
+    wanted: groups.map((group) => ({ count: 1, interval: 1, delay: 0, ...group })),
+  });
 const runCases: [string, (f: ReturnType<typeof gameFiles>) => void, string][] = [
   ["map name", (f) => f.maps[0]!.name = "", 'maps.json, entry 1 ("plain"): "name" must be a text'],
   ["map colour", (f) => f.maps[0]!.look.ground = "red", 'look: "ground" must be a colour'],
   ["scenery", (f) => f.maps[0]!.look.scenery = "sea", 'look: "scenery" must be one of'],
   ["cash of a stop", (f) => f.run.stops[2]!.cash = 0, 'run.json, stop 3: "cash" must be a whole'],
   ["strength", (f) => f.run.stops[5]!.strength = 0, 'stop 6: "strength" must be greater than 0'],
+  ["boss health", (f) => f.run.stops[1]!.bossHealth = 0, 'stop 2: "bossHealth" must be greater'],
+  ["wanted group", (f) => wanted(f, [{ bandit: "ghost" }]), '"ghost" does not exist'],
+  [
+    "wanted without a boss",
+    (f) => wanted(f, [{ bandit: "bandit" }]),
+    'gangs.json, entry 1 ("gang"), wanted: must have exactly one boss',
+  ],
   ["number of stops", (f) => f.run.stops.pop(), "must have exactly 6 stops"],
   ["wanted strength", (f) => f.run.wantedStrength = 0, '"wantedStrength" must be greater than 0'],
   [

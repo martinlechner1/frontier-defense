@@ -1,9 +1,13 @@
 import { assert, assertEquals } from "@std/assert";
 import { linesOf, STOPS } from "../../src/sim/content.ts";
+import { type Stop, wavesOf } from "../../src/sim/overworld.ts";
 import { shippedContent } from "./play.ts";
 
 const { bandits, gangs, run } = shippedContent();
 const bandit = (id: string) => bandits.find((b) => b.id === id)!;
+/** One for each gang that can be wanted. */
+const wantedBosses = gangs.flatMap((gang) => gang.wanted ?? [])
+  .map((group) => bandit(group.bandit)).filter((type) => type.boss);
 /** The first stop at which an outlaw can appear. */
 const firstStopOf = (id: string) =>
   Math.min(
@@ -12,7 +16,8 @@ const firstStopOf = (id: string) =>
   );
 
 Deno.test("new outlaws appear gradually (FR-006 of 003)", () => {
-  assertEquals(bandits.map((b) => [b.id, firstStopOf(b.id)]), [
+  const ordinary = bandits.filter((b) => !wantedBosses.includes(b));
+  assertEquals(ordinary.map((b) => [b.id, firstStopOf(b.id)]), [
     ["bandit", 1],
     ["rider", 1],
     ["brute", 1],
@@ -63,7 +68,73 @@ Deno.test("both base towers can be bought at the first stop, or several gunsling
 Deno.test("armour takes at most half of a gunslinger's shot, so that every path has an answer", () => {
   const { effect } = shippedContent().towers[0]!;
   assert(effect.kind === "damage");
-  for (const { name, armour = 0, boss } of shippedContent().bandits) {
-    if (!boss) assert(armour <= effect.amount / 2, name);
+  for (const { id, name, armour = 0 } of shippedContent().bandits) {
+    if (id !== "leader") assert(armour <= effect.amount / 2, name);
+  }
+});
+
+/** Every battle that the overworld can offer. */
+const battles = gangs.flatMap((gang) =>
+  run.stops.flatMap((_, column) => {
+    if (column + 1 < gang.from || column + 1 > gang.to) return [];
+    const kinds = column === STOPS - 1
+      ? ["hideout" as const]
+      : column === 0
+      ? ["skirmish" as const]
+      : ["skirmish" as const, "wanted" as const];
+    return kinds.map((kind) => {
+      const waves = kind === "hideout" ? run.waves.hideout : run.waves[kind][1];
+      const battle = { gang: gang.id, map: "prairie", waves };
+      const stop: Stop = { id: 0, column, row: 0, kind, next: [], offers: [], gold: 0, battle };
+      return { name: `${kind} against ${gang.id} at stop ${column + 1}`, column, kind, stop };
+    });
+  })
+);
+
+Deno.test("every wave is harder than the one before (FR-002 of 006)", () => {
+  for (const { name, stop } of battles) {
+    const totals = wavesOf(shippedContent(), stop).map((wave) =>
+      wave.reduce((sum, { bandit: id, count, toughness = 1 }) => {
+        const { health, passengers } = bandit(id);
+        const inside = passengers ? passengers.count * bandit(passengers.bandit).health : 0;
+        return sum + count * (health * toughness + inside);
+      }, 0)
+    );
+    assert(totals.every((total, i) => i === 0 || total > totals[i - 1]!), `${name}: ${totals}`);
+  }
+});
+
+Deno.test("each gang has its own boss, only in the last wave when wanted (FR-003 of 006)", () => {
+  assertEquals(wantedBosses.length, gangs.filter((gang) => gang.from < STOPS).length);
+  assertEquals(new Set(wantedBosses).size, wantedBosses.length);
+  for (const { name, kind, stop } of battles) {
+    const bosses = wavesOf(shippedContent(), stop).map((wave) =>
+      wave.filter((group) => wantedBosses.includes(bandit(group.bandit)))
+        .reduce((sum, group) => sum + group.count, 0)
+    );
+    assertEquals(bosses.slice(0, -1).filter((count) => count > 0), [], name);
+    assertEquals(bosses.at(-1), kind === "wanted" ? 1 : 0, name);
+  }
+});
+
+Deno.test("bosses have five times the health of a brute, and more at later stops (FR-004 of 006)", () => {
+  for (const { name, health } of wantedBosses) assert(health >= 5 * bandit("brute").health, name);
+  const factors = run.stops.slice(1, -1).map((stop) => stop.bossHealth);
+  assert(factors.every((factor, i) => factor >= 1 && (i === 0 || factor > factors[i - 1]!)));
+});
+
+Deno.test("bosses look and fight differently (FR-005 of 006)", () => {
+  const { length } = wantedBosses;
+  assertEquals(new Set(wantedBosses.map((boss) => boss.look.sprite)).size, length);
+  const traits = wantedBosses.map(({ health, speed, armour, healing, passengers }) =>
+    JSON.stringify([health, speed, armour, healing, passengers])
+  );
+  assertEquals(new Set(traits).size, length);
+});
+
+Deno.test("a wanted boss steals more than others and less than the leader (FR-007 of 006)", () => {
+  const ordinary = Math.max(...bandits.filter((b) => !b.boss).map((b) => b.theft));
+  for (const { name, theft } of wantedBosses) {
+    assert(theft > ordinary && theft < bandit("leader").theft, name);
   }
 });

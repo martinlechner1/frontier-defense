@@ -135,11 +135,15 @@ export function createJourney(content: Content, actions: JourneyActions): Journe
     }
     const gang = content.gangs.find((gang) => gang.id === stop.battle?.gang);
     const map = content.maps.find((map) => map.id === stop.battle?.map);
-    element("stop-title").textContent = gang
+    // The poster names the boss, and the line below his gang.
+    const boss = stop.kind === "wanted" && outlawsAt(stop).find((type) => type.boss);
+    element("stop-title").textContent = boss
+      ? `Wanted: ${boss.name}`
+      : gang
       ? `${KIND_NAMES[stop.kind]}: ${gang.name}`
       : KIND_NAMES[stop.kind];
     element("stop-place").textContent = map
-      ? `${stop.battle!.waves} waves at ${map.name}`
+      ? `${stop.battle!.waves} waves at ${map.name}${boss ? ` against the ${gang!.name}` : ""}`
       : "No battle, just a good trade.";
     outlaws.replaceChildren(
       ...outlawsAt(stop).map((type) => {

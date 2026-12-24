@@ -12,7 +12,7 @@ import {
   drawFire,
   drawRope,
   drawTower,
-  HEALTH_HEIGHTS,
+  healthHeight,
   INK,
   oval,
   type Pen,
@@ -235,9 +235,10 @@ export function createRenderer(canvas: HTMLCanvasElement, firstMap: GameMap): Re
         if (isSlowed(round, bandit)) drawCaught(pen, at);
       }
       for (const { bandit, at } of walking) {
-        if (bandit.health < bandit.type.health || bandit.type.boss) {
-          const top = at.y - HEALTH_HEIGHTS[bandit.type.look.sprite];
-          drawHealth(pen, at.x, top, bandit.health / bandit.type.health);
+        if (bandit.health < bandit.maxHealth || bandit.type.boss) {
+          // Stays on the map, even if a tall boss does not fit.
+          const top = Math.max(0.08, at.y - healthHeight(bandit.type.look.sprite));
+          drawHealth(pen, at.x, top, bandit.health / bandit.maxHealth);
         }
       }
       effects = effects.filter((effect) => now < effect.start + effect.duration);

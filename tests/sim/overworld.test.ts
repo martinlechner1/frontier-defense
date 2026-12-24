@@ -124,3 +124,29 @@ Deno.test("the number of outlaws grows with the strength of the stop, but not th
   const boss = contentFrom({ ...game, bandits: [{ ...rawFiles().bandits[0], boss: true }] });
   assertEquals(wavesOf(boss, stop as Stop)[0]![0]!.count, 4);
 });
+
+Deno.test("a wanted boss and his escort join only the last wave of a wanted gang (006)", () => {
+  const raw = rawFiles();
+  raw.waves = [1, 2, 3].map((count) => [{ bandit: "bandit", count, interval: 1, delay: 0 }]);
+  const game = gameFiles(raw);
+  const boss = { bandit: "dan", count: 1, interval: 1, delay: 3 };
+  const escort = { bandit: "bandit", count: 4, interval: 3, delay: 5 };
+  game.run.wantedStrength = 1;
+  game.run.waves = { skirmish: [2, 2], wanted: [2, 2], hideout: 1 };
+  game.run.stops.forEach((stop, i) => Object.assign(stop, { strength: 4, bossHealth: i + 1 }));
+  const content = contentFrom({
+    ...game,
+    bandits: [...raw.bandits, { ...raw.bandits[0], id: "dan", boss: true }],
+    gangs: [{ ...game.gangs[0], wanted: [boss, escort] }],
+  });
+  const battle = { gang: "gang", map: "plain", waves: 2 };
+  const waves = (kind: string) => wavesOf(content, { kind, column: 2, battle } as Stop);
+  const last = { bandit: "bandit", count: 8, interval: 0.5, delay: 0 };
+  assertEquals(waves("skirmish")[1], [last]);
+  assertEquals(waves("wanted")[0]!.length, 1);
+  assertEquals(waves("wanted")[1], [
+    last,
+    { ...boss, toughness: 3 },
+    { ...escort, count: 16, interval: 1.5 },
+  ]);
+});

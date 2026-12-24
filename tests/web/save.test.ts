@@ -55,6 +55,7 @@ Deno.test("a saved run that no longer fits the game is reported and removed", ()
     broken((run) => run.path = [99]),
     broken((run) => run.stops[0]!.battle!.gang = "ghosts"),
     broken((run) => run.stops[0]!.battle!.map = "moon"),
+    broken((run) => (run.stops[0]!.battle as { waves: number }).waves = 3),
     broken((run) => run.stops[0]!.offers[0] = { kind: "line", towers: ["cannon"] }),
     broken((run) => run.stops.pop()),
   ];

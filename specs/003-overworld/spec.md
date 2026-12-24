@@ -193,7 +193,8 @@ different trails and building spots.
 **Battles**
 
 - **FR-015**: There MUST be at least four different battle maps.
-- **FR-016**: A battle MUST have 3 to 5 waves. All other battle rules stay as they are.
+- **FR-016**: A battle MUST have 3 to 5 waves. All other battle rules stay as they are. *Replaced by
+  FR-001 of `006-longer-battles`: 6, 8 or 10 waves.*
 
 **Display and content**
 
@@ -213,7 +214,8 @@ different trails and building spots.
 
 ### Measurable Outcomes
 
-- **SC-001**: A won run takes 30 to 40 minutes at normal speed.
+- **SC-001**: A won run takes 30 to 40 minutes at normal speed. *Replaced by SC-002 of
+  `006-longer-battles`: 40 to 50 minutes.*
 - **SC-002**: At least three clearly different sets of unlocks can win a run.
 - **SC-003**: In 100 created overworlds, every path fulfils FR-001 to FR-003 and FR-009.
 - **SC-004**: Neither always choosing wanted gangs nor always avoiding them wins every time.

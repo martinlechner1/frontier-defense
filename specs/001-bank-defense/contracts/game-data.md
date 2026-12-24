@@ -83,10 +83,14 @@ first bandit of the group. A battle uses the first waves of its gang.
     "name": "Dusty Drifters",
     "from": 1,
     "to": 2,
-    "waves": [[{ "bandit": "bandit", "count": 6, "interval": 1.5, "delay": 0 }]]
+    "waves": [[{ "bandit": "bandit", "count": 11, "interval": 1.73, "delay": 0 }]],
+    "wanted": [{ "bandit": "dusty-dan", "count": 1, "interval": 1, "delay": 4 }]
   }
 ]
 ```
+
+`wanted` is optional: a gang without it is never wanted before the hideout. Its groups join the last wave
+of a wanted battle: exactly one boss, and others as his escort.
 
 The strength of a stop multiplies `count`, except for bosses. With four times as many bandits, they
 come twice as close together and for twice as long.
@@ -116,10 +120,10 @@ come twice as close together and for twice as long.
   "vault": 1000,
   "refundShare": 0.7,
   "interest": { "share": 0.1, "limit": 50 },
-  "stops": [{ "cash": 300, "strength": 2 }],
+  "stops": [{ "cash": 400, "strength": 1.3, "bossHealth": 1 }],
   "wantedStrength": 1.15,
-  "waves": { "skirmish": [3, 4], "wanted": [4, 5], "hideout": 5 },
-  "gold": { "wanted": 250, "town": 350, "instead": 100 },
+  "waves": { "skirmish": [6, 6], "wanted": [8, 8], "hideout": 10 },
+  "gold": { "wanted": 350, "town": 450, "instead": 100 },
   "bonuses": [
     { "id": "purse", "name": "Fat purse", "description": "More cash.", "cash": 100 },
     { "id": "banker", "name": "Friendly banker", "description": "More interest.", "interest": 0.05 }
@@ -130,7 +134,7 @@ come twice as close together and for twice as long.
 | Field | Meaning |
 |-------|---------|
 | `interest` | After every wave but the last, the player receives this share of the unspent cash, up to the limit. |
-| `stops` | Exactly 6: the starting cash and the strength at each stop of a path. The example shows only one. |
+| `stops` | Exactly 6: the starting cash, the strength and `bossHealth`, which multiplies the health of a wanted boss, at each stop of a path. The example shows only one. |
 | `wantedStrength` | Multiplies the strength for wanted gangs |
 | `waves` | The smallest and the largest number of waves |
 | `gold` | For the vault: for a wanted gang, offered in towns, and instead of an unlock that is already owned |
@@ -149,7 +153,7 @@ data/towers.json, entry 2 ("sharpshooter"): "range" must be greater than 0, but 
 |------|------------|
 | Required fields exist and have the right type. Unknown fields are errors, to catch typing mistakes. | all files |
 | Ids are unique within their list, for towers within the whole tree | towers, bandits, maps, gangs, bonuses, spots of a map |
-| Greater than 0 | range, cooldown, health, speed, radius, amount, duration, interval, armour, width, height |
+| Greater than 0 | range, cooldown, health, bossHealth, speed, radius, amount, duration, interval, armour, width, height |
 | Whole number greater than 0 | price, count, theft, cash, vault, bountyFactor, targets, interest limit |
 | Whole number of at least 0 | bounty |
 | At least 0 | flightTime, delay |
@@ -157,7 +161,8 @@ data/towers.json, entry 2 ("sharpshooter"): "range" must be greater than 0, but 
 | Interest share with all bonuses less than 1 - refundShare | run |
 | The bandit type exists | gangs, passengers |
 | At least one entry, if the list exists | upgrades |
-| At least one group per wave, and as many waves as the longest battle | gangs |
+| At least one group per wave, and as many waves as the longest battle of the gang | gangs |
+| Exactly one boss, and he comes alone | `wanted` of a gang |
 | At least one gang for every stop | gangs |
 | Exactly 6 stops | run |
 | At least two trail points, no two equal points in a row | maps |
@@ -171,10 +176,12 @@ reaches a player.
 
 These are properties of this game version, not of the format. Tests check them:
 
-- There are two base towers, seven bandit types and at least four maps.
+- There are two base towers, seven bandit types, seven wanted bosses and at least four maps.
 - The tree is the one in User Story 2 of `003-overworld`.
 - The gunslinger is cheaper and shoots faster than the dynamite thrower.
 - The marksman and what he becomes have the longest ranges. The buffalo hunter has the hardest hit.
 - Shotgun Pete and what he becomes hit several bandits, at a shorter range than the gunslinger.
+- Every wave is harder than the one before. A wanted boss has at least five times the health of a brute,
+  and steals more than any ordinary outlaw and less than the gang leader (`006-longer-battles`).
 - Battles become harder with every stop, and only the gang at the hideout has the gang leader.
 - The rider is faster and weaker than the bandit, and the brute slower and tougher (FR-007).
