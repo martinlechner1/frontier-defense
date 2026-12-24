@@ -46,6 +46,9 @@ in, then a bonus, then gold.
   nothing.
 - `skirmishStrength` does the same for skirmishes and ambushes. It was added when the owner found normal
   waves too easy. More health for all outlaws would have hit the hideout as well.
+- `waveGrowth` makes outlaws tougher during a battle. Without it, a player who buys well lost nothing after
+  the third wave of a skirmish: more outlaws also bring more bounties, which pay for the next tower. It
+  covers the whole battle instead of each wave, so that 8 waves and 15 waves end equally tough.
 
 ## Display (`src/web/`)
 

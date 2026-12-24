@@ -1,7 +1,7 @@
 /**
  * Learns what situations in a run are worth: plays runs, compares what was known at each stop with how
  * the run ended, and uses the result to choose better in the next round.
- * Usage: deno run --allow-read --allow-write=scripts/ai scripts/ai/train-runs.ts rounds seconds tries
+ * Usage: deno run --allow-read --allow-write=scripts/ai scripts/ai/train-runs.ts rounds seconds
  */
 
 import { createPool } from "./pool.ts";
@@ -10,7 +10,7 @@ import { type Facts, type Report, valueOf, type Values } from "./runner.ts";
 const CORES = 10;
 /** Keeps facts that are rarely seen from getting extreme values. */
 const CAUTION = 8;
-const [rounds = 3, seconds = 60, tries = 1] = Deno.args.map(Number);
+const [rounds = 3, seconds = 60] = Deno.args.map(Number);
 const file = (name: string) => new URL(`./${name}.json`, import.meta.url);
 const { habits } = JSON.parse(Deno.readTextFileSync(file("habits")));
 const pool = createPool(CORES);
@@ -48,13 +48,14 @@ function learn(samples: { facts: Facts; result: number }[]): Values {
 }
 
 let values: Values | undefined;
+/** What was learned last is not always best, as a player who nearly always wins sees few mistakes. */
+let best: { values: Values; won: number } | undefined;
 const batches: Report[][] = [];
 for (let round = 0; round < rounds; round++) {
   const until = Date.now() + seconds * 1000;
   const style = {
     habits,
     ...(values && { values }),
-    tries,
     curiosity: values ? 0.2 : 1,
   };
   const reports = (await Promise.all(Array.from({ length: CORES }, (_, i) =>
@@ -70,6 +71,8 @@ for (let round = 0; round < rounds; round++) {
   const samples = batches.slice(-3).flat().flatMap((report) =>
     report.facts.map((facts) => ({ facts, result: success(report) }))
   );
+  const share = reports.filter((report) => report.won).length / reports.length;
+  if (values && share > (best?.won ?? 0)) best = { values, won: share };
   values = learn(samples);
   const middle = samples.reduce((sum, { result }) => sum + result, 0) / samples.length;
   const spread = samples.reduce((sum, { result }) => sum + (result - middle) ** 2, 0);
@@ -77,12 +80,11 @@ for (let round = 0; round < rounds; round++) {
     (sum, { facts, result }) => sum + (result - valueOf(facts, values!)) ** 2,
     0,
   );
-  const won = reports.filter((report) => report.won).length / reports.length;
   console.log(
-    `round ${round + 1}: ${reports.length} runs, won ${(won * 100).toFixed(0)}%, ` +
+    `round ${round + 1}: ${reports.length} runs, won ${(share * 100).toFixed(0)}%, ` +
       `explains ${(100 - 100 * rest / spread).toFixed(0)}% of ${samples.length} situations`,
   );
-  const sorted = Object.entries(values).sort((a, b) => b[1] - a[1])
+  const sorted = Object.entries(best?.values ?? values).sort((a, b) => b[1] - a[1])
     .map(([name, value]) => [name, Math.round(value * 1e4) / 1e4]);
   Deno.writeTextFileSync(
     file("values"),

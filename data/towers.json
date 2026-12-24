@@ -168,7 +168,7 @@
               "kind": "blast",
               "amount": 45,
               "radius": 1.6,
-              "fire": { "amount": 11, "interval": 0.5, "duration": 3 }
+              "fire": { "amount": 9, "interval": 0.5, "duration": 3 }
             }
           }
         ]

@@ -20,11 +20,13 @@
     { "cash": 470, "strength": 2.25, "bossHealth": 1 }
   ],
   "levels": [{ "power": 1.4, "range": 1.08 }, { "power": 1.9, "range": 1.16 }],
-  "skirmishStrength": 1.2,
-  "wantedStrength": 1.45,
-  "waves": { "skirmish": [6, 6], "wanted": [8, 8], "hideout": 10 },
-  "gold": { "wanted": 400, "camp": 450, "instead": 100 },
-  "prices": { "first": 120, "second": 180, "bonus": 100 },
+  "waveGrowth": 1.1,
+  "skirmishStrength": 1.1,
+  "wantedStrength": 1.35,
+  "waves": { "skirmish": [8, 8], "wanted": [15, 15], "hideout": 15 },
+  "gold": { "camp": 450, "doctor": 300 },
+  "nuggets": { "skirmish": 40, "wanted": 90, "clean": 20, "instead": 40 },
+  "prices": { "first": 90, "second": 140, "bonus": 70, "buff": 150, "doctor": 60 },
   "frequency": { "skirmish": 40, "wanted": 22, "town": 12, "camp": 10, "mystery": 16 },
   "ambush": 0.25,
   "bonuses": [

@@ -3,7 +3,6 @@ import { type Content, STOPS, validateContent } from "../sim/content.ts";
 import { apply, createRound, isOver, type Round, step } from "../sim/round.ts";
 import {
   battleOf,
-  canAfford,
   type Choice,
   choicesAt,
   choose,
@@ -12,6 +11,7 @@ import {
   finishBattle,
   giveUp,
   leave,
+  obstacleTo,
   type Run,
   travel,
 } from "../sim/run.ts";
@@ -21,11 +21,12 @@ import { drawTowerPortrait } from "./figures.ts";
 import { createHud } from "./hud.ts";
 import { createJourney } from "./journey.ts";
 import { optionsFor } from "./options.ts";
-import { dollars, element } from "./page.ts";
+import { dollars, element, nuggets } from "./page.ts";
 import { measureFrames } from "./perf.ts";
 import { createRenderer } from "./render.ts";
 import {
   buffDescription,
+  buffTargets,
   choiceDescription,
   choiceName,
   rewardName,
@@ -125,13 +126,15 @@ function startGame(content: Content) {
     const stop = currentStop(run)!;
     const choices = choicesAt(content, run, stop);
     const event = content.events.find((event) => event.id === stop.event);
-    const vault = `The vault holds ${dollars(run.vault)}.`;
+    const owned = `You have ${nuggets(run.nuggets)} nuggets, and the vault holds ${
+      dollars(run.vault)
+    }.`;
     const [title, text] = event
-      ? [event.name, `${event.text} ${vault}`]
+      ? [event.name, `${event.text} ${owned}`]
       : stop.kind === "town"
-      ? ["Welcome to town", `You pay with gold from the vault. ${vault}`]
+      ? ["Welcome to town", owned]
       : stop.kind === "camp"
-      ? ["A quiet night", vault]
+      ? ["A quiet night", owned]
       : [choices.length > 1 ? "Choose your reward" : "Your reward", ""];
     const buttons = choices.map((choice, i) => {
       const [first] = choice.gains;
@@ -139,7 +142,7 @@ function startGame(content: Content) {
       return {
         name: choiceName(content, choice),
         description: choiceDescription(content, choice),
-        isDisabled: !canAfford(run, choice),
+        isDisabled: obstacleTo(content, run, choice) !== undefined,
         ...(tower && { draw: (canvas: HTMLCanvasElement) => drawTowerPortrait(canvas, tower) }),
         choose: () => take(choice, i),
       };
@@ -152,14 +155,38 @@ function startGame(content: Content) {
     dialog.open(title, text, [...buttons, { name: "Ride on", choose: rideOn }]);
   }
 
-  function take({ bet }: Choice, index: number) {
+  /** The gunsmith asks for a tower type first. */
+  function askForTower({ gains: [gain], towers = [] }: Choice, index: number) {
+    if (gain?.kind !== "buff") return;
+    const targets = buffTargets(content, gain.buff, towers).map(({ type, name, description }) => ({
+      name,
+      description,
+      draw: (canvas: HTMLCanvasElement) => drawTowerPortrait(canvas, type),
+      choose() {
+        choose(content, run, index, type.id);
+        goOn();
+      },
+    }));
+    dialog.open(
+      `${rewardName(content, gain)} for which tower?`,
+      "It counts for all of this type.",
+      [
+        ...targets,
+        { name: "Back", choose: offerChoices },
+      ],
+    );
+  }
+
+  function take(choice: Choice, index: number) {
+    if (choice.towers) return askForTower(choice, index);
+    const { bet } = choice;
     const result = choose(content, run, index);
     if (!result.ok || !bet || !("isWon" in result)) return goOn();
     // Saved at once, so that closing the game does not undo it.
     writeRun(store, run);
     dialog.open(
       result.isWon ? "You won!" : "No luck this time",
-      result.isWon ? `${dollars(bet.gold)} go into the vault.` : "The gold is gone.",
+      result.isWon ? `You get ${nuggets(bet.nuggets)} nuggets.` : "You leave with nothing.",
       [{ name: "Ride on", choose: goOn }],
     );
   }
@@ -184,7 +211,7 @@ function startGame(content: Content) {
   /** Ends the battle in the run at once, so that closing the game does not undo it. */
   function endBattle({ vault }: Round) {
     const before = run.vault;
-    finishBattle(content, run, vault);
+    const pay = finishBattle(content, run, vault);
     writeRun(store, run);
     const stolen = before - vault;
     const isLost = run.phase === "lost";
@@ -193,8 +220,8 @@ function startGame(content: Content) {
       : stolen === 0
       ? "Not a single dollar was stolen."
       : `They got away with ${dollars(stolen)}.`;
-    const added = run.vault - vault;
-    const bounty = added > 0 ? ` A bounty of ${dollars(added)} goes into the vault.` : "";
+    const extra = pay.extra > 0 ? `, and ${nuggets(pay.extra)} more for a clean battle` : "";
+    const bounty = pay.nuggets > 0 ? ` You earn ${nuggets(pay.nuggets)} nuggets${extra}.` : "";
     const buff = !isLost && currentStop(run)!.kind === "wanted" && run.buffs.at(-1);
     const stronger = buff ? ` For the rest of this run: ${buffDescription(content, buff)}.` : "";
     dialog.open(isLost ? "The vault is empty" : "The bank is safe!", text + bounty + stronger, [

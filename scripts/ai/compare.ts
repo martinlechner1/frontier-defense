@@ -1,7 +1,8 @@
 /**
  * Compares players on the same runs.
  * Usage: deno run --allow-read scripts/ai/compare.ts seconds player...
- * Players: random, fast, fast+paths, or a number of tries for each battle, with or without +paths.
+ * Players: random (of the tests), buyer (buys as learned, but chooses paths at random) and pro (chooses
+ * everything as learned). All of them play each battle once and without knowing its waves, like a human.
  */
 
 import { createPool } from "./pool.ts";
@@ -15,16 +16,15 @@ const read = (name: string) =>
 
 const { habits } = read("habits");
 for (const player of players) {
-  const [how, paths] = player.split("+");
+  if (!["random", "buyer", "pro"].includes(player)) throw new Error(`no player "${player}"`);
   const until = Date.now() + Number(seconds) * 1000;
   const reports = (await Promise.all(Array.from({ length: CORES }, (_, i) => {
     // Seeds that no training ever uses.
     const range = { first: 900_000_000 + i, every: CORES, count: 1e6, until };
-    if (how === "random") return pool.run<Report[]>({ kind: "random", ...range });
+    if (player === "random") return pool.run<Report[]>({ kind: "random", ...range });
     const style: Style = {
       habits,
-      ...(paths && { values: read("values") }),
-      tries: how === "fast" ? 1 : Number(how),
+      ...(player === "pro" && { values: read("values") }),
       curiosity: 0,
     };
     return pool.run<Report[]>({ kind: "runs", style, ...range });

@@ -328,23 +328,16 @@ button:focus-visible {
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
-  touch-action: pan-x pan-y;
+  touch-action: pan-x;
   scrollbar-width: thin;
   scrollbar-color: var(--wood) transparent;
 }
 
-/* Longer than most screens. The way leads to the right, or down on an upright screen. */
+/* Wider than most screens. The way leads to the right, also on an upright screen. */
 #frontier-map {
   position: relative;
   width: max(100%, 1090px);
   height: 100%;
-}
-
-@media (orientation: portrait) {
-  #frontier-map {
-    width: 100%;
-    height: max(100%, 1180px);
-  }
 }
 
 #trails {
@@ -537,6 +530,8 @@ button:focus-visible {
   height: fit-content;
   max-height: 96%;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--wood) transparent;
   touch-action: pan-y;
   padding: 16px;
   border: 3px solid var(--ink);
@@ -560,6 +555,17 @@ button:focus-visible {
 #dialog-choices {
   display: grid;
   gap: 8px;
+}
+
+/* A town and the gunsmith have more to offer than fits below each other on a phone in landscape. */
+@media (orientation: landscape) {
+  #dialog:has(#dialog-choices button:nth-child(4)) {
+    width: min(720px, 94%);
+  }
+
+  #dialog-choices:has(button:nth-child(4)) {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 #dialog-choices button {

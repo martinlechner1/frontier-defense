@@ -67,7 +67,7 @@
     "name": "Gang leader",
     "description": "The boss. His breastplate takes 20 off every hit, and he steals 500 dollars.",
     "look": { "sprite": "leader", "color": "#1f1b24" },
-    "health": 3200,
+    "health": 2600,
     "speed": 0.5,
     "bounty": 60,
     "theft": 500,

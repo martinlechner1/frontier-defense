@@ -224,6 +224,8 @@ const runCases: [string, (f: ReturnType<typeof gameFiles>) => void, string][] = 
   ["number of stops", (f) => f.run.stops.pop(), "must have exactly 15 stops"],
   ["price in town", (f) => f.run.prices.second = 0, 'prices: "second" must be a whole number'],
   ["gold of a camp", (f) => f.run.gold.camp = 0, 'gold: "camp" must be a whole number'],
+  ["pay", (f) => f.run.nuggets.clean = -1, 'nuggets: "clean" must be a whole number'],
+  ["price of a doctor", (f) => f.run.prices.doctor = 0, 'prices: "doctor" must be a whole number'],
   ["frequency", (f) => f.run.frequency.town = -1, 'frequency: "town" must be at least 0'],
   ["buff", (f) => f.run.buffs[0]!.power = 0, 'buff 1 ("power"): "power" must be greater than 0'],
   [
@@ -235,11 +237,11 @@ const runCases: [string, (f: ReturnType<typeof gameFiles>) => void, string][] = 
   ["event name", (f) => f.events[0]!.name = "", 'events.json, entry 1 ("cards"): "name" must be'],
   [
     "event with one choice",
-    (f) => f.events[0]!.choices.splice(0, 3),
+    (f) => f.events[0]!.choices.splice(0, 4),
     'events.json, entry 1 ("cards"): must have at least 2 choices',
   ],
   [
-    "event that always costs gold",
+    "event that always costs something",
     (f) => f.events[0]!.choices.splice(2),
     'events.json, entry 1 ("cards"): must have a choice without a cost',
   ],
@@ -253,6 +255,7 @@ const runCases: [string, (f: ReturnType<typeof gameFiles>) => void, string][] = 
     (f) => f.events[0]!.choices[0]!.bet!.chance = 2,
     'choice 1, bet: "chance" must be between',
   ],
+  ["wave growth", (f) => f.run.waveGrowth = -1, '"waveGrowth" must be at least 0'],
   [
     "skirmish strength",
     (f) => f.run.skirmishStrength = 0,
@@ -279,7 +282,11 @@ const runCases: [string, (f: ReturnType<typeof gameFiles>) => void, string][] = 
     (f) => f.gangs[0]!.to = 14,
     "data/gangs.json: there is no gang for stop 15",
   ],
-  ["gold", (f) => f.run.gold.instead = -1, 'gold: "instead" must be a whole number greater than 0'],
+  [
+    "nuggets instead",
+    (f) => f.run.nuggets.instead = 0,
+    'nuggets: "instead" must be a whole number',
+  ],
   ["bonus twice", (f) => f.run.bonuses[1]!.id = "purse", 'the id "purse" is used twice'],
   [
     "bonus without effect",

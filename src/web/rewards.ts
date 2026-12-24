@@ -1,7 +1,7 @@
-import { type Content, linesOf, type TowerType } from "../sim/content.ts";
+import { type Buff, type Content, linesOf, type TowerType } from "../sim/content.ts";
 import type { TowerBuff } from "../sim/round.ts";
 import type { Choice, Reward } from "../sim/run.ts";
-import { dollars } from "./page.ts";
+import { dollars, nuggets } from "./page.ts";
 
 const towerOf = (content: Content, id: string): TowerType =>
   content.towers.flatMap(linesOf).flat().find((type) => type.id === id)!;
@@ -17,12 +17,18 @@ export function unlockedTower(content: Content, reward: Reward) {
 
 export function rewardName(content: Content, reward: Reward): string {
   if (reward.kind === "gold") return `${dollars(reward.amount)} for the vault`;
+  if (reward.kind === "nuggets") return nuggets(reward.amount);
   if (reward.kind === "upgrade") return towerOf(content, reward.tower).name;
+  if (reward.kind === "buff") return buffOf(content, reward.buff).name;
   return content.run.bonuses.find((bonus) => bonus.id === reward.bonus)!.name;
 }
 
 export function rewardDescription(content: Content, reward: Reward): string {
   if (reward.kind === "gold") return "The vault never holds more than at the start.";
+  if (reward.kind === "nuggets") return "For towns and events.";
+  if (reward.kind === "buff") {
+    return `The gunsmith improves a tower of your choice: ${gainOf(content, reward.buff)}.`;
+  }
   if (reward.kind === "bonus") {
     return content.run.bonuses.find((bonus) => bonus.id === reward.bonus)!.description;
   }
@@ -34,33 +40,50 @@ export function rewardDescription(content: Content, reward: Reward): string {
 export function choiceName(content: Content, { name, gains, cost }: Choice): string {
   if (name !== undefined) return name;
   const gained = gains.map((gain) => rewardName(content, gain)).join(" and ");
-  return cost > 0 ? `${gained}: ${dollars(cost)}` : gained;
+  return cost > 0 ? `${gained}: ${nuggets(cost)}` : gained;
 }
 
 /** Everything a choice costs and gives, so that nothing comes as a surprise. */
-export function choiceDescription(content: Content, { name, gains, cost, bet }: Choice): string {
+export function choiceDescription(content: Content, choice: Choice): string {
+  const { name, gains, cost, fromVault = 0, bet } = choice;
   if (name === undefined) return gains.map((gain) => rewardDescription(content, gain)).join(" ");
   const parts = [
-    ...(cost > 0 ? [`Costs ${dollars(cost)} from the vault.`] : []),
+    ...(cost > 0 ? [`Costs ${nuggets(cost)}.`] : []),
+    ...(fromVault > 0 ? [`Costs ${dollars(fromVault)} from the vault.`] : []),
     ...gains.map((gain) =>
-      gain.kind === "gold"
+      gain.kind === "gold" || gain.kind === "nuggets"
         ? `${rewardName(content, gain)}.`
         : `${rewardName(content, gain)}: ${rewardDescription(content, gain)}`
     ),
-    ...(bet ? [`${Math.round(bet.chance * 100)}% chance to win ${dollars(bet.gold)}.`] : []),
+    ...(bet ? [`${Math.round(bet.chance * 100)}% chance to win ${nuggets(bet.nuggets)}.`] : []),
   ];
   return parts.join(" ") || "Nothing happens.";
 }
 
+const buffOf = (content: Content, id: string): Buff =>
+  content.run.buffs.find((buff) => buff.id === id)!;
+
+/** What a buff does, for one tower type or for any. */
+function gainOf(content: Content, id: string, type?: TowerType): string {
+  const { power, range, cooldown } = buffOf(content, id);
+  const more = (factor: number) => `${Math.round((factor - 1) * 100)}%`;
+  if (range) return `${more(range)} more range`;
+  if (cooldown) return `shoots ${more(1 / cooldown)} faster`;
+  const damage = `${more(power!)} more damage`;
+  const slowing = `slows ${more(power!)} longer`;
+  return type ? type.effect.kind === "slow" ? slowing : damage : `${damage}, or ${slowing}`;
+}
+
 /** For example: Heavy calibre for Marksman: 30% more damage */
 export function buffDescription(content: Content, { tower, buff }: TowerBuff): string {
-  const { name, power, range, cooldown } = content.run.buffs.find(({ id }) => id === buff)!;
   const type = towerOf(content, tower);
-  const more = (factor: number) => `${Math.round((factor - 1) * 100)}%`;
-  const gain = power
-    ? type.effect.kind === "slow" ? `slows ${more(power)} longer` : `${more(power)} more damage`
-    : range
-    ? `${more(range)} more range`
-    : `shoots ${more(1 / cooldown!)} faster`;
-  return `${name} for ${type.name}: ${gain}`;
+  return `${buffOf(content, buff).name} for ${type.name}: ${gainOf(content, buff, type)}`;
 }
+
+/** One entry for each tower type that a buff can go to. */
+export const buffTargets = (content: Content, buff: string, towers: string[]) =>
+  towers.map((id) => {
+    const type = towerOf(content, id);
+    const gain = gainOf(content, buff, type);
+    return { type, name: type.name, description: `${gain[0]!.toUpperCase()}${gain.slice(1)}.` };
+  });

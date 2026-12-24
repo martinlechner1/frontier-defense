@@ -5,12 +5,22 @@ import { playRun as playRandomly } from "../../tests/content/player.ts";
 import type { Battle } from "../../src/sim/round.ts";
 import { practiceBattle } from "./battles.ts";
 import { fight, type Habits } from "./fighter.ts";
+import { type Luck, redraw } from "./luck.ts";
 import { playRun, type Style } from "./runner.ts";
 
 export type Job =
   | { kind: "practice"; habits: Habits; seeds: number[] }
   /** Plays until the time is over, or the given number of runs. */
-  | { kind: "runs"; style: Style; first: number; every: number; count: number; until: number }
+  | {
+    kind: "runs";
+    style: Style;
+    first: number;
+    every: number;
+    count: number;
+    until: number;
+    /** Plays every run again for each of these, with only this part of the luck drawn anew. */
+    redraw?: Luck[];
+  }
   /** The simulated player of the tests, for comparison. */
   | { kind: "random"; first: number; every: number; count: number; until: number };
 
@@ -41,7 +51,11 @@ scope.onmessage = ({ data: job }) => {
   const results: unknown[] = [];
   for (let i = 0; i < job.count && Date.now() < job.until; i++) {
     const seed = job.first + i * job.every;
-    if (job.kind === "runs") results.push(playRun(content, seed, job.style));
+    if (job.kind === "runs" && job.redraw) {
+      const play = (luck?: Luck) =>
+        playRun(content, seed, job.style, (stops) => redraw(content, stops, seed, luck));
+      results.push([play(), ...job.redraw.map(play)]);
+    } else if (job.kind === "runs") results.push(playRun(content, seed, job.style));
     else {
       const { run } = playRandomly(content, seed, () => true);
       results.push({ seed, won: run.phase === "won", vault: run.vault, reached: run.path.length });

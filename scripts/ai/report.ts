@@ -1,20 +1,18 @@
 /**
  * Shows how the trained player wins: which towers it ends battles with, and what each kind of stop costs.
- * Usage: deno run --allow-read scripts/ai/report.ts seconds tries [paths]
+ * Usage: deno run --allow-read scripts/ai/report.ts seconds
  */
 
 import { createPool } from "./pool.ts";
-import type { Report, Style, Values } from "./runner.ts";
+import type { Report, Style } from "./runner.ts";
 
 const CORES = 10;
-const [seconds = "40", tries = "1", paths] = Deno.args;
+const [seconds = "40"] = Deno.args;
 const read = (name: string) =>
   JSON.parse(Deno.readTextFileSync(new URL(`./${name}.json`, import.meta.url)));
-const values: Values | undefined = paths ? read("values") : undefined;
 const style: Style = {
   habits: read("habits").habits,
-  ...(values && { values }),
-  tries: Number(tries),
+  values: read("values"),
   curiosity: 0,
 };
 const pool = createPool(CORES);
@@ -48,6 +46,15 @@ for (const [kind, list] of count(battles, ({ kind, column }) => `${kind} ${part(
   );
 }
 
+console.log("Stolen in each wave on average, and the cash left at the end:");
+for (const [kind, list] of count(battles, ({ kind }) => kind)) {
+  const waves = list[0]!.stolenAt.map((_, i) =>
+    (list.reduce((sum, { stolenAt }) => sum + (stolenAt[i] ?? 0), 0) / list.length).toFixed(0)
+  );
+  const cash = list.reduce((sum, battle) => sum + battle.cash, 0) / list.length;
+  console.log(`  waves of ${kind}: ${waves.join(" ")}, cash ${cash.toFixed(0)}`);
+}
+
 console.log("Towers at the end of a battle, when their type was unlocked:");
 const towers = reports.flatMap((report) => report.battles.flatMap(({ towers }) => towers));
 for (const [type, list] of count(towers, (tower) => tower.slice(0, -1))) {
@@ -66,6 +73,18 @@ for (const [type, list] of count(towers, (tower) => tower.slice(0, -1))) {
         }`
         : ""),
   );
+}
+
+const towns = reports.flatMap((report) => report.towns);
+const average = (of: (town: typeof towns[number]) => number) =>
+  (towns.reduce((sum, town) => sum + of(town), 0) / (towns.length || 1)).toFixed(0);
+console.log(
+  `In town: ${average(({ nuggets }) => nuggets)} nuggets, everything costs ` +
+    `${average(({ prices }) => prices)}. Bought in this share of visits:`,
+);
+for (const kind of ["line", "bonus", "buff", "gold"]) {
+  const count = towns.filter(({ bought }) => bought.includes(kind)).length;
+  console.log(`  ${kind}: ${percent(count, towns.length)}`);
 }
 
 console.log("Stops per run:");

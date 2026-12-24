@@ -89,7 +89,7 @@ If everything on offer is already unlocked, the stop gives gold instead.
 ### Web layer (`src/web/`)
 
 - **Overworld screen**: trails as SVG, stops as buttons, so that touch, mouse and keyboard all work.
-  It runs from left to right in landscape and from top to bottom upright.
+  It runs from left to right, also on upright screens (since `008-branching-overworld`).
 - **Saved run** (`save.ts`): one entry in `localStorage`, written after every step and deleted when
   the run ends (FR-013, FR-014). When it is read, all names in it are checked against the game data.
 - The battle screen stays. Its result leads to the reward and back to the overworld.

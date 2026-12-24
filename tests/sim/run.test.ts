@@ -24,7 +24,6 @@ const stop = (id: number, change: Partial<Stop>): Stop => ({
   next: [id + 1],
   battle: { gang: "gang", map: "plain", waves: 2 },
   offers: [{ kind: "line", towers: ["pete", "fan"] }],
-  gold: 0,
   luck: 0,
   ...change,
 });
@@ -88,7 +87,7 @@ Deno.test("there are always two different options after a battle (FR-015 of 008)
   const towers = () =>
     gainsAt(run, 0).map((gain) => gain.kind === "upgrade" ? gain.tower : gain.kind);
   assertEquals(towers(), ["pete", "marksman"]);
-  // Another line steps in for one that is used up, and then a bonus and gold.
+  // Another line steps in for one that is used up, and then a bonus and nuggets.
   run.unlocked = ["marksman"];
   assertEquals(towers(), ["pete", "bonus"]);
   run.unlocked = ["marksman", "pete"];
@@ -98,12 +97,12 @@ Deno.test("there are always two different options after a battle (FR-015 of 008)
   run.unlocked = ["marksman", "pete", "fan", "double"];
   assertEquals(towers(), ["bonus", "bonus"]);
   run.bonuses = ["purse"];
-  assertEquals(towers(), ["bonus", "gold"]);
+  assertEquals(towers(), ["bonus", "nuggets"]);
   run.bonuses = ["purse", "banker"];
-  assertEquals(towers(), ["gold"]);
+  assertEquals(towers(), ["nuggets"]);
 });
 
-const wantedStop = (luck: number): Partial<Stop> => ({ kind: "wanted", gold: 20, luck });
+const wantedStop = (luck: number): Partial<Stop> => ({ kind: "wanted", luck });
 
 Deno.test("a beaten wanted gang makes a random tower stronger for good (FR-017 of 008)", () => {
   // Three types can be used, so the luck decides between them, and what is left between the buffs.
@@ -145,13 +144,25 @@ Deno.test("the player takes exactly one reward before travelling on", () => {
   assertEquals(choose(content, run, 0), { ok: false, reason: "there is nothing to choose now" });
 });
 
-Deno.test("a wanted gang also pays gold, but the vault is never fuller than at the start", () => {
-  const run = testRun([{ kind: "wanted", gold: 20 }, { kind: "wanted", gold: 20 }]);
-  win(run, 100);
-  assertEquals(run.vault, 120);
-  choose(content, run, 0);
-  win(run, 195);
-  assertEquals(run.vault, 200);
+Deno.test("won battles pay nuggets, more for a wanted gang or if nothing was stolen (FR-002 of 009)", () => {
+  const run = testRun([{}, {}, { kind: "wanted" }, { kind: "wanted" }]);
+  const paid = [run.vault, 150, 150, 140].map((vault) => {
+    const before = run.nuggets;
+    win(run, vault);
+    choose(content, run, 0);
+    return run.nuggets - before;
+  });
+  assertEquals(paid, [15, 10, 35, 30]);
+  // Only camps, doctors and events fill the vault (FR-005 of 009).
+  assertEquals(run.vault, 140);
+});
+
+Deno.test("neither a lost battle nor the hideout pays nuggets (FR-002 of 009)", () => {
+  const lost = testRun();
+  win(lost, 0);
+  const won = testRun([{ kind: "hideout", next: [], offers: [] }]);
+  win(won);
+  assertEquals([lost.phase, lost.nuggets, won.phase, won.nuggets], ["lost", 0, "won", 0]);
 });
 
 const town: Partial<Stop> = {
@@ -161,42 +172,60 @@ const town: Partial<Stop> = {
     { kind: "line", towers: ["pete", "fan"] },
     { kind: "line", towers: ["marksman"] },
     { kind: "bonus", bonus: "purse" },
+    { kind: "buff", buff: "sights" },
+    { kind: "gold", amount: 50 },
   ],
 };
-const costs = (run: Run, id: number) =>
-  choicesAt(content, run, run.stops[id]!).map((choice) => choice.cost);
+/** A run in a town that is its first stop. */
+function inTown(nuggets: number, vault = 200): Run {
+  const run = testRun([town]);
+  Object.assign(run, { nuggets, vault });
+  travel(run, 0);
+  return run;
+}
+const costs = (run: Run) => choicesAt(content, run, run.stops[0]!).map((choice) => choice.cost);
 
-Deno.test("a town sells several things for gold from the vault until the player leaves (FR-008)", () => {
-  const run = testRun([{}, town]);
-  win(run, 150);
-  choose(content, run, 0);
-  win(run);
-  assertEquals([run.phase, costs(run, 1)], ["reward", [60, 40, 30]]);
+Deno.test("a town takes nuggets and leaves the vault alone (FR-003 of 009)", () => {
+  const run = inTown(100, 150);
+  assertEquals(costs(run), [40, 40, 30, 25, 20]);
   assertEquals(choose(content, run, 1).ok, true);
-  assertEquals([run.phase, run.vault, run.unlocked], ["reward", 110, ["pete", "marksman"]]);
-  assertEquals(costs(run, 1), [60, 30]);
-  assertEquals(choose(content, run, 1).ok, true);
-  assertEquals([run.vault, run.bonuses], [80, ["purse"]]);
+  assertEquals([run.phase, run.nuggets, run.vault], ["reward", 60, 150]);
+  assertEquals([run.unlocked, costs(run)], [["marksman"], [40, 30, 25, 20]]);
+  assertEquals(choose(content, run, 0).ok, true);
+  assertEquals(choose(content, run, 0), { ok: false, reason: "you do not have enough nuggets" });
+  // All nuggets may be spent.
+  assertEquals(run.nuggets, 20);
+  assertEquals(choose(content, run, 2).ok, true);
+  assertEquals([run.nuggets, run.vault], [0, 200]);
   assertEquals(leave(run), { ok: true });
-  assertEquals([run.phase, reachable(run)[0]?.id], ["travelling", 2]);
+  assertEquals([run.phase, reachable(run)[0]?.id], ["travelling", 1]);
 });
 
 Deno.test("what was bought in a town is sold out, also the next step of its line (FR-008)", () => {
-  const run = testRun([town]);
-  win(run);
+  const run = inTown(100);
   choose(content, run, 0);
-  assertEquals(gainsAt(run, 0).map((gain) => gain.kind), ["upgrade", "bonus"]);
+  assertEquals(gainsAt(run, 0).map(({ kind }) => kind), ["upgrade", "bonus", "buff", "gold"]);
   assertEquals(gainsAt(run, 0)[0], { kind: "upgrade", tower: "marksman" });
 });
 
-Deno.test("nothing may cost all the gold in the vault (FR-008)", () => {
-  const run = testRun([{}, town]);
-  win(run, 60);
-  choose(content, run, 0);
-  win(run);
-  assertEquals(choose(content, run, 0), { ok: false, reason: "the vault does not hold enough" });
-  assertEquals([run.vault, run.unlocked], [60, ["pete"]]);
-  assertEquals(choose(content, run, 1).ok, true);
+Deno.test("the doctor has nothing to do for a full vault (US2 of 009)", () => {
+  const run = inTown(100);
+  assertEquals(choose(content, run, 4), { ok: false, reason: "the vault is full" });
+  assertEquals([run.nuggets, run.bought], [100, []]);
+});
+
+Deno.test("the gunsmith improves a tower that the player chooses (FR-004 of 009)", () => {
+  const run = inTown(100);
+  run.unlocked = ["pete"];
+  const [smith] = choicesAt(content, run, run.stops[0]!).filter(({ towers }) => towers);
+  assertEquals(smith?.towers, ["gunslinger", "pete"]);
+  const refused = { ok: false, reason: "a tower has to be chosen" } as const;
+  const index = choicesAt(content, run, run.stops[0]!).findIndex(({ towers }) => towers);
+  assertEquals(choose(content, run, index), refused);
+  assertEquals(choose(content, run, index, "marksman"), refused);
+  assertEquals(choose(content, run, index, "gunslinger").ok, true);
+  assertEquals([run.buffs, run.nuggets], [[{ tower: "gunslinger", buff: "sights" }], 75]);
+  assertEquals(choicesAt(content, run, run.stops[0]!).some(({ towers }) => towers), false);
 });
 
 Deno.test("only a town can be left without a choice", () => {
@@ -234,10 +263,12 @@ const mystery = (luck: number): Partial<Stop> => ({
 Deno.test("an event offers choices with gains, costs and a bet (FR-010)", () => {
   const run = testRun([mystery(0.4)]);
   win(run);
-  const [play, learn, trade, rideOn] = choicesAt(content, run, run.stops[0]!);
-  assertEquals([play?.name, play?.cost, play?.bet], ["Play", 50, { chance: 0.5, gold: 120 }]);
+  const [play, learn, trade, pawn, rideOn] = choicesAt(content, run, run.stops[0]!);
+  assertEquals([play?.name, play?.cost, play?.bet], ["Play", 50, { chance: 0.5, nuggets: 120 }]);
   assertEquals([learn?.cost, learn?.gains], [20, [{ kind: "upgrade", tower: "marksman" }]]);
   assertEquals([trade?.cost, trade?.gains], [0, [{ kind: "bonus", bonus: "banker" }]]);
+  assertEquals([pawn?.cost, pawn?.fromVault], [0, 60]);
+  assertEquals(pawn?.gains, [{ kind: "nuggets", amount: 40 }]);
   assertEquals([rideOn?.cost, rideOn?.gains], [0, []]);
 });
 
@@ -252,21 +283,35 @@ Deno.test("an event never sells what the player already owns (FR-010)", () => {
   run.unlocked = ["marksman"];
   run.bonuses = ["banker"];
   assertEquals(offered().slice(1, 3), [["Learn", "pete"], ["Trade", "purse"]]);
-  // Nothing is left to buy, but what costs nothing gives gold instead.
+  // Nothing is left to buy, but what costs nothing gives nuggets instead.
   run.unlocked = ["marksman", "pete", "fan", "double"];
   run.bonuses = ["banker", "purse"];
-  assertEquals(offered(), [["Play", undefined], ["Trade", "gold"], ["Ride on", undefined]]);
+  assertEquals(offered(), [
+    ["Play", undefined],
+    ["Trade", "nuggets"],
+    ["Pawn", "nuggets"],
+    ["Ride on", undefined],
+  ]);
 });
 
 Deno.test("whether a bet is won is fixed when the overworld is created (FR-012)", () => {
-  for (const [luck, isWon, vault] of [[0.4, true, 170], [0.6, false, 50]] as const) {
-    const run = testRun([{}, mystery(luck)]);
-    win(run, 100);
-    choose(content, run, 0);
+  for (const [luck, isWon, nuggets] of [[0.4, true, 130], [0.6, false, 10]] as const) {
+    const run = testRun([mystery(luck)]);
+    run.nuggets = 60;
     win(run);
     assertEquals(choose(content, run, 0), { ok: true, isWon });
-    assertEquals([run.vault, run.phase], [vault, "travelling"]);
+    assertEquals([run.nuggets, run.phase], [nuggets, "travelling"]);
   }
+});
+
+Deno.test("an event may take gold from the vault, but never all of it (US3 of 009)", () => {
+  const run = testRun([mystery(0)]);
+  run.vault = 60;
+  win(run);
+  assertEquals(choose(content, run, 3), { ok: false, reason: "the vault does not hold enough" });
+  run.vault = 61;
+  assertEquals(choose(content, run, 3).ok, true);
+  assertEquals([run.vault, run.nuggets], [1, 40]);
 });
 
 Deno.test("bonuses count in every later battle and are offered only once", () => {

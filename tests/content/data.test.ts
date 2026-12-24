@@ -9,10 +9,10 @@ Deno.test("the shipped game data is valid", () => {
   assertEquals("errors" in result ? result.errors : [], []);
 });
 
-Deno.test("a trail has 15 stops with battles of 6, 8 and 10 waves (FR-001 of 006 and 008)", () => {
+Deno.test("a trail has 15 stops with battles of 8 waves, or 15 with a boss (008)", () => {
   const { stops, waves } = shippedContent().run;
   assertEquals(stops.length, 15);
-  assertEquals(waves, { skirmish: [6, 6], wanted: [8, 8], hideout: 10 });
+  assertEquals(waves, { skirmish: [8, 8], wanted: [15, 15], hideout: 15 });
 });
 
 const { towers, bandits } = shippedContent();
@@ -106,7 +106,7 @@ Deno.test("there are at least six events, each with a real choice (FR-010 of 008
   assert(events.length >= 6);
   for (const { name, choices } of events) {
     const isNothing = (choice: typeof choices[number]) =>
-      choice.gold === undefined && !choice.gains && !choice.bet;
+      !choice.gold && !choice.nuggets && !choice.gains && !choice.bet;
     assert(choices.filter((choice) => !isNothing(choice)).length >= 2, name);
   }
 });

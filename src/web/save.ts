@@ -66,6 +66,7 @@ function fits(run: Run, content: Content): boolean {
   const upgrades = towers.flatMap(linesOf).flat();
   return PHASES.includes(run.phase) &&
     run.vault > 0 && run.vault <= vault &&
+    Number.isInteger(run.nuggets) && run.nuggets >= 0 &&
     run.unlocked.every((id) => has(upgrades, id)) &&
     run.bonuses.every((id) => has(bonuses, id)) &&
     run.buffs.every(({ tower, buff }) => has(upgrades, tower) && has(buffs, buff)) &&
@@ -79,10 +80,13 @@ function fits(run: Run, content: Content): boolean {
         has(gangs, battle.gang) && has(maps, battle.map) && hasWaves(kind, battle.waves)) &&
       (event === undefined || has(events, event)) &&
       offers.every((offer) =>
-        offer.kind === "gold" ||
-        (offer.kind === "bonus"
+        offer.kind === "line"
+          ? offer.towers.every((id) => has(upgrades, id))
+          : offer.kind === "bonus"
           ? has(bonuses, offer.bonus)
-          : offer.towers.every((id) => has(upgrades, id)))
+          : offer.kind === "buff"
+          ? has(buffs, offer.buff)
+          : true
       )
     );
 }

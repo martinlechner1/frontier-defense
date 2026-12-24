@@ -5,3 +5,5 @@ export function element<T extends HTMLElement>(id: string): T {
 }
 
 export const dollars = (amount: number) => `$${amount.toLocaleString("en-US")}`;
+/** Gold nuggets, the money for the overworld, have their own symbol (FR-001 of 009). */
+export const nuggets = (amount: number) => `◆${amount.toLocaleString("en-US")}`;

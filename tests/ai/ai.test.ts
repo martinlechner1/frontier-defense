@@ -1,8 +1,9 @@
 import { assert, assertEquals } from "@std/assert";
+import type { Stop } from "../../src/sim/overworld.ts";
 import { createRun, reachable, travel } from "../../src/sim/run.ts";
-import { createRandom, practiceBattle } from "../../scripts/ai/battles.ts";
+import { practiceBattle } from "../../scripts/ai/battles.ts";
 import { fight } from "../../scripts/ai/fighter.ts";
-import { outplay } from "../../scripts/ai/planner.ts";
+import { type Luck, redraw } from "../../scripts/ai/luck.ts";
 import { factsOf, playRun } from "../../scripts/ai/runner.ts";
 import { shippedContent } from "../content/play.ts";
 
@@ -12,16 +13,6 @@ Deno.test("the same habits always play a battle in the same way", () => {
   const battle = practiceBattle(content, 3);
   assertEquals(battle, practiceBattle(content, 3));
   assertEquals(fight(content, battle, {}), fight(content, battle, {}));
-});
-
-Deno.test("playing battles out in advance never makes the result worse", () => {
-  for (const seed of [1, 2, 4]) {
-    const battle = practiceBattle(content, seed);
-    const plain = fight(content, battle, {});
-    const planned = outplay(content, battle, {}, 4, createRandom(seed));
-    assert(planned.vault >= plain.vault);
-    assert(planned.tries <= 4);
-  }
 });
 
 Deno.test("the player does not know what a mystery hides", () => {
@@ -48,9 +39,23 @@ Deno.test("a stop shows the player only facts that are on the overworld", () => 
 });
 
 Deno.test("a run that chooses by values is complete and repeatable", () => {
-  const style = { habits: {}, values: { vault: 1, unlocks: 1 }, tries: 1, curiosity: 0 };
+  const style = { habits: {}, values: { vault: 1, unlocks: 1 }, curiosity: 0 };
   const report = playRun(content, 11, style);
   assertEquals(report, playRun(content, 11, style));
   assertEquals(report.facts.length, report.reached);
   assertEquals(report.won, report.vault > 0);
+});
+
+Deno.test("drawing one part of the luck anew leaves the others as they are", () => {
+  const { stops } = createRun(content, 8);
+  const without = (luck: Luck, hide: (stop: Stop) => unknown) => {
+    const changed = redraw(content, stops, 8, luck);
+    assertEquals(changed.map(hide), stops.map(hide));
+    assert(JSON.stringify(changed) !== JSON.stringify(stops), luck);
+  };
+  without("maps", ({ battle, ...rest }) => ({ ...rest, gang: battle?.gang, waves: battle?.waves }));
+  without("gangs", ({ battle, ...rest }) => ({ ...rest, map: battle?.map, waves: battle?.waves }));
+  without("dice", ({ luck: _luck, event: _event, ...rest }) => rest);
+  without("offers", ({ offers, ...rest }) => ({ ...rest, offers: offers.map(({ kind }) => kind) }));
+  assertEquals(redraw(content, stops, 8), stops);
 });

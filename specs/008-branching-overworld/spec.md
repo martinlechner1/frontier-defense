@@ -19,10 +19,22 @@ and added FR-014 to FR-018.
 Outlaws in skirmishes and ambushes have 20 percent more health. Wanted gangs were raised as well, so that
 they stay clearly harder. This lowers the share of simulated runs that win, so SC-004 was changed.
 
+**Third change on 2026-12-24, at the owner's request**: "I think we want to have 8 waves for normal and 15
+waves for boss." Skirmishes and ambushes have 8 waves. Battles with a boss, which are the wanted gangs and
+the hideout, have 15. This replaces the numbers in FR-001 of `006-longer-battles` and makes a run longer
+(SC-003). FR-019 was added, because longer battles alone were not harder: every outlaw brings a bounty,
+which pays for more towers.
+
+**Fourth change on 2026-12-24, at the owner's request**: "Let's orient the overworld left to right instead
+of top to bottom." Before, it ran from top to bottom on upright screens (FR-020).
+
 Today every stop leads to nearly all stops of the next column, so a choice hardly limits what comes
 later, and there are only three kinds of stops. This feature makes the overworld longer and turns it
 into separate trails that split and meet again. Choosing a trail decides several stops at once, so it
 pays to plan ahead.
+
+**Changed by**: `009-separate-money`, which replaces FR-008 and the gold for wanted gangs. Where this document
+says that a town or an event takes gold from the vault, it now takes nuggets.
 
 **Builds on and changes**: `003-overworld` (FR-001 to FR-003, SC-003 and the table of stops),
 `006-longer-battles`
@@ -54,12 +66,12 @@ the town on the left has to give up the wanted gang on the right.
 
 | Stop | What happens | What the player gets |
 |------|--------------|----------------------|
-| **Skirmish** | Battle of 6 waves | One of two unlocks |
-| **Wanted gang** | A much harder battle of 8 waves with a boss | One of two unlocks, gold, and a **buff**: one random tower type is stronger for the rest of the run |
+| **Skirmish** | Battle of 8 waves | One of two unlocks |
+| **Wanted gang** | A much harder battle of 15 waves with a boss | One of two unlocks, gold, and a **buff**: one random tower type is stronger for the rest of the run |
 | **Town** | A shop, no battle | Buys any of three offers with gold from the vault |
 | **Camp** | A rest, no battle | Either gold for the vault, or a bonus for the rest of the run |
 | **Mystery** | Unknown until the player arrives | An event with a choice, or sometimes a battle |
-| **Hideout** | Battle of 10 waves with the gang leader | The run is won |
+| **Hideout** | Battle of 15 waves with the gang leader | The run is won |
 
 The vault is both the life of the run and the money in town. Buying a strong unlock makes the next
 battles easier and the vault emptier.
@@ -102,7 +114,8 @@ battles easier and the vault emptier.
 - **FR-004**: Every trail MUST contain 8 to 10 battles, including the hideout and without counting
   battles behind mystery stops. No more than two stops without a battle may follow each other.
 - **FR-005**: The first row MUST consist of skirmishes, and the row before the hideout of camps. Wanted
-  gangs MUST NOT appear in the first two rows.
+  gangs MUST NOT appear in the first three rows. *(Two until `009-separate-money`, where more than a third of
+  all losses of the trained player happened at the third stop.)*
 - **FR-006**: Two towns, two camps or two wanted gangs MUST NOT follow each other directly on a trail.
 - **FR-007**: FR-009 and FR-021 of `003-overworld` MUST still hold on every trail: enough upgrades before
   the hideout, and no armour before there can be an answer to it. Purchases in town and mystery stops do
@@ -118,20 +131,23 @@ battles easier and the vault emptier.
   options, even if upgrades offered there are already unlocked. Camps offer two options as well, events two
   or more, and towns sell up to three.
 - **FR-016**: Outlaws of a wanted gang MUST have clearly more health than in a skirmish at the same stop,
+  compared at the beginning and at the end of the battle,
   without paying more. Their number MUST NOT grow for this.
 - **FR-017**: Beating a wanted gang MUST give one random tower type a buff for the rest of the run: more
   damage, more range or faster shots. For towers that slow, more damage means slowing for longer. Only types
   that the player can already use count, and the base towers only while nothing else is unlocked. Several
   buffs of a type add up.
 - **FR-018**: The stats in the battle panel MUST include the buffs.
+- **FR-019**: During every battle, outlaws MUST become tougher without paying more.
+- **FR-020**: The overworld MUST run from left to right on all screens, upright and in landscape.
 - **FR-013**: Kinds of stops, prices, events and their frequency MUST be changeable without changing code.
 
 ## Success Criteria *(mandatory)*
 
 - **SC-001**: In 100 created overworlds, every trail fulfils FR-001 to FR-007.
 - **SC-002**: In at least 90 of them, two trails differ by two or more battles or wanted gangs.
-- **SC-003**: A won run takes about 50 minutes at 1x speed, including choosing and building.
-- **SC-004**: 25 to 45 percent of simulated runs with random decisions win, no single line of
+- **SC-003**: A won run takes about 65 minutes at 1x speed, including choosing and building.
+- **SC-004**: The share of won runs is as in SC-002 of `009-separate-money`, no single line of
   upgrades wins at the hideout, and no kind of stop is always the best choice.
 - **SC-005**: After two runs, the owner says that they planned several stops ahead.
 

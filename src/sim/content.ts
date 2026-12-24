@@ -157,12 +157,14 @@ export interface FrontierEvent {
 
 export interface EventChoice {
   name: string;
-  /** For the vault, or from it if it is negative. */
+  /** For the player, or from them if it is negative. */
+  nuggets?: number;
+  /** Taken from the vault if it is negative, or for the vault. */
   gold?: number;
   /** What the player gets besides: the upgrade or the bonus of this stop. */
   gains?: "unlock" | "bonus";
-  /** Pays this much gold for the vault, but only with this chance. */
-  bet?: { chance: number; gold: number };
+  /** Pays this many nuggets, but only with this chance. */
+  bet?: { chance: number; nuggets: number };
 }
 
 /** Makes one tower type stronger until the end of a run. Has exactly one of the factors. */
@@ -195,22 +197,27 @@ export interface RunRules {
   stops: { cash: number; strength: number; bossHealth: number }[];
   /** What a tower of level 2 and of level 3 is multiplied with, compared with level 1. */
   levels: [LevelGain, LevelGain];
+  /** How much more health all outlaws have in the last wave than in the first, as a share. */
+  waveGrowth: number;
   /** Multiplies the health of all outlaws in skirmishes and ambushes. */
   skirmishStrength: number;
   /** Multiplies the health of all outlaws in wanted gangs. */
   wantedStrength: number;
   /** The smallest and the largest number of waves. */
   waves: { skirmish: [number, number]; wanted: [number, number]; hideout: number };
-  gold: {
-    /** For defeating a wanted gang, in addition to the unlock. */
+  /** What a camp and the doctor in a town add to the vault. */
+  gold: { camp: number; doctor: number };
+  nuggets: {
+    /** For a won battle. Ambushes pay like skirmishes. */
+    skirmish: number;
     wanted: number;
-    /** What a camp offers. */
-    camp: number;
+    /** In addition, if nothing was stolen. */
+    clean: number;
     /** What a stop gives if all of its unlocks are already owned. */
     instead: number;
   };
-  /** What a town asks for an upgrade of the second and of the third row, and for a bonus. */
-  prices: { first: number; second: number; bonus: number };
+  /** In nuggets, for an upgrade of the second and of the third row and everything else in a town. */
+  prices: { first: number; second: number; bonus: number; buff: number; doctor: number };
   /** How often each kind of stop is drawn, compared with the others. */
   frequency: Record<"skirmish" | "wanted" | "town" | "camp" | "mystery", number>;
   /** The share of mystery stops that hide a battle. */
@@ -383,10 +390,12 @@ const RUN_RULES: Rules = {
   interest: object,
   stops: unchecked,
   levels: unchecked,
+  waveGrowth: notNegative,
   skirmishStrength: positive,
   wantedStrength: positive,
   waves: object,
   gold: object,
+  nuggets: object,
   prices: object,
   frequency: object,
   ambush: share,
@@ -397,8 +406,20 @@ const INTEREST_RULES: Rules = { share, limit: positiveWhole };
 const STOP_RULES: Rules = { cash: positiveWhole, strength: positive, bossHealth: positive };
 const LEVEL_RULES: Rules = { power: positive, range: positive };
 const WAVES_RULES: Rules = { skirmish: waveNumbers, wanted: waveNumbers, hideout: positiveWhole };
-const GOLD_RULES: Rules = { wanted: positiveWhole, camp: positiveWhole, instead: positiveWhole };
-const PRICE_RULES: Rules = { first: positiveWhole, second: positiveWhole, bonus: positiveWhole };
+const GOLD_RULES: Rules = { camp: positiveWhole, doctor: positiveWhole };
+const NUGGET_RULES: Rules = {
+  skirmish: positiveWhole,
+  wanted: positiveWhole,
+  clean: notNegativeWhole,
+  instead: positiveWhole,
+};
+const PRICE_RULES: Rules = {
+  first: positiveWhole,
+  second: positiveWhole,
+  bonus: positiveWhole,
+  buff: positiveWhole,
+  doctor: positiveWhole,
+};
 const FREQUENCY_RULES: Rules = {
   skirmish: positive,
   wanted: notNegative,
@@ -418,10 +439,11 @@ const EVENT_RULES: Rules = { id: text, name: text, text, choices: unchecked };
 const CHOICE_RULES: Rules = { name: text };
 const OPTIONAL_CHOICE_RULES: Rules = {
   gold: numberRule("a whole number", Number.isInteger),
+  nuggets: numberRule("a whole number", Number.isInteger),
   gains: oneOf(["unlock", "bonus"]),
   bet: object,
 };
-const BET_RULES: Rules = { chance: share, gold: positiveWhole };
+const BET_RULES: Rules = { chance: share, nuggets: positiveWhole };
 
 export function validateContent(files: RawFiles): { content: Content } | { errors: string[] } {
   const errors: string[] = [];
@@ -525,6 +547,7 @@ export function validateContent(files: RawFiles): { content: Content } | { error
     }
     if (isEntry(run.waves)) checkFields(`${place}, waves`, run.waves, WAVES_RULES);
     if (isEntry(run.gold)) checkFields(`${place}, gold`, run.gold, GOLD_RULES);
+    if (isEntry(run.nuggets)) checkFields(`${place}, nuggets`, run.nuggets, NUGGET_RULES);
     if (isEntry(run.prices)) checkFields(`${place}, prices`, run.prices, PRICE_RULES);
     if (isEntry(run.frequency)) checkFields(`${place}, frequency`, run.frequency, FREQUENCY_RULES);
     const bonuses = checkNamed(place, "bonus", run.bonuses, BONUS_RULES, OPTIONAL_BONUS_RULES);
@@ -551,9 +574,10 @@ export function validateContent(files: RawFiles): { content: Content } | { error
         if (!checkFields(where, choice, CHOICE_RULES, OPTIONAL_CHOICE_RULES)) return;
         if (isEntry(choice.bet)) checkFields(`${where}, bet`, choice.bet, BET_RULES);
       });
-      // Otherwise a player with little gold could not go on.
+      // Otherwise a player with little money could not go on.
       const isFree = (choice: unknown) =>
-        isEntry(choice) && !(isNumber(choice.gold) && choice.gold < 0);
+        isEntry(choice) &&
+        [choice.gold, choice.nuggets].every((amount) => !isNumber(amount) || amount >= 0);
       if (!choices.some(isFree)) report(place, "must have a choice without a cost");
     }
   }

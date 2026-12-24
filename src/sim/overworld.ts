@@ -7,7 +7,11 @@ export type Offer =
   /** The next upgrade in this order that is still locked. */
   | { kind: "line"; towers: string[] }
   | { kind: "bonus"; bonus: string }
-  | { kind: "gold"; amount: number };
+  /** For a tower type that the player chooses. */
+  | { kind: "buff"; buff: string }
+  /** For the vault. */
+  | { kind: "gold"; amount: number }
+  | { kind: "nuggets"; amount: number };
 
 export interface Stop {
   /** Its place in the list of stops. */
@@ -22,8 +26,6 @@ export interface Stop {
   /** Missing where nobody fights. A mystery with a battle is an ambush. */
   readonly battle?: { gang: string; map: string; waves: number };
   readonly offers: Offer[];
-  /** For the vault, in addition to the offer. */
-  readonly gold: number;
   /** What happens at a mystery stop without a battle. */
   readonly event?: string;
   /** From 0 up to 1. Decides whether a bet is won, and about the buff for a wanted gang. */
@@ -38,6 +40,8 @@ const ROUTES = 5;
 const BATTLES = { least: 8, most: 10 };
 /** So many stops without a battle may follow each other. Fewer than there are maps. */
 const MOST_QUIET = 2;
+/** No wanted gang before this row, as nobody can prepare for one with a single upgrade. */
+const FIRST_WANTED = 3;
 const MAX_ATTEMPTS = 500;
 const MAX_REPAIRS = 3000;
 
@@ -135,7 +139,7 @@ function drawKinds(content: Content, dice: Dice, places: Place[]): boolean {
     if (column === LAST - 1) return "camp";
     let value = dice.next() * total;
     const kind = kinds.find((kind) => (value -= frequency[kind]) < 0) ?? "skirmish";
-    return column === 1 && kind === "wanted" ? "skirmish" : kind;
+    return column < FIRST_WANTED && kind === "wanted" ? "skirmish" : kind;
   };
   for (const place of places) if (place.kind !== "hideout") place.kind = draw(place.column);
   let wrong = brokenRules(places);
@@ -151,14 +155,15 @@ function drawKinds(content: Content, dice: Dice, places: Place[]): boolean {
   return wrong.length === 0;
 }
 
-/** The stops at which a trail breaks a rule about the kinds of stops (FR-004, FR-006). */
+/** The stops at which a trail breaks a rule about the kinds of stops (FR-004, FR-006, FR-007 of 009). */
 function brokenRules(places: Place[]): number[] {
   const wrong = new Set<number>();
-  const before = places.map(() => ({ least: Infinity, most: 0, quiet: 0 }));
-  const after = places.map(() => ({ least: Infinity, most: 0 }));
+  const before = places.map(() => ({ least: Infinity, most: 0, quiet: 0, towns: Infinity }));
+  const after = places.map(() => ({ least: Infinity, most: 0, towns: 0 }));
   places.forEach(({ column, kind, next }, id) => {
     const here = before[id]!;
-    if (column === 0) here.least = 0;
+    if (column === 0) here.least = here.towns = 0;
+    const town = Number(kind === "town");
     const own = Number(!isQuiet(kind));
     const quiet = own ? 0 : here.quiet + 1;
     if (quiet > MOST_QUIET) wrong.add(id);
@@ -167,6 +172,7 @@ function brokenRules(places: Place[]): number[] {
       // The camp there cannot change, so this stop has to.
       if (places[to]!.column === LAST - 1 && quiet >= MOST_QUIET) wrong.add(id);
       there.least = Math.min(there.least, here.least + own);
+      there.towns = Math.min(there.towns, here.towns + town);
       there.most = Math.max(there.most, here.most + own);
       there.quiet = Math.max(there.quiet, quiet);
       if (kind !== "skirmish" && kind !== "mystery" && places[to]!.kind === kind) {
@@ -180,6 +186,9 @@ function brokenRules(places: Place[]): number[] {
     const here = after[id]!;
     here.least = own + (next.length === 0 ? 0 : Math.min(...next.map((to) => after[to]!.least)));
     here.most = own + Math.max(0, ...next.map((to) => after[to]!.most));
+    here.towns = Number(kind === "town") +
+      (next.length === 0 ? 0 : Math.min(...next.map((to) => after[to]!.towns)));
+    if (before[id]!.towns + here.towns === 0) wrong.add(id);
     const isTooShort = before[id]!.least + here.least < BATTLES.least;
     if (isTooShort || before[id]!.most + here.most > BATTLES.most) wrong.add(id);
   }
@@ -216,7 +225,6 @@ function drawStops(content: Content, dice: Dice, places: Place[], maps: string[]
       ...(event && { event }),
       luck: dice.next(),
       offers: drawOffers(content, dice, kind, isAmbush, lines),
-      gold: kind === "wanted" ? content.run.gold.wanted : 0,
     };
   });
 }
@@ -245,11 +253,14 @@ function drawOffers(
     const first = takeLine();
     return [first, takeLine(first)];
   };
-  const { bonuses, gold } = content.run;
+  const { bonuses, buffs, gold } = content.run;
   const bonus = (): Offer => ({ kind: "bonus", bonus: dice.pick(bonuses).id });
   if (kind === "hideout") return [];
   if (kind === "camp") return [{ kind: "gold", amount: gold.camp }, bonus()];
-  if (kind === "town") return [...takeTwo(), bonus()];
+  if (kind === "town") {
+    const buff = { kind: "buff", buff: dice.pick(buffs).id } as const;
+    return [...takeTwo(), bonus(), buff, { kind: "gold", amount: gold.doctor }];
+  }
   if (kind === "mystery" && !isAmbush) return [takeLine(), bonus()];
   return takeTwo();
 }
@@ -318,28 +329,28 @@ export function wavesOf(content: Content, { battle, column, kind }: Stop): WaveG
   const gang = content.gangs.find((gang) => gang.id === battle.gang)!;
   const isWanted = kind === "wanted";
   // Tougher, not more of them, as every outlaw also brings a bounty.
-  const { skirmishStrength, wantedStrength, stops } = content.run;
+  const { skirmishStrength, wantedStrength, waveGrowth, stops } = content.run;
   const health = isWanted ? wantedStrength : kind === "hideout" ? 1 : skirmishStrength;
-  const tougher = health !== 1 && { toughness: health };
   const { bossHealth, strength } = stops[column]!;
   const isBoss = (id: string) => content.bandits.find((bandit) => bandit.id === id)!.boss;
   const join = (wave: WaveGroup[], i: number) => {
     const isLast = i === battle.waves - 1;
     return isWanted && isLast ? [...wave, ...gang.wanted ?? []] : wave;
   };
-  return gang.waves.slice(0, battle.waves).map(join).map((wave) =>
-    wave.map((group) => {
+  return gang.waves.slice(0, battle.waves).map(join).map((wave, i) => {
+    const progress = i / Math.max(1, battle.waves - 1);
+    const toughness = health * (1 + waveGrowth * progress);
+    return wave.map((group) => {
       if (isBoss(group.bandit)) {
-        return isWanted ? { ...group, toughness: bossHealth * health } : group;
+        return withToughness(group, isWanted ? bossHealth * toughness : toughness);
       }
       const count = Math.max(1, Math.round(group.count * strength));
       // Stronger gangs come closer together, but also for longer.
-      return {
-        ...group,
-        count,
-        interval: group.interval * Math.sqrt(group.count / count),
-        ...tougher,
-      };
-    })
-  );
+      const interval = group.interval * Math.sqrt(group.count / count);
+      return withToughness({ ...group, count, interval }, toughness);
+    });
+  });
 }
+
+const withToughness = (group: WaveGroup, toughness: number): WaveGroup =>
+  toughness === 1 ? group : { ...group, toughness };

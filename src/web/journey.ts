@@ -4,7 +4,7 @@ import { type BanditType, type Content, STOPS } from "../sim/content.ts";
 import { LANES, type Stop, wavesOf } from "../sim/overworld.ts";
 import { currentStop, reachable, type Run } from "../sim/run.ts";
 import { drawCamp, drawMystery, drawPortrait, drawTown } from "./figures.ts";
-import { dollars, element } from "./page.ts";
+import { dollars, element, nuggets } from "./page.ts";
 import { buffDescription, rewardName } from "./rewards.ts";
 
 export interface JourneyActions {
@@ -29,7 +29,7 @@ const KIND_NAMES = {
 const NOTES = {
   skirmish: "",
   wanted: "Much tougher than a skirmish, and led by a boss.",
-  town: "A shop that takes gold from your vault.",
+  town: "A shop. You pay with nuggets, not with gold from the vault.",
   camp: "A quiet place to rest.",
   mystery: "Nobody knows what waits there. It may be an ambush.",
   hideout: "The gang leader. Keep your vault, and the run is won.",
@@ -46,7 +46,6 @@ export function createJourney(content: Content, actions: JourneyActions): Journe
   const start = document.createElement("span");
   start.id = "start-of-run";
   start.textContent = "Start";
-  const upright = matchMedia("(orientation: portrait)");
   let run: Run | undefined;
   let selected: number | undefined;
 
@@ -54,17 +53,14 @@ export function createJourney(content: Content, actions: JourneyActions): Journe
     if (selected !== undefined) actions.ride(selected);
   });
   element("give-up").addEventListener("click", actions.giveUp);
-  upright.addEventListener("change", () => {
-    if (!run || screen.hidden) return;
-    draw(run);
-    scrollToPlayer(run);
+  // After turning the phone, the player would otherwise be out of sight.
+  matchMedia("(orientation: portrait)").addEventListener("change", () => {
+    if (run && !screen.hidden) scrollToPlayer(run);
   });
 
-  /** In percent of the map. The way leads to the right, or down on an upright screen. */
+  /** In percent of the map. The way always leads to the right. */
   function place({ column, row }: { column: number; row: number }) {
-    const along = (column + 1.6) * 100 / (STOPS + 1.2);
-    const across = (row + 0.5) * 100 / LANES;
-    return upright.matches ? { left: across, top: along } : { left: along, top: across };
+    return { left: (column + 1.6) * 100 / (STOPS + 1.2), top: (row + 0.5) * 100 / LANES };
   }
 
   /** All stops that can still be visited. */
@@ -78,12 +74,9 @@ export function createJourney(content: Content, actions: JourneyActions): Journe
   }
 
   function scrollToPlayer(run: Run) {
-    const { left, top } = place(currentStop(run) ?? BEGINNING);
+    const { left } = place(currentStop(run) ?? BEGINNING);
     // The player at a quarter of the way, so that most of what is visible lies ahead.
-    frontier.scrollTo(
-      map.clientWidth * left / 100 - frontier.clientWidth / 4,
-      map.clientHeight * top / 100 - frontier.clientHeight / 4,
-    );
+    frontier.scrollTo(map.clientWidth * left / 100 - frontier.clientWidth / 4, 0);
   }
 
   function draw(run: Run) {
@@ -164,13 +157,18 @@ export function createJourney(content: Content, actions: JourneyActions): Journe
 
   function describe(run: Run) {
     const stop = selected === undefined ? undefined : run.stops[selected];
-    const state = document.createElement("strong");
-    state.textContent = dollars(run.vault);
+    const strong = (text: string) => {
+      const part = document.createElement("strong");
+      part.textContent = text;
+      return part;
+    };
     element("run-state").replaceChildren(
-      state,
+      strong(dollars(run.vault)),
+      " in the vault, ",
+      strong(nuggets(run.nuggets)),
       run.path.length === 0
-        ? ` in the vault, ${STOPS} stops to the hideout`
-        : ` in the vault, stop ${run.path.length} of ${STOPS}`,
+        ? ` nuggets, ${STOPS} stops to go`
+        : ` nuggets, stop ${run.path.length} of ${STOPS}`,
     );
     const outlaws = element("stop-outlaws");
     const canRide = stop !== undefined && reachable(run).includes(stop);

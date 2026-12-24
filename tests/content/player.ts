@@ -13,13 +13,13 @@ import {
 } from "../../src/sim/round.ts";
 import {
   battleOf,
-  canAfford,
   choicesAt,
   choose,
   createRun,
   currentStop,
   finishBattle,
   leave,
+  obstacleTo,
   reachable,
   type Run,
   travel,
@@ -56,16 +56,19 @@ export function playRun(content: Content, seed: number, taste: Taste): PlayedRun
   return { run, steps };
 }
 
-/** Chooses at random, but looks after the vault: gold when it is low, and no purchases then. */
+/** Chooses at random, but looks after the vault: gold for it when it is low, and none taken then. */
 export function chooseAtStop(content: Content, run: Run, random: Random) {
   const stop = currentStop(run)!;
   const isLow = run.vault < content.run.vault * 0.6;
   const choices = choicesAt(content, run, stop).map((choice, i) => ({ ...choice, i }))
-    .filter((choice) => canAfford(run, choice) && !(isLow && choice.cost > 0));
+    .filter((choice) => !obstacleTo(content, run, choice) && !(isLow && choice.fromVault));
   const gold = choices.filter((choice) => choice.gains.some((gain) => gain.kind === "gold"));
   // In a town, about every second offer is bought.
   if (stop.kind === "town" && (choices.length === 0 || random() < 0.4)) leave(run);
-  else choose(content, run, pick(isLow && gold.length > 0 ? gold : choices, random).i);
+  else {
+    const { i, towers } = pick(isLow && gold.length > 0 ? gold : choices, random);
+    choose(content, run, i, towers && pick(towers, random));
+  }
 }
 
 const pick = <T>(list: readonly T[], random: Random): T =>

@@ -92,7 +92,6 @@ const battles = gangs.flatMap((gang) =>
         kind,
         next: [],
         offers: [],
-        gold: 0,
         luck: 0,
         battle,
       };
@@ -168,11 +167,13 @@ Deno.test("most cash is earned in the battle, not given at the start (FR-024 of 
 });
 
 Deno.test("wanted gangs are much tougher than skirmishes, but not larger (FR-016 of 008)", () => {
-  const healthOf = ({ stop }: typeof battles[number], wave: number) =>
-    wavesOf(shippedContent(), stop)[wave]!.reduce(
-      (sum, { bandit: id, count, toughness = 1 }) => sum + count * bandit(id).health * toughness,
-      0,
-    );
+  /** In the first and in the last wave, as a wanted gang needs longer to reach its full strength. */
+  const toughnessOf = ({ stop }: typeof battles[number]) => {
+    const waves = wavesOf(shippedContent(), stop);
+    return [waves[0]!, waves.at(-1)!].map((wave) => wave[0]!.toughness ?? 1);
+  };
+  const outlawsOf = ({ stop }: typeof battles[number], wave: number) =>
+    wavesOf(shippedContent(), stop)[wave]!.reduce((sum, { count }) => sum + count, 0);
   const wanted = battles.filter(({ kind }) => kind === "wanted");
   assert(wanted.length > 0);
   for (const battle of wanted) {
@@ -180,8 +181,11 @@ Deno.test("wanted gangs are much tougher than skirmishes, but not larger (FR-016
       kind === "skirmish" && column === battle.column &&
       stop.battle!.gang === battle.stop.battle!.gang
     )!;
+    toughnessOf(battle).forEach((toughness, i) => {
+      assert(toughness >= 1.2 * toughnessOf(same)[i]!, battle.name);
+    });
     for (let wave = 0; wave < run.waves.skirmish[0]; wave++) {
-      assert(healthOf(battle, wave) >= 1.2 * healthOf(same, wave), battle.name);
+      assertEquals(outlawsOf(battle, wave), outlawsOf(same, wave), battle.name);
     }
   }
 });

@@ -22,7 +22,6 @@ function createLargestWave(content: Content): Round {
     kind: "hideout",
     next: [],
     offers: [],
-    gold: 0,
     luck: 0,
     battle: { gang: gang.id, map: map.id, waves: run.waves.hideout },
   });

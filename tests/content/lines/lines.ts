@@ -19,7 +19,6 @@ function hideout(map: string): Battle {
     kind: "hideout",
     next: [],
     offers: [],
-    gold: 0,
     luck: 0,
     battle,
   };

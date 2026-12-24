@@ -10,9 +10,11 @@ export interface Run {
   /** The stops chosen so far. The last one is where the player is. */
   path: number[];
   vault: number;
+  /** The money for towns and events. */
+  nuggets: number;
   unlocked: string[];
   bonuses: string[];
-  /** From wanted gangs. The same tower type can have several. */
+  /** From wanted gangs and gunsmiths. The same tower type can have several. */
   buffs: TowerBuff[];
   /** Which offers of the current town are sold out, by their place in the list. */
   bought: number[];
@@ -22,17 +24,25 @@ export interface Run {
 export type Reward =
   | { kind: "upgrade"; tower: string }
   | { kind: "bonus"; bonus: string }
-  | { kind: "gold"; amount: number };
+  /** For the tower type that the player chooses with it. */
+  | { kind: "buff"; buff: string }
+  /** For the vault. */
+  | { kind: "gold"; amount: number }
+  | { kind: "nuggets"; amount: number };
 
 /** What the player can take at a stop. */
 export interface Choice {
   /** Only events name their choices. */
   name?: string;
-  /** In gold from the vault. */
+  /** In nuggets. */
   cost: number;
+  /** What it takes from the vault. */
+  fromVault?: number;
   gains: Reward[];
-  /** Pays this much gold for the vault, but only with this chance. */
-  bet?: { chance: number; gold: number };
+  /** Pays this many nuggets, but only with this chance. */
+  bet?: { chance: number; nuggets: number };
+  /** The tower types for which the player can use it. One of them has to be chosen. */
+  towers?: string[];
   /** Its place in the list of offers. */
   offer?: number;
 }
@@ -45,6 +55,7 @@ export function createRun(content: Content, seed: number): Run {
     stops: createOverworld(content, seed),
     path: [],
     vault: content.run.vault,
+    nuggets: 0,
     unlocked: [],
     bonuses: [],
     buffs: [],
@@ -96,18 +107,31 @@ export function battleOf(content: Content, run: Run): Battle {
   };
 }
 
-/** Ends the battle at the current stop with what is left in the vault. */
-export function finishBattle(content: Content, run: Run, vault: number) {
-  if (run.phase !== "battle") return;
+/** What a won battle pays. */
+export interface Pay {
+  nuggets: number;
+  /** In addition, as nothing was stolen. */
+  extra: number;
+}
+
+/** Ends the battle at the current stop with what is left in the vault, and pays the player. */
+export function finishBattle(content: Content, run: Run, vault: number): Pay {
+  const pay = { nuggets: 0, extra: 0 };
+  if (run.phase !== "battle") return pay;
   const stop = currentStop(run)!;
+  const isClean = vault === run.vault;
   run.vault = vault;
   if (vault <= 0) run.phase = "lost";
   else if (stop.kind === "hideout") run.phase = "won";
   else {
-    addGold(content, run, stop.gold);
+    const { skirmish, wanted, clean } = content.run.nuggets;
+    pay.nuggets = stop.kind === "wanted" ? wanted : skirmish;
+    if (isClean) pay.extra = clean;
+    run.nuggets += pay.nuggets + pay.extra;
     if (stop.kind === "wanted") run.buffs.push(buffFor(content, run, stop));
     run.phase = "reward";
   }
+  return pay;
 }
 
 /** A random buff for a random type that the player can use. Upgrades come before the base towers. */
@@ -121,8 +145,8 @@ function buffFor({ towers, run: { buffs } }: Content, run: Run, { luck }: Stop):
 
 /** What an offer gives with everything that is unlocked now. Nothing if all of it is already owned. */
 function gainOf(run: Run, offer: Offer): Reward | undefined {
-  if (offer.kind === "gold") return offer;
   if (offer.kind === "bonus") return run.bonuses.includes(offer.bonus) ? undefined : offer;
+  if (offer.kind !== "line") return offer;
   const tower = offer.towers.find((id) => !run.unlocked.includes(id));
   return tower === undefined ? undefined : { kind: "upgrade", tower };
 }
@@ -139,7 +163,12 @@ export function choicesAt(content: Content, run: Run, stop: Stop): Choice[] {
     if (!gain || offered.has(key)) return;
     offered.add(key);
     const cost = isTown ? priceOf(content, gain) : 0;
-    choices.push({ cost, gains: [gain], ...(offer !== undefined && { offer }) });
+    choices.push({
+      cost,
+      gains: [gain],
+      ...(gain.kind === "buff" && { towers: usableTowers(content, run) }),
+      ...(offer !== undefined && { offer }),
+    });
   };
   const isOpen = isTown && currentStop(run) === stop;
   stop.offers.forEach((offer, i) => {
@@ -152,7 +181,7 @@ export function choicesAt(content: Content, run: Run, stop: Stop): Choice[] {
 }
 
 /** Everything that could be offered instead: other upgrades, then bonuses, then gold. */
-function substitutes({ towers, run: { bonuses, gold } }: Content, { id }: Stop): Offer[] {
+function substitutes({ towers, run: { bonuses, nuggets } }: Content, { id }: Stop): Offer[] {
   // Starts elsewhere at every stop, so that it is not always the same.
   const rotated = <T>(list: T[]): T[] => {
     const start = id % list.length;
@@ -162,51 +191,86 @@ function substitutes({ towers, run: { bonuses, gold } }: Content, { id }: Stop):
   return [
     ...rotated(lines).map((towers): Offer => ({ kind: "line", towers })),
     ...rotated(bonuses).map((bonus): Offer => ({ kind: "bonus", bonus: bonus.id })),
-    { kind: "gold", amount: gold.instead },
+    { kind: "nuggets", amount: nuggets.instead },
   ];
 }
 
 function choicesOfEvent(content: Content, run: Run, stop: Stop): Choice[] {
   const { choices } = content.events.find(({ id }) => id === stop.event)!;
   const offers = [...stop.offers, ...substitutes(content, stop)];
-  return choices.flatMap(({ name, gold = 0, gains, bet }): Choice[] => {
-    const cost = Math.max(0, -gold);
+  return choices.flatMap(({ name, nuggets = 0, gold = 0, gains, bet }): Choice[] => {
+    const cost = Math.max(0, -nuggets);
     const kind = gains === "unlock" ? "line" : gains;
     const gain = gains && offers.filter((offer) => offer.kind === kind)
       .map((offer) => gainOf(run, offer)).find((gain) => gain !== undefined);
     // Nobody pays for something they already own.
-    if (gains && !gain && cost > 0) return [];
-    const rewards: Reward[] = gold > 0 ? [{ kind: "gold", amount: gold }] : [];
-    if (gains) rewards.push(gain ?? { kind: "gold", amount: content.run.gold.instead });
-    return [{ name, cost, gains: rewards, ...(bet && { bet }) }];
+    if (gains && !gain && (cost > 0 || gold < 0)) return [];
+    const rewards: Reward[] = [];
+    if (nuggets > 0) rewards.push({ kind: "nuggets", amount: nuggets });
+    if (gold > 0) rewards.push({ kind: "gold", amount: gold });
+    if (gains) rewards.push(gain ?? { kind: "nuggets", amount: content.run.nuggets.instead });
+    return [{
+      name,
+      cost,
+      ...(gold < 0 && { fromVault: -gold }),
+      gains: rewards,
+      ...(bet && { bet }),
+    }];
   });
 }
 
+/** Every type that the player can have in a battle. */
+const usableTowers = ({ towers }: Content, run: Run): string[] => [
+  ...towers.map((tower) => tower.id),
+  ...run.unlocked,
+];
+
 function priceOf({ towers, run: { prices } }: Content, gain: Reward): number {
+  if (gain.kind === "gold") return prices.doctor;
+  if (gain.kind === "buff") return prices.buff;
   if (gain.kind !== "upgrade") return prices.bonus;
   const isFirst = towers.some((base) => base.upgrades?.some((type) => type.id === gain.tower));
   return isFirst ? prices.first : prices.second;
 }
 
-/** An empty vault would end the run. */
-export const canAfford = (run: Run, { cost }: Choice): boolean => cost === 0 || cost < run.vault;
+/** Why a choice cannot be taken now. Nothing if it can. */
+export function obstacleTo(content: Content, run: Run, choice: Choice): string | undefined {
+  const { cost, fromVault = 0, gains } = choice;
+  if (cost > run.nuggets) return "you do not have enough nuggets";
+  // An empty vault would end the run.
+  if (fromVault > 0 && fromVault >= run.vault) return "the vault does not hold enough";
+  const isDoctor = cost > 0 && gains.every((gain) => gain.kind === "gold") && gains.length > 0;
+  if (isDoctor && run.vault === content.run.vault) return "the vault is full";
+  return undefined;
+}
 
-/** Takes one of the choices. Whether a bet is won was decided when the overworld was created. */
+/**
+ * Takes one of the choices, for a tower type if it needs one. Whether a bet is won was decided when the
+ * overworld was created.
+ */
 export function choose(
   content: Content,
   run: Run,
   index: number,
+  tower?: string,
 ): Result | { ok: true; isWon: boolean } {
   if (run.phase !== "reward") return rejected("there is nothing to choose now");
   const stop = currentStop(run)!;
   const choice = choicesAt(content, run, stop)[index];
   if (!choice) return rejected("unknown choice");
-  if (!canAfford(run, choice)) return rejected("the vault does not hold enough");
-  run.vault -= choice.cost;
+  const obstacle = obstacleTo(content, run, choice);
+  if (obstacle) return rejected(obstacle);
+  if (choice.towers && !choice.towers.some((id) => id === tower)) {
+    return rejected("a tower has to be chosen");
+  }
+  run.nuggets -= choice.cost;
+  run.vault -= choice.fromVault ?? 0;
   for (const gain of choice.gains) {
     if (gain.kind === "upgrade") run.unlocked.push(gain.tower);
     else if (gain.kind === "bonus") run.bonuses.push(gain.bonus);
-    else addGold(content, run, gain.amount);
+    else if (gain.kind === "buff") run.buffs.push({ tower: tower!, buff: gain.buff });
+    else if (gain.kind === "nuggets") run.nuggets += gain.amount;
+    else run.vault = Math.min(content.run.vault, run.vault + gain.amount);
   }
   if (stop.kind === "town") {
     if (choice.offer !== undefined) run.bought.push(choice.offer);
@@ -215,7 +279,7 @@ export function choose(
   run.phase = "travelling";
   if (!choice.bet) return { ok: true };
   const isWon = stop.luck < choice.bet.chance;
-  if (isWon) addGold(content, run, choice.bet.gold);
+  if (isWon) run.nuggets += choice.bet.nuggets;
   return { ok: true, isWon };
 }
 
@@ -229,8 +293,4 @@ export function leave(run: Run): Result {
 
 export function giveUp(run: Run) {
   if (run.phase !== "won") run.phase = "lost";
-}
-
-function addGold(content: Content, run: Run, amount: number) {
-  run.vault = Math.min(content.run.vault, run.vault + amount);
 }
