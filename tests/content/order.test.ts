@@ -138,3 +138,21 @@ Deno.test("a wanted boss steals more than others and less than the leader (FR-00
     assert(theft > ordinary && theft < bandit("leader").theft, name);
   }
 });
+
+Deno.test("most cash is earned in the battle, not given at the start (FR-024 of 003)", () => {
+  const cheapest = Math.min(...shippedContent().towers.map((tower) => tower.price));
+  const bountyOf = (id: string): number => {
+    const { bounty, passengers } = bandit(id);
+    return bounty + (passengers ? passengers.count * bountyOf(passengers.bandit) : 0);
+  };
+  for (const { name, column, stop } of battles) {
+    const { cash } = run.stops[column]!;
+    const bounties = wavesOf(shippedContent(), stop).flat()
+      .reduce((sum, group) => sum + group.count * bountyOf(group.bandit), 0);
+    assert(
+      cash <= 0.4 * (cash + bounties),
+      `${name}: ${cash} at the start, ${bounties} in bounties`,
+    );
+    assert(cash <= 10 * cheapest, `${name}: enough for ${cash / cheapest} towers`);
+  }
+});

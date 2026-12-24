@@ -6,7 +6,7 @@
     "look": { "sprite": "bandit", "color": "#3f3a44" },
     "health": 45,
     "speed": 0.9,
-    "bounty": 2,
+    "bounty": 4,
     "theft": 50
   },
   {
@@ -16,7 +16,7 @@
     "look": { "sprite": "rider", "color": "#6b4a86" },
     "health": 30,
     "speed": 1.7,
-    "bounty": 3,
+    "bounty": 5,
     "theft": 50
   },
   {
@@ -26,7 +26,7 @@
     "look": { "sprite": "brute", "color": "#54606b" },
     "health": 270,
     "speed": 0.6,
-    "bounty": 9,
+    "bounty": 17,
     "theft": 150
   },
   {
@@ -36,7 +36,7 @@
     "look": { "sprite": "armoured", "color": "#7d8791" },
     "health": 100,
     "speed": 0.8,
-    "bounty": 6,
+    "bounty": 11,
     "theft": 80,
     "armour": 5
   },
@@ -47,7 +47,7 @@
     "look": { "sprite": "doctor", "color": "#2f6f5e" },
     "health": 90,
     "speed": 0.85,
-    "bounty": 6,
+    "bounty": 11,
     "theft": 50,
     "healing": { "amount": 40, "interval": 2, "radius": 1.7 }
   },
@@ -58,7 +58,7 @@
     "look": { "sprite": "stagecoach", "color": "#8c3b2a" },
     "health": 480,
     "speed": 0.65,
-    "bounty": 8,
+    "bounty": 15,
     "theft": 300,
     "passengers": { "bandit": "bandit", "count": 5 }
   },
@@ -67,7 +67,7 @@
     "name": "Gang leader",
     "description": "The boss. His breastplate takes 20 off every hit, and he steals 500 dollars.",
     "look": { "sprite": "leader", "color": "#1f1b24" },
-    "health": 3500,
+    "health": 3200,
     "speed": 0.5,
     "bounty": 60,
     "theft": 500,

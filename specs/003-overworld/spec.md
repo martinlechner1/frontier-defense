@@ -18,6 +18,9 @@ various others which are unlocked. We need one small AOE tower and one shooting 
 "Upgrade paths should originate from base towers, i.e. gunslinger -> marksman or shotgun Pete with
 multi hit."
 
+**Second change on 2026-12-24**: "I think each map starts with too much money... that should be reduced
+so every build / upgrade is a real decision." This added FR-024.
+
 **Builds on**: `002-upgrades-and-outlaws`, `004-interest`, `005-placement`
 
 ## User Scenarios & Testing *(mandatory)*
@@ -186,6 +189,8 @@ different trails and building spots.
 **Vault and run**
 
 - **FR-011**: Vault gold MUST carry over between battles. Cash and towers MUST NOT.
+- **FR-024**: The starting cash MUST be at most 40 percent of what a battle brings in starting cash
+  and bounties together, and buy at most ten of the cheapest towers, so that most of it is earned and every purchase is a real decision.
 - **FR-012**: An empty vault MUST end the run. Surviving the hideout MUST win it.
 - **FR-013**: The run MUST be saved on the device after every stop and continue after a restart.
 - **FR-014**: Only the current run MUST be saved. Nothing may carry over into later runs.
