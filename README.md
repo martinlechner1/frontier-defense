@@ -14,6 +14,9 @@ You need [Deno](https://deno.com) 2.
 | `deno task test` | Runs all tests, including simulated runs for the balance |
 | `deno task build` | Builds the game into `dist/` |
 
+Add `?perf` to the address to measure the frame rate during the largest wave. Every push to `main` tests
+the game and publishes it to GitHub Pages, where it can be added to the home screen and played offline.
+
 ## Where things are
 
 | Folder | Content |

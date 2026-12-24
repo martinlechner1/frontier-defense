@@ -40,3 +40,31 @@ const { success } = await new Deno.Command("deno", {
 }).output();
 if (!success) fail("Bundling failed. Run `deno task check` to see why.");
 await Deno.copyFile("src/web/style.css", "dist/style.css");
+await Deno.copyFile("src/web/static/manifest.webmanifest", "dist/manifest.webmanifest");
+await Deno.mkdir("dist/icons");
+for (const { name } of Deno.readDirSync("src/web/static/icons")) {
+  await Deno.copyFile(`src/web/static/icons/${name}`, `dist/icons/${name}`);
+}
+// While developing, stored files would hide the latest changes.
+if (!Deno.args.includes("--dev")) await addServiceWorker();
+
+/** Lets the finished game store all of its files, so that it works offline. */
+async function addServiceWorker() {
+  const page = await Deno.readTextFile("dist/index.html");
+  const script = '<script>navigator.serviceWorker?.register("sw.js");</script>';
+  await Deno.writeTextFile("dist/index.html", page.replace("</body>", `${script}</body>`));
+
+  const names = (folder: string): string[] =>
+    [...Deno.readDirSync(`dist/${folder}`)].flatMap(({ name, isDirectory }) =>
+      isDirectory ? names(`${folder}${name}/`) : [folder + name]
+    ).sort();
+  const files = names("");
+  const contents = files.map((name) => Deno.readFileSync(`dist/${name}`));
+  const template = await Deno.readTextFile("src/web/static/sw.js");
+  const all = await new Blob([files.join(), ...contents, template]).arrayBuffer();
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", all));
+  const worker = template
+    .replace('"VERSION"', JSON.stringify(hash.toHex().slice(0, 12)))
+    .replace('["FILES"]', JSON.stringify(["./", ...files.filter((name) => name !== "index.html")]));
+  await Deno.writeTextFile("dist/sw.js", worker);
+}

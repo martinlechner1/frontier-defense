@@ -10,6 +10,8 @@ export interface Clock {
   /** How much of the next step has already passed, from 0 to 1. For smooth drawing. */
   readonly partOfStep: number;
   readonly isPaused: boolean;
+  /** 2 runs twice as many steps in the same time. The steps themselves stay the same. */
+  speed: 1 | 2;
   pause(): void;
   /** Goes on where the clock was paused. The time in between is not made up. */
   resume(): void;
@@ -20,9 +22,10 @@ export function createClock(): Clock {
   let waiting = 0;
   let isPaused = false;
   return {
+    speed: 1,
     advance(nowMs) {
       if (isPaused) return 0;
-      waiting += Math.min(nowMs - (last ?? nowMs), MAX_GAP_MS);
+      waiting += Math.min(nowMs - (last ?? nowMs), MAX_GAP_MS) * this.speed;
       last = nowMs;
       // The tiny addition keeps rounding errors from delaying a step by a whole frame.
       const steps = Math.floor(waiting / STEP_MS + 1e-6);

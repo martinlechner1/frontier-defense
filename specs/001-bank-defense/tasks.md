@@ -92,11 +92,11 @@ network.
 
 - [X] T028 [P] [US5] Failing tests in `tests/web/clock.test.ts` that a paused clock runs no steps and does not catch up after resuming
 - [X] T029 [US5] Add pausing to `src/web/clock.ts` (depends on T028)
-- [ ] T030 [US5] Pause automatically in the background, with a resume button, in `src/web/main.ts` and `src/web/hud.ts` (depends on T029)
-- [ ] T031 [P] [US5] Draw the icons and create the manifest, which allows both directions, in `src/web/static/manifest.webmanifest` and `src/web/static/icons/`, and link both in `src/web/index.html`
-- [ ] T032 [P] [US5] Write the service worker template `src/web/static/sw.js`: store one complete version, take over only after the game has been closed
-- [ ] T033 [US5] Extend `scripts/build.ts` to copy the static files and insert the version and file list into the service worker, and register it in `src/web/main.ts` (depends on T031, T032)
-- [ ] T034 [P] [US5] Write `.github/workflows/deploy.yml`: fixed Deno version, check, test, build, publish to GitHub Pages
+- [X] T030 [US5] Pause automatically in the background, with a resume button, in `src/web/main.ts` and `src/web/hud.ts` (depends on T029)
+- [X] T031 [P] [US5] Draw the icons and create the manifest, which allows both directions, in `src/web/static/manifest.webmanifest` and `src/web/static/icons/`, and link both in `src/web/index.html`
+- [X] T032 [P] [US5] Write the service worker template `src/web/static/sw.js`: store one complete version, take over only after the game has been closed
+- [X] T033 [US5] Extend `scripts/build.ts` to copy the static files and insert the version and file list into the service worker, and register it in the finished page, but not while developing (depends on T031, T032)
+- [X] T034 [P] [US5] Write `.github/workflows/deploy.yml`: fixed Deno version, check, test, build, publish to GitHub Pages
 - [ ] T035 [US5] Owner: confirm the repository name, then create the public GitHub repository, push, and switch on Pages for `.github/workflows/deploy.yml` (depends on T033, T034)
 - [ ] T036 [US5] Owner: run the offline, pause and loading time checks of `specs/001-bank-defense/quickstart.md` on the published page (depends on T035)
 
@@ -135,9 +135,9 @@ network.
 
 **Independent Test**: Pause, build, resume and switch speed during a wave.
 
-- [ ] T046 [P] [US3] Failing tests in `tests/web/clock.test.ts` for double speed, and in `tests/sim/determinism.test.ts` for building without time passing
-- [ ] T047 [US3] Add double speed to `src/web/clock.ts` (depends on T046)
-- [ ] T048 [US3] Add buttons for pause and speed and a pause key in `src/web/hud.ts` and `src/web/main.ts`, with building possible while paused (depends on T047)
+- [X] T046 [P] [US3] Failing tests in `tests/web/clock.test.ts` for double speed, and in `tests/sim/determinism.test.ts` for building without time passing
+- [X] T047 [US3] Add double speed to `src/web/clock.ts` (depends on T046)
+- [X] T048 [US3] Add buttons for pause and speed and a pause key in `src/web/hud.ts` and `src/web/main.ts`, with building possible while paused (depends on T047)
 
 **Checkpoint**: The outcome is the same at both speeds.
 
@@ -160,9 +160,9 @@ network.
 
 ## Phase 8: Polish
 
-- [ ] T053 Add the measuring mode `?perf` in `src/web/main.ts`: start the largest wave and show the frame rate
+- [X] T053 Add the measuring mode `?perf` in `src/web/perf.ts`: start the largest wave and show the frame rate
 - [ ] T054 Owner: measure SC-005 on the PC and the iPhone, and optimise `src/web/render.ts` only if the target is missed (depends on T053)
-- [ ] T055 [P] Write `README.md`: what the game is, how to run it and how to change the data
+- [X] T055 [P] Write `README.md`: what the game is, how to run it and how to change the data
 - [ ] T056 Owner: go through all of `specs/001-bank-defense/quickstart.md`, including round length (SC-001), a win on the phone (SC-008) and a friend's first minute (SC-006)
 
 ---

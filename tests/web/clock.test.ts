@@ -60,3 +60,32 @@ Deno.test("resuming a clock that is not paused changes nothing", () => {
   clock.resume();
   assertEquals(clock.advance(100), 6);
 });
+
+Deno.test("at double speed, twice as many steps are due", () => {
+  const clock = createClock();
+  clock.speed = 2;
+  clock.advance(0);
+  assertEquals(clock.advance(100), 12);
+  clock.speed = 1;
+  assertEquals(clock.advance(200), 6);
+});
+
+Deno.test("switching the speed does not lose or add time", () => {
+  const clock = createClock();
+  clock.advance(0);
+  clock.advance(25);
+  const before = clock.partOfStep;
+  clock.speed = 2;
+  assertEquals(clock.partOfStep, before);
+});
+
+Deno.test("a pause keeps the speed", () => {
+  const clock = createClock();
+  clock.speed = 2;
+  clock.advance(0);
+  clock.pause();
+  clock.resume();
+  assertEquals(clock.speed, 2);
+  clock.advance(1000);
+  assertEquals(clock.advance(1100), 12);
+});

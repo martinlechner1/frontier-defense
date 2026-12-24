@@ -19,6 +19,7 @@ import { createHud } from "./hud.ts";
 import { createJourney } from "./journey.ts";
 import { optionsFor } from "./options.ts";
 import { dollars, element } from "./page.ts";
+import { measureFrames } from "./perf.ts";
 import { createRenderer } from "./render.ts";
 import { rewardDescription, rewardName, unlockedTower } from "./rewards.ts";
 import { openStore, readRun, writeRun } from "./save.ts";
@@ -49,6 +50,8 @@ function startGame(content: Content) {
 
   const hud = createHud(content, {
     startWave: () => round && apply(round, { kind: "startWave" }),
+    togglePause: () => clock.isPaused ? clock.resume() : pause(),
+    toggleSpeed: () => clock.speed = clock.speed === 1 ? 2 : 1,
     choose: (option) => selection.choose(option),
     confirm() {
       if (!round) return;
@@ -76,6 +79,11 @@ function startGame(content: Content) {
     },
   });
 
+  /** Between waves nothing moves, so only a wave can be paused. */
+  function pause() {
+    if (round?.phase === "wave") clock.pause();
+  }
+
   function newRun(): Run {
     return createRun(content, Math.floor(Math.random() * 1e9));
   }
@@ -84,6 +92,7 @@ function startGame(content: Content) {
   function goOn() {
     writeRun(store, run);
     round = undefined;
+    clock.resume();
     game.hidden = run.phase !== "battle";
     if (run.phase === "battle") {
       journey.hide();
@@ -162,6 +171,15 @@ function startGame(content: Content) {
   // Safari zooms with two fingers even where the style sheet forbids it.
   document.addEventListener("gesturestart", (event) => event.preventDefault());
 
+  // Only the player resumes, so that nothing is stolen while they are still finding their way back.
+  document.addEventListener("visibilitychange", () => document.hidden && pause());
+  addEventListener("blur", pause);
+  addEventListener("keydown", (event) => {
+    if (event.key.toLowerCase() !== "p" || event.repeat || event.ctrlKey || event.metaKey) return;
+    if (clock.isPaused) clock.resume();
+    else pause();
+  });
+
   function frame(now: number) {
     const due = clock.advance(now);
     if (round) showBattle(round, due);
@@ -184,7 +202,8 @@ function startGame(content: Content) {
     });
     // On the other half of the map, so that the spot stays visible.
     const panelAtBottom = renderer.isInUpperHalf(selection.spot);
-    hud.update({ round, selection, options, panelAtBottom });
+    const { isPaused, speed } = clock;
+    hud.update({ round, selection, options, panelAtBottom, isPaused, speed });
     if (isOver(round) && !wasOver) endBattle(round);
   }
 
@@ -201,4 +220,5 @@ function startGame(content: Content) {
 
 const result = validateContent(files);
 if ("errors" in result) showErrors(result.errors);
+else if (new URLSearchParams(location.search).has("perf")) measureFrames(result.content);
 else startGame(result.content);

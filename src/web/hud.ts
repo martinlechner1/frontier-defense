@@ -10,6 +10,8 @@ import type { Selection } from "./selection.ts";
 
 export interface HudActions {
   startWave(): void;
+  togglePause(): void;
+  toggleSpeed(): void;
   choose(option: string): void;
   confirm(): void;
   close(): void;
@@ -21,6 +23,8 @@ export interface HudView {
   options: Option[];
   /** Where the panel does not cover the selected spot. */
   panelAtBottom: boolean;
+  isPaused: boolean;
+  speed: 1 | 2;
 }
 
 export interface Hud {
@@ -43,6 +47,10 @@ export function createHud(content: Content, actions: HudActions): Hud {
   const cash = element("cash");
   const interest = element("interest");
   const startWave = element<HTMLButtonElement>("start-wave");
+  const pace = element("pace");
+  const pause = element("pause");
+  const speedButton = element("speed");
+  const paused = element("paused");
   const panel = element("choices");
   const panelTitle = element("panel-title");
   const optionList = element("options");
@@ -56,6 +64,8 @@ export function createHud(content: Content, actions: HudActions): Hud {
     preview.hidden = true;
     actions.startWave();
   });
+  pause.addEventListener("click", actions.togglePause);
+  speedButton.addEventListener("click", actions.toggleSpeed);
   confirm.addEventListener("click", actions.confirm);
   element("close").addEventListener("click", actions.close);
   openPreview.addEventListener("click", () => {
@@ -171,21 +181,27 @@ export function createHud(content: Content, actions: HudActions): Hud {
 
   return {
     update(view) {
-      const { round, selection, options, panelAtBottom } = view;
+      const { round, selection, options, panelAtBottom, isPaused, speed } = view;
       const { phase, cash: money, vault: gold, wave: number } = round;
       const optionIds = options.map((option) => option.id);
       const state = [phase, money, gold, number, selection.spot, selection.choice, panelAtBottom]
-        .concat(optionIds).join();
+        .concat(isPaused, speed, optionIds).join();
       if (state === shown) return;
       shown = state;
       wave.textContent = `${number}/${round.battle.waves.length}`;
       vault.textContent = dollars(gold);
       cash.textContent = dollars(money);
       showInterest(round);
-      startWave.disabled = phase !== "building";
-      if (phase === "building") startWave.textContent = `Start wave ${number + 1}`;
-      else startWave.textContent = phase === "wave" ? "Wave running" : "Round over";
-      openPreview.classList.toggle("unused", phase !== "building");
+      // Between waves nothing moves, so that there is nothing to pause or to speed up.
+      const isBuilding = phase === "building";
+      startWave.hidden = openPreview.hidden = !isBuilding;
+      pace.hidden = isBuilding;
+      startWave.textContent = `Start wave ${number + 1}`;
+      pause.textContent = isPaused ? "Resume" : "Pause";
+      pause.classList.toggle("quiet", !isPaused);
+      speedButton.ariaPressed = String(speed === 2);
+      paused.hidden = !isPaused;
+      if (isPaused) news.hidden = true;
       const next = `${round.battle.map.id} ${number + 1}`;
       if (phase !== "building") shownWave = "";
       else if (shownWave !== next) {

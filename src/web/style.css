@@ -197,7 +197,8 @@ button:focus-visible {
   color: var(--paper);
 }
 
-#news {
+#news,
+#paused {
   position: absolute;
   top: 6px;
   left: 6px;
@@ -228,8 +229,15 @@ button:focus-visible {
   height: 100%;
 }
 
-#open-preview.unused {
-  visibility: hidden;
+#pace {
+  display: grid;
+  gap: 8px;
+}
+
+#pace button.quiet,
+#speed[aria-pressed="false"] {
+  background: var(--plank);
+  color: var(--paper);
 }
 
 #preview {
@@ -537,6 +545,10 @@ button:focus-visible {
 
   #start-wave {
     width: 96px;
+  }
+
+  #pace {
+    grid-template-columns: 84px 58px;
   }
 
   #options {
