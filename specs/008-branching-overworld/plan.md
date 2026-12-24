@@ -44,8 +44,8 @@ in, then a bonus, then gold.
 - `Run.buffs` lists pairs of a tower type and a buff from `data/run.json`. `statsIn` applies them, so shots,
   options and the panel all use the same numbers. The luck of the stop decides, so closing the game changes
   nothing.
-- Measured: a wanted gang costs a simulated player about three times as much gold as a skirmish. Those who
-  chase them win 35 percent of runs, those who avoid them 38 percent.
+- `skirmishStrength` does the same for skirmishes and ambushes. It was added when the owner found normal
+  waves too easy. More health for all outlaws would have hit the hideout as well.
 
 ## Display (`src/web/`)
 

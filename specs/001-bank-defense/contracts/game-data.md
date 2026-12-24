@@ -127,7 +127,8 @@ come twice as close together and for twice as long.
   "interest": { "share": 0.1, "limit": 50 },
   "stops": [{ "cash": 175, "strength": 1.25, "bossHealth": 1 }],
   "levels": [{ "power": 1.4, "range": 1.08 }, { "power": 1.9, "range": 1.16 }],
-  "wantedStrength": 1.3,
+  "skirmishStrength": 1.2,
+  "wantedStrength": 1.45,
   "waves": { "skirmish": [6, 6], "wanted": [8, 8], "hideout": 10 },
   "gold": { "wanted": 300, "camp": 450, "instead": 100 },
   "prices": { "first": 120, "second": 180, "bonus": 100 },
@@ -146,6 +147,7 @@ come twice as close together and for twice as long.
 | `interest` | After every wave but the last, the player receives this share of the unspent cash, up to the limit. |
 | `stops` | Exactly 15, one for each row of the overworld: the starting cash, the strength and `bossHealth`, which multiplies the health of a wanted boss, there. The example shows only one. |
 | `levels` | Exactly 2: what level 2 and level 3 of every tower are multiplied with, compared with level 1. `power` is for the damage, also of fire, or for the duration of slowing. Damage is rounded to whole numbers, range to one decimal. |
+| `skirmishStrength` | Multiplies the health of all outlaws in skirmishes and in ambushes at mystery stops |
 | `wantedStrength` | Multiplies the health of all outlaws in wanted gangs, also of the boss |
 | `buffs` | One goes to a random tower type when a wanted gang is beaten. Exactly one factor each: `power` for damage or how long it slows, `range`, or `cooldown`, where less is faster. |
 | `waves` | The smallest and the largest number of waves |

@@ -253,6 +253,11 @@ const runCases: [string, (f: ReturnType<typeof gameFiles>) => void, string][] = 
     (f) => f.events[0]!.choices[0]!.bet!.chance = 2,
     'choice 1, bet: "chance" must be between',
   ],
+  [
+    "skirmish strength",
+    (f) => f.run.skirmishStrength = 0,
+    '"skirmishStrength" must be greater than 0',
+  ],
   ["wanted strength", (f) => f.run.wantedStrength = 0, '"wantedStrength" must be greater than 0'],
   [
     "numbers of waves",

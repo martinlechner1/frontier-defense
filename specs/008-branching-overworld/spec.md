@@ -15,6 +15,10 @@ you can pick from two options on every stop. The wanted levels should be signifi
 but reward a permanent buff for the rest of the run to a random tower." This changed User Stories 1 and 2
 and added FR-014 to FR-018.
 
+**Second change on 2026-12-24, at the owner's request**: "I think the normal waves are a bit too easy."
+Outlaws in skirmishes and ambushes have 20 percent more health. Wanted gangs were raised as well, so that
+they stay clearly harder. This lowers the share of simulated runs that win, so SC-004 was changed.
+
 Today every stop leads to nearly all stops of the next column, so a choice hardly limits what comes
 later, and there are only three kinds of stops. This feature makes the overworld longer and turns it
 into separate trails that split and meet again. Choosing a trail decides several stops at once, so it
@@ -127,7 +131,7 @@ battles easier and the vault emptier.
 - **SC-001**: In 100 created overworlds, every trail fulfils FR-001 to FR-007.
 - **SC-002**: In at least 90 of them, two trails differ by two or more battles or wanted gangs.
 - **SC-003**: A won run takes about 50 minutes at 1x speed, including choosing and building.
-- **SC-004**: The difficulty stays as it is: 35 to 55 percent of simulated runs win, no single line of
+- **SC-004**: 25 to 45 percent of simulated runs with random decisions win, no single line of
   upgrades wins at the hideout, and no kind of stop is always the best choice.
 - **SC-005**: After two runs, the owner says that they planned several stops ahead.
 

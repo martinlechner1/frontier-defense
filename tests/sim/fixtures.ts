@@ -93,6 +93,7 @@ export function gameFiles({ towers, bandits, waves, map, round }: BattleFiles) {
       interest: round.interest,
       stops: Array.from({ length: 15 }, () => ({ cash: round.cash, strength: 1, bossHealth: 1 })),
       levels: [{ power: 1.5, range: 1.1 }, { power: 2, range: 1.25 }],
+      skirmishStrength: 1,
       wantedStrength: 1.5,
       waves: { skirmish: [1, 1], wanted: [1, 1], hideout: 1 },
       gold: { wanted: 20, camp: 80, instead: 10 },

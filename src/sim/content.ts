@@ -195,6 +195,8 @@ export interface RunRules {
   stops: { cash: number; strength: number; bossHealth: number }[];
   /** What a tower of level 2 and of level 3 is multiplied with, compared with level 1. */
   levels: [LevelGain, LevelGain];
+  /** Multiplies the health of all outlaws in skirmishes and ambushes. */
+  skirmishStrength: number;
   /** Multiplies the health of all outlaws in wanted gangs. */
   wantedStrength: number;
   /** The smallest and the largest number of waves. */
@@ -381,6 +383,7 @@ const RUN_RULES: Rules = {
   interest: object,
   stops: unchecked,
   levels: unchecked,
+  skirmishStrength: positive,
   wantedStrength: positive,
   waves: object,
   gold: object,

@@ -185,6 +185,18 @@ Deno.test("the number of outlaws grows with the strength of the stop, but not th
   assertEquals(wavesOf(boss, stop as Stop)[0]![0]!.count, 4);
 });
 
+Deno.test("outlaws in skirmishes and ambushes have their own health, but not at the hideout (008)", () => {
+  const raw = rawFiles();
+  raw.waves = [[{ bandit: "bandit", count: 1, interval: 1, delay: 0 }]];
+  const game = gameFiles(raw);
+  game.run.skirmishStrength = 1.5;
+  const content = contentFrom(game);
+  const battle = { gang: "gang", map: "plain", waves: 1 };
+  const toughness = (kind: string) =>
+    wavesOf(content, { kind, column: 2, battle } as Stop)[0]![0]!.toughness ?? 1;
+  assertEquals(["skirmish", "mystery", "hideout"].map(toughness), [1.5, 1.5, 1]);
+});
+
 Deno.test("a wanted boss and his escort join only the last wave of a wanted gang (006)", () => {
   const raw = rawFiles();
   raw.waves = [1, 2, 3].map((count) => [{ bandit: "bandit", count, interval: 1, delay: 0 }]);

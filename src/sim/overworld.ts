@@ -318,8 +318,10 @@ export function wavesOf(content: Content, { battle, column, kind }: Stop): WaveG
   const gang = content.gangs.find((gang) => gang.id === battle.gang)!;
   const isWanted = kind === "wanted";
   // Tougher, not more of them, as every outlaw also brings a bounty.
-  const tougher = isWanted && { toughness: content.run.wantedStrength };
-  const { bossHealth, strength } = content.run.stops[column]!;
+  const { skirmishStrength, wantedStrength, stops } = content.run;
+  const health = isWanted ? wantedStrength : kind === "hideout" ? 1 : skirmishStrength;
+  const tougher = health !== 1 && { toughness: health };
+  const { bossHealth, strength } = stops[column]!;
   const isBoss = (id: string) => content.bandits.find((bandit) => bandit.id === id)!.boss;
   const join = (wave: WaveGroup[], i: number) => {
     const isLast = i === battle.waves - 1;
@@ -328,7 +330,7 @@ export function wavesOf(content: Content, { battle, column, kind }: Stop): WaveG
   return gang.waves.slice(0, battle.waves).map(join).map((wave) =>
     wave.map((group) => {
       if (isBoss(group.bandit)) {
-        return tougher ? { ...group, toughness: bossHealth * tougher.toughness } : group;
+        return isWanted ? { ...group, toughness: bossHealth * health } : group;
       }
       const count = Math.max(1, Math.round(group.count * strength));
       // Stronger gangs come closer together, but also for longer.
