@@ -11,22 +11,22 @@
     "effect": { "kind": "damage", "amount": 10 },
     "upgrade": {
       "description": "Harder hits and a faster draw.",
-      "price": 60,
+      "price": 50,
       "range": 2.5,
       "cooldown": 0.7,
       "flightTime": 0.12,
-      "effect": { "kind": "damage", "amount": 19 }
+      "effect": { "kind": "damage", "amount": 21 }
     },
     "specialisations": [
       {
         "id": "fan-shooter",
         "name": "Fan shooter",
         "description": "Shoots very fast at short range. Weak against armour.",
-        "price": 110,
+        "price": 100,
         "range": 2.1,
         "cooldown": 0.22,
         "flightTime": 0.1,
-        "effect": { "kind": "damage", "amount": 16 }
+        "effect": { "kind": "damage", "amount": 19 }
       },
       {
         "id": "marksman",
@@ -36,7 +36,7 @@
         "range": 3.8,
         "cooldown": 0.9,
         "flightTime": 0.1,
-        "effect": { "kind": "damage", "amount": 58 }
+        "effect": { "kind": "damage", "amount": 51 }
       }
     ]
   },
@@ -45,18 +45,18 @@
     "name": "Dynamite thrower",
     "description": "Blows up whole groups. Slow.",
     "look": { "sprite": "dynamiter", "color": "#4f6b3a" },
-    "price": 105,
+    "price": 120,
     "range": 2.2,
     "cooldown": 2.4,
     "flightTime": 0.55,
-    "effect": { "kind": "blast", "amount": 38, "radius": 1.0 },
+    "effect": { "kind": "blast", "amount": 30, "radius": 1 },
     "upgrade": {
       "description": "Stronger dynamite and a slightly larger blast.",
       "price": 95,
       "range": 2.4,
       "cooldown": 2.3,
       "flightTime": 0.55,
-      "effect": { "kind": "blast", "amount": 55, "radius": 1.1 }
+      "effect": { "kind": "blast", "amount": 44, "radius": 1.1 }
     },
     "specialisations": [
       {
@@ -67,17 +67,17 @@
         "range": 2.6,
         "cooldown": 2.3,
         "flightTime": 0.6,
-        "effect": { "kind": "blast", "amount": 70, "radius": 1.7 }
+        "effect": { "kind": "blast", "amount": 56, "radius": 1.7 }
       },
       {
         "id": "nitro",
         "name": "Nitro",
         "description": "Far more damage in a small blast.",
-        "price": 150,
+        "price": 160,
         "range": 2.4,
         "cooldown": 2.4,
         "flightTime": 0.5,
-        "effect": { "kind": "blast", "amount": 200, "radius": 0.7 }
+        "effect": { "kind": "blast", "amount": 130, "radius": 0.5 }
       }
     ]
   },
@@ -87,29 +87,29 @@
     "description": "Huge range and hard hits. Slow. Aims at doctors first.",
     "look": { "sprite": "sharpshooter", "color": "#3d5a80" },
     "healersFirst": true,
-    "price": 140,
+    "price": 135,
     "range": 4.2,
-    "cooldown": 3,
+    "cooldown": 3.4,
     "flightTime": 0.08,
-    "effect": { "kind": "damage", "amount": 70 },
+    "effect": { "kind": "damage", "amount": 85 },
     "upgrade": {
       "description": "Harder hits and even more range.",
-      "price": 120,
+      "price": 110,
       "range": 4.7,
-      "cooldown": 2.8,
+      "cooldown": 3.1,
       "flightTime": 0.08,
-      "effect": { "kind": "damage", "amount": 135 }
+      "effect": { "kind": "damage", "amount": 140 }
     },
     "specialisations": [
       {
         "id": "buffalo-hunter",
         "name": "Buffalo hunter",
         "description": "Enormous damage, but very slow. Made for bosses.",
-        "price": 180,
+        "price": 140,
         "range": 5,
-        "cooldown": 4.5,
+        "cooldown": 5.2,
         "flightTime": 0.08,
-        "effect": { "kind": "damage", "amount": 700 }
+        "effect": { "kind": "damage", "amount": 780 }
       },
       {
         "id": "bounty-hunter",
@@ -119,7 +119,7 @@
         "range": 4.7,
         "cooldown": 2.6,
         "flightTime": 0.08,
-        "effect": { "kind": "damage", "amount": 140, "bountyFactor": 2 }
+        "effect": { "kind": "damage", "amount": 110, "bountyFactor": 2 }
       }
     ]
   },
@@ -128,35 +128,35 @@
     "name": "Lasso cowboy",
     "description": "Slows bandits down. No damage.",
     "look": { "sprite": "lasso", "color": "#a5732f" },
-    "price": 60,
-    "range": 2.2,
-    "cooldown": 1.0,
+    "price": 55,
+    "range": 2.4,
+    "cooldown": 1,
     "flightTime": 0.2,
-    "effect": { "kind": "slow", "factor": 0.4, "duration": 1.8 },
+    "effect": { "kind": "slow", "factor": 0.4, "duration": 2.2 },
     "upgrade": {
       "description": "Slows more and for longer.",
-      "price": 50,
-      "range": 2.5,
+      "price": 40,
+      "range": 2.7,
       "cooldown": 0.9,
       "flightTime": 0.2,
-      "effect": { "kind": "slow", "factor": 0.35, "duration": 2.2 }
+      "effect": { "kind": "slow", "factor": 0.3, "duration": 2.8 }
     },
     "specialisations": [
       {
         "id": "rodeo-star",
         "name": "Rodeo star",
-        "description": "Catches three bandits at once.",
-        "price": 100,
-        "range": 2.7,
+        "description": "Catches four bandits at once.",
+        "price": 80,
+        "range": 2.9,
         "cooldown": 0.9,
         "flightTime": 0.2,
-        "effect": { "kind": "slow", "factor": 0.35, "duration": 2.2, "targets": 3 }
+        "effect": { "kind": "slow", "factor": 0.3, "duration": 2.8, "targets": 4 }
       },
       {
         "id": "iron-grip",
         "name": "Iron grip",
         "description": "Slows one bandit almost to a stop.",
-        "price": 90,
+        "price": 70,
         "range": 2.6,
         "cooldown": 0.8,
         "flightTime": 0.2,

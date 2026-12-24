@@ -31,4 +31,4 @@
 
 ## Notes
 
-- The owner approved this spec on 2026-12-24 (constitution, Principle I).
+- The owner approved this spec on 2026-12-24. The changed unlocks (US2) await approval.

@@ -92,9 +92,12 @@ export type GameEvent =
   | { kind: "healed"; position: Point; radius: number }
   | { kind: "goldStolen"; amount: number }
   | { kind: "bossAppeared"; name: string }
+  | { kind: "interestPaid"; amount: number }
   | { kind: "phaseChanged"; phase: Phase };
 
 const toSteps = (seconds: number) => Math.round(seconds * STEPS_PER_SECOND);
+/** Rounds down. The tiny addition keeps rounding errors from costing a dollar. */
+const wholeDollars = (amount: number) => Math.floor(amount + 1e-6);
 const rejected = (reason: string): Result => ({ ok: false, reason });
 
 export function createRound(content: Content): Round {
@@ -146,6 +149,7 @@ export function step(round: Round): GameEvent[] {
   if (round.phase === "wave" && round.bandits.length === 0 && round.arrivals.length === 0) {
     round.shots = [];
     const isLastWave = round.wave === round.content.waves.length;
+    payInterest(round, events);
     changePhase(round, isLastWave ? "won" : "building", events);
   }
   return events;
@@ -168,6 +172,21 @@ export function speedOf(round: Round, bandit: Bandit): number {
 function changePhase(round: Round, phase: Phase, events: GameEvent[]) {
   round.phase = phase;
   events.push({ kind: "phaseChanged", phase });
+}
+
+/** What the bank would pay at the end of the next wave for this amount of cash. */
+export function nextInterest(round: Round, cash = round.cash): number {
+  const wave = round.phase === "building" ? round.wave + 1 : round.wave;
+  if (isOver(round) || wave >= round.content.waves.length) return 0;
+  const { share, limit } = round.content.round.interest;
+  return Math.min(limit, wholeDollars(cash * share));
+}
+
+function payInterest(round: Round, events: GameEvent[]) {
+  const amount = nextInterest(round);
+  if (amount === 0) return;
+  round.cash += amount;
+  events.push({ kind: "interestPaid", amount });
 }
 
 function startWave(round: Round): Result {
@@ -223,8 +242,7 @@ function upgrade(round: Round, spotId: string, specialisationId?: string): Resul
 
 /** What the player gets back for a tower, in whole dollars. */
 export function refundFor(round: Round, tower: Tower): number {
-  // The tiny addition keeps rounding errors from costing a dollar.
-  return Math.floor(tower.paid * round.content.round.refundShare + 1e-6);
+  return wholeDollars(tower.paid * round.content.round.refundShare);
 }
 
 function sell(round: Round, spotId: string): Result {

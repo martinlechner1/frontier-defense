@@ -90,8 +90,11 @@ the wave to the first bandit of the group.
 ## `round.json`
 
 ```json
-{ "cash": 150, "vault": 1000, "refundShare": 0.7 }
+{ "cash": 550, "vault": 1000, "refundShare": 0.7, "interest": { "share": 0.1, "limit": 50 } }
 ```
+
+`interest`: after every wave but the last, the player receives this share of the unspent cash, up to the
+limit.
 
 ## Validation
 
@@ -107,10 +110,11 @@ data/towers.json, entry 2 ("sharpshooter"): "range" must be greater than 0, but 
 | Required fields exist and have the right type. Unknown fields are errors, to catch typing mistakes. | all files |
 | Ids are unique within their list | towers, bandits, spots |
 | Greater than 0 | range, cooldown, health, speed, radius, amount, duration, interval, armour, width, height |
-| Whole number greater than 0 | price, count, theft, cash, vault, bountyFactor, targets |
+| Whole number greater than 0 | price, count, theft, cash, vault, bountyFactor, targets, interest limit |
 | Whole number of at least 0 | bounty |
 | At least 0 | flightTime, delay |
-| Between 0 and 1, both excluded | factor, refundShare |
+| Between 0 and 1, both excluded | factor, refundShare, interest share |
+| Interest share less than 1 - refundShare | round |
 | The bandit type exists | waves, passengers |
 | Exactly two specialisations | towers |
 | At least one wave, and at least one group per wave | waves |

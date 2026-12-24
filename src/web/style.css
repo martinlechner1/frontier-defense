@@ -91,6 +91,22 @@ dd {
   color: var(--gold);
 }
 
+#interest {
+  width: fit-content;
+  padding: 0 4px;
+  margin-left: -4px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: normal;
+  white-space: nowrap;
+}
+
+#interest.paid {
+  background: var(--gold);
+  color: var(--ink);
+  font-weight: bold;
+}
+
 button {
   min-width: var(--touch);
   min-height: var(--touch);

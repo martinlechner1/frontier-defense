@@ -100,7 +100,13 @@ export interface Content {
   bandits: BanditType[];
   waves: WaveGroup[][];
   map: GameMap;
-  round: { cash: number; vault: number; refundShare: number };
+  round: {
+    cash: number;
+    vault: number;
+    refundShare: number;
+    /** Paid after every wave but the last: a share of the unspent cash, up to a limit. */
+    interest: { share: number; limit: number };
+  };
 }
 
 /** The parsed JSON files, not yet validated. */
@@ -214,7 +220,13 @@ const GROUP_RULES: Rules = {
 
 const MAP_RULES: Rules = { width: positive, height: positive, trail: unchecked, spots: unchecked };
 const SPOT_RULES: Rules = { id: text, x: anyNumber, y: anyNumber };
-const ROUND_RULES: Rules = { cash: positiveWhole, vault: positiveWhole, refundShare: share };
+const ROUND_RULES: Rules = {
+  cash: positiveWhole,
+  vault: positiveWhole,
+  refundShare: share,
+  interest: object,
+};
+const INTEREST_RULES: Rules = { share, limit: positiveWhole };
 
 export function validateContent(files: RawFiles): { content: Content } | { errors: string[] } {
   const errors: string[] = [];
@@ -306,6 +318,22 @@ export function validateContent(files: RawFiles): { content: Content } | { error
     for (const { place, entry } of checked) checkEffect(place, entry.effect);
   }
 
+  function checkRound(round: unknown) {
+    const place = "data/round.json";
+    if (!checkFields(place, round, ROUND_RULES) || !isEntry(round.interest)) return;
+    const { refundShare, interest } = round;
+    if (!checkFields(`${place}, interest`, interest, INTEREST_RULES)) return;
+    if (typeof refundShare !== "number" || typeof interest.share !== "number") return;
+    // Otherwise it would pay off to sell everything just before a wave ends. Rounded for display.
+    const lost = Number((1 - refundShare).toFixed(4));
+    if (interest.share >= lost && share(interest.share) === undefined && lost > 0) {
+      report(
+        `${place}, interest`,
+        `"share" must be less than the share lost when selling (${lost})`,
+      );
+    }
+  }
+
   function checkTraits(place: string, { healing, passengers }: Entry, all: Entry[]) {
     if (isEntry(healing)) checkFields(`${place}, healing`, healing, HEALING_RULES);
     if (!isEntry(passengers)) return;
@@ -390,7 +418,7 @@ export function validateContent(files: RawFiles): { content: Content } | { error
   }
   checkWaves(new Set(bandits.map(({ entry }) => entry.id)));
   checkMap();
-  checkFields("data/round.json", files.round, ROUND_RULES);
+  checkRound(files.round);
 
   return errors.length > 0 ? { errors } : { content: files as Content };
 }

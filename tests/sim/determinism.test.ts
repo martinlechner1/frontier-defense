@@ -18,5 +18,6 @@ Deno.test("the same commands at the same steps give the same state", () => {
 });
 
 Deno.test("a different moment gives a different state", () => {
-  assertNotEquals(play(300), play(600));
+  // Early enough and too late for the first bandits to come past.
+  assertNotEquals(play(600), play(1500));
 });

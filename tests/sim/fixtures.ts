@@ -59,7 +59,8 @@ export function rawFiles() {
       trail: [[0, 2], [10, 2]],
       spots: [{ id: "a", x: 5, y: 3 }, { id: "b", x: 8, y: 3 }],
     },
-    round: { cash: 100, vault: 200, refundShare: 0.7 },
+    // So little interest that other tests with small amounts of cash never receive any.
+    round: { cash: 100, vault: 200, refundShare: 0.7, interest: { share: 0.001, limit: 50 } },
   };
 }
 

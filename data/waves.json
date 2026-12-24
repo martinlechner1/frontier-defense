@@ -1,52 +1,52 @@
 [
-  [{ "bandit": "bandit", "count": 6, "interval": 2.4, "delay": 0 }],
+  [{ "bandit": "bandit", "count": 10, "interval": 1.73, "delay": 0 }],
   [
-    { "bandit": "bandit", "count": 6, "interval": 1.8, "delay": 0 },
-    { "bandit": "rider", "count": 4, "interval": 1.8, "delay": 10 }
+    { "bandit": "bandit", "count": 6, "interval": 1.3, "delay": 0 },
+    { "bandit": "rider", "count": 5, "interval": 1.36, "delay": 10 }
   ],
   [
-    { "bandit": "rider", "count": 9, "interval": 1.4, "delay": 0 },
-    { "bandit": "bandit", "count": 10, "interval": 1.2, "delay": 9 }
+    { "bandit": "rider", "count": 8, "interval": 1.05, "delay": 0 },
+    { "bandit": "bandit", "count": 8, "interval": 0.86, "delay": 9 }
   ],
   [
-    { "bandit": "bandit", "count": 17, "interval": 1.2, "delay": 0 },
+    { "bandit": "bandit", "count": 14, "interval": 0.86, "delay": 0 },
     { "bandit": "brute", "count": 1, "interval": 1, "delay": 6 }
   ],
   [
-    { "bandit": "bandit", "count": 15, "interval": 0.7, "delay": 0 },
-    { "bandit": "rider", "count": 10, "interval": 0.9, "delay": 10 },
+    { "bandit": "bandit", "count": 13, "interval": 0.5, "delay": 0 },
+    { "bandit": "rider", "count": 8, "interval": 0.68, "delay": 10 },
     { "bandit": "leader", "count": 1, "interval": 1, "delay": 14 }
   ],
   [
-    { "bandit": "armoured", "count": 9, "interval": 2.2, "delay": 0 },
-    { "bandit": "bandit", "count": 21, "interval": 0.9, "delay": 4 },
+    { "bandit": "armoured", "count": 6, "interval": 1.94, "delay": 0 },
+    { "bandit": "bandit", "count": 18, "interval": 0.65, "delay": 4 },
     { "bandit": "brute", "count": 1, "interval": 1, "delay": 14 }
   ],
   [
-    { "bandit": "rider", "count": 22, "interval": 0.6, "delay": 0 },
-    { "bandit": "armoured", "count": 8, "interval": 1.5, "delay": 8 },
-    { "bandit": "brute", "count": 4, "interval": 4, "delay": 12 },
-    { "bandit": "bandit", "count": 17, "interval": 0.5, "delay": 22 }
+    { "bandit": "rider", "count": 17, "interval": 0.45, "delay": 0 },
+    { "bandit": "armoured", "count": 5, "interval": 1.32, "delay": 8 },
+    { "bandit": "brute", "count": 2, "interval": 4, "delay": 12 },
+    { "bandit": "bandit", "count": 14, "interval": 0.36, "delay": 22 }
   ],
   [
-    { "bandit": "doctor", "count": 4, "interval": 5, "delay": 3 },
-    { "bandit": "bandit", "count": 29, "interval": 0.7, "delay": 0 },
-    { "bandit": "armoured", "count": 12, "interval": 1.4, "delay": 8 },
-    { "bandit": "brute", "count": 3, "interval": 5, "delay": 12 }
+    { "bandit": "doctor", "count": 2, "interval": 5, "delay": 3 },
+    { "bandit": "bandit", "count": 26, "interval": 0.5, "delay": 0 },
+    { "bandit": "armoured", "count": 7, "interval": 1.23, "delay": 8 },
+    { "bandit": "brute", "count": 2, "interval": 5, "delay": 12 }
   ],
   [
     { "bandit": "stagecoach", "count": 5, "interval": 8, "delay": 0 },
-    { "bandit": "rider", "count": 28, "interval": 0.5, "delay": 6 },
+    { "bandit": "rider", "count": 33, "interval": 0.38, "delay": 6 },
     { "bandit": "doctor", "count": 5, "interval": 5, "delay": 10 },
-    { "bandit": "armoured", "count": 12, "interval": 1.2, "delay": 18 }
+    { "bandit": "armoured", "count": 11, "interval": 1.06, "delay": 18 }
   ],
   [
-    { "bandit": "bandit", "count": 32, "interval": 0.5, "delay": 0 },
+    { "bandit": "bandit", "count": 40, "interval": 0.36, "delay": 0 },
     { "bandit": "leader", "count": 3, "interval": 12, "delay": 6 },
-    { "bandit": "doctor", "count": 6, "interval": 5, "delay": 7 },
-    { "bandit": "armoured", "count": 22, "interval": 1.1, "delay": 8 },
-    { "bandit": "rider", "count": 32, "interval": 0.45, "delay": 20 },
-    { "bandit": "brute", "count": 8, "interval": 4, "delay": 16 },
+    { "bandit": "doctor", "count": 4, "interval": 5, "delay": 7 },
+    { "bandit": "armoured", "count": 20, "interval": 0.97, "delay": 8 },
+    { "bandit": "rider", "count": 37, "interval": 0.34, "delay": 20 },
+    { "bandit": "brute", "count": 6, "interval": 4, "delay": 16 },
     { "bandit": "stagecoach", "count": 3, "interval": 8, "delay": 24 }
   ]
 ]

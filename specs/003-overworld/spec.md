@@ -4,7 +4,8 @@
 
 **Created**: 2026-12-23
 
-**Status**: Approved by the owner on 2026-12-24
+**Status**: Approved by the owner on 2026-12-24, including the tower tree (User Story 2, FR-007 to
+FR-010 and FR-019 to FR-023), which was changed at the owner's request and approved the same day.
 
 **Input**: User description: "Have an overworld between the maps in a roguelite style where there are
 multiple choices with unlocks on every path." Chosen in questions: a run takes 30 to 40 minutes with 6
@@ -12,7 +13,12 @@ stops and short battles of 3 to 5 waves. Paths unlock towers, upgrades and speci
 bring new outlaws. Vault gold and unlocks carry over, cash and towers do not. Nothing remains after a
 run.
 
-**Builds on**: `002-upgrades-and-outlaws`
+**Change on 2026-12-24**: "I think we want to start with two towers types which can then upgrade into
+various others which are unlocked. We need one small AOE tower and one shooting tower to start with."
+"Upgrade paths should originate from base towers, i.e. gunslinger -> marksman or shotgun Pete with
+multi hit."
+
+**Builds on**: `002-upgrades-and-outlaws`, `004-interest`, `005-placement`
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -47,25 +53,39 @@ run.
 
 ---
 
-### User Story 2 - Build a different defence in every run (Priority: P1)
+### User Story 2 - Grow two towers into many (Priority: P1)
 
-A run starts with gunslingers only. Each path unlocks towers, upgrades or specialisations, so that the
-defence grows in a direction the player has chosen.
+A run starts with two towers: the **gunslinger**, who shoots single bandits, and the **dynamite
+thrower**, whose small blast hits groups. Only these two can be built on an empty spot. All others are
+upgrades of them, and each has to be unlocked on the way through the frontier.
 
-**Why this priority**: Without rewards that matter, the paths would not matter either.
+**Why this priority**: Two simple towers are easy to learn, and every unlock opens a new direction.
 
-**Independent Test**: Take two different paths and compare what can be built in the last battle.
+**Independent Test**: Take two different paths and compare what the two towers can become in the last
+battle.
+
+| Base tower | Level 2, unlocked on the way | Level 3, unlocked on the way |
+|------------|------------------------------|------------------------------|
+| **Gunslinger**: single shots | **Marksman**: hits hard and far, but slowly | **Buffalo hunter**: enormous damage, or **Bounty hunter**: more bounty |
+| | **Shotgun Pete**: every shot hits several bandits, short range | **Double barrel**: hits even more, or **Fan shooter**: very fast |
+| | **Lasso cowboy**: slows instead of shooting | **Rodeo star**: catches several, or **Iron grip**: slows more |
+| **Dynamite thrower**: small blast | **Powder keg**: much larger blast | **Fire wagon**: the ground keeps burning for a while |
+| | **Nitro**: strong, tiny blast | **Tunnel blaster**: ignores armour |
 
 **Acceptance Scenarios**:
 
-1. **Given** a new run, **When** the first battle begins, **Then** only the gunslinger at level 1 can
-   be built.
-2. **Given** a won battle, **When** it unlocks something, **Then** this is shown with a description
+1. **Given** a new run, **When** the first battle begins, **Then** exactly the gunslinger and the
+   dynamite thrower can be built, and neither can be upgraded yet.
+2. **Given** an unlocked upgrade, **When** the player selects a tower it belongs to, **Then** they can
+   upgrade it there for cash. The tower keeps its spot and becomes the new type.
+3. **Given** two or three unlocked upgrades for the same tower, **When** the player upgrades, **Then**
+   they choose one of them, and this choice is final for that tower.
+4. **Given** an upgrade of level 3, **When** a stop offers it, **Then** the level 2 it builds on is
+   already unlocked.
+5. **Given** a won battle, **When** it unlocks something, **Then** this is shown with a description
    and is available in every later battle of the run.
-3. **Given** an unlock for a tower the player does not have, **When** the overworld is created,
-   **Then** it is not offered before that tower can have been unlocked on the way there.
-4. **Given** a locked tower or upgrade, **When** the player opens the choices in a battle, **Then** it
-   is not shown.
+6. **Given** an upgrade that is still locked, **When** the player selects a tower, **Then** it is not
+   offered.
 
 ---
 
@@ -147,12 +167,21 @@ different trails and building spots.
 
 **Unlocks**
 
-- **FR-007**: A run MUST start with the gunslinger at level 1 as the only unlock.
-- **FR-008**: Unlocks MUST be: a tower, level 2 for all towers, the specialisations of one tower, or a
-  bonus such as more starting cash.
-- **FR-009**: On every path, the player MUST be able to unlock at least one further tower and level 2
-  before the hideout.
+- **FR-007**: A run MUST start with exactly two towers, one that shoots single bandits and one with a
+  small blast, and without any upgrade.
+- **FR-008**: Unlocks MUST be an upgrade of level 2, an upgrade of level 3 whose level 2 is unlocked, or
+  a bonus such as more starting cash or higher interest.
+- **FR-009**: On every path, the player MUST be able to unlock at least two upgrades of level 2 and one
+  of level 3 before the hideout.
 - **FR-010**: Unlocks MUST last until the end of the run and no longer.
+- **FR-019**: An upgrade MUST turn a built tower into the new type on the same spot, for cash. Only the
+  two base towers can be built on an empty spot.
+- **FR-020**: Which tower can become which other MUST be changeable without changing code.
+- **FR-022**: Every upgrade path MUST begin at one of the two base towers.
+- **FR-023**: A shot of Shotgun Pete MUST hit several bandits in range at once, each with its full
+  damage.
+- **FR-021**: No battle may depend on an upgrade that the path to it does not offer. Outlaws that need
+  a certain answer, such as armour, MUST NOT appear before such an answer could be unlocked.
 
 **Vault and run**
 
@@ -178,6 +207,7 @@ different trails and building spots.
 - **Stop**: kind, position, connected next stops, battle and reward.
 - **Battle**: map, waves and starting cash.
 - **Unlock**: what becomes available for the rest of the run.
+- **Tower tree**: the two base towers and the upgrades that each tower can become.
 
 ## Success Criteria *(mandatory)*
 
@@ -196,6 +226,12 @@ different trails and building spots.
 **Chosen as defaults, open to change by the owner**
 
 - The whole overworld is visible from the start, so that planning ahead is possible.
+- The marksman and Shotgun Pete come from the owner. The other upgrades are proposals. Most of them
+  exist already in `002-upgrades-and-outlaws`; Shotgun Pete, the double barrel, the fire wagon and the
+  tunnel blaster are new.
+- The sharpshooter becomes part of the marksman, as both shoot hard and far. The general level 2 of each
+  tower disappears, as every upgrade now leads to a new type.
+- The lasso cowboy grows out of the gunslinger, as he needs no explosives.
 - Towns are the only stops without a battle. Random events with a story may follow later.
 - Saving a running run does not contradict "nothing remains": it is deleted when the run ends.
 - The run replaces the single round with 10 waves. There is no separate mode for it.

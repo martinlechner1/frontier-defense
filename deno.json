@@ -1,7 +1,7 @@
 {
   "tasks": {
     "check": "deno fmt --check && deno lint && deno check src scripts tests",
-    "test": "deno test --allow-read",
+    "test": "deno test --allow-read --parallel",
     "build": "deno run --allow-read --allow-write=dist --allow-run=deno scripts/build.ts",
     "dev": "deno run --allow-read --allow-run=deno --allow-net --allow-sys=networkInterfaces scripts/dev.ts"
   },

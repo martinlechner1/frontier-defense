@@ -1,5 +1,12 @@
 import type { TowerStats } from "../sim/content.ts";
-import { type Command, isOver, refundFor, type Round, type Tower } from "../sim/round.ts";
+import {
+  type Command,
+  isOver,
+  nextInterest,
+  refundFor,
+  type Round,
+  type Tower,
+} from "../sim/round.ts";
 
 /** Something the player can do at a building spot. */
 export interface Option {
@@ -10,6 +17,8 @@ export interface Option {
   price?: number;
   /** The range the tower would have. */
   range?: number;
+  /** How much less interest the bank would pay next if this were bought now. */
+  interestLost: number;
   /** How much cash is missing. 0 if it is enough. */
   missing: number;
   /** The label of the button that carries it out. */
@@ -33,7 +42,8 @@ export function optionsFor(round: Round, spot: string | undefined): Option[] {
     command: Command,
   ): Option => {
     const missing = Math.max(0, price - round.cash);
-    return { id, name, description, price, range, missing, confirm, command };
+    const interestLost = nextInterest(round) - nextInterest(round, Math.max(0, round.cash - price));
+    return { id, name, description, price, range, interestLost, missing, confirm, command };
   };
 
   const tower = towerAt(round, spot);
@@ -60,6 +70,7 @@ export function optionsFor(round: Round, spot: string | undefined): Option[] {
     id: "sell",
     name: "Sell",
     description: `You get ${dollars(refundFor(round, tower))} back.`,
+    interestLost: 0,
     missing: 0,
     confirm: "Sell",
     command: { kind: "sell", spot },

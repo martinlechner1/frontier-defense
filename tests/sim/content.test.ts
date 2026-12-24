@@ -129,6 +129,18 @@ const cases: [string, (f: Files) => void, string][] = [
     'passengers: the bandit "bandit" has passengers itself',
   ],
   ["empty vault", (f) => f.round.vault = 0, '"vault" must be a whole number greater than 0'],
+  ["no interest", (f) => delete loose(f.round).interest, '"interest" is missing'],
+  [
+    "interest share",
+    (f) => f.round.interest.share = 0,
+    'interest: "share" must be between 0 and 1',
+  ],
+  ["interest limit", (f) => f.round.interest.limit = 0.5, 'interest: "limit" must be a whole'],
+  [
+    "interest worth selling for",
+    (f) => f.round.interest.share = 0.3,
+    '"share" must be less than the share lost when selling (0.3)',
+  ],
   ["refund share", (f) => f.round.refundShare = 1, '"refundShare" must be between 0 and 1'],
 ];
 

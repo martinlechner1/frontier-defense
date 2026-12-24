@@ -48,3 +48,15 @@ Deno.test("nothing is offered after the round is over", () => {
   round.phase = "lost";
   assertEquals(optionsFor(round, "a"), []);
 });
+
+Deno.test("a purchase names the interest it costs, up to the limit", () => {
+  const lost = (cash: number) => {
+    const round = newRound((f) => {
+      f.round.cash = cash;
+      f.round.interest = { share: 0.1, limit: 50 };
+    });
+    return optionsFor(round, "a")[0]!.interestLost;
+  };
+  // The gunslinger costs 50.
+  assertEquals([lost(240), lost(900), lost(520), lost(5)], [5, 0, 3, 0]);
+});

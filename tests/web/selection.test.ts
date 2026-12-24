@@ -6,6 +6,7 @@ const option = (id: string, missing = 0): Option => ({
   id,
   name: id,
   description: "",
+  interestLost: 0,
   confirm: "OK",
   missing,
   command: { kind: "sell", spot: id },

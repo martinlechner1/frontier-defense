@@ -39,6 +39,7 @@ Events exist only so that the web layer can show effects. No rule depends on the
 | `banditDefeated` | position, bounty |
 | `healed` | position, radius |
 | `bossAppeared` | name |
+| `interestPaid` | amount, only if it is greater than 0 |
 | `goldStolen` | amount |
 | `phaseChanged` | new phase |
 

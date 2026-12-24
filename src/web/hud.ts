@@ -2,7 +2,7 @@
 
 import type { Content } from "../sim/content.ts";
 import { firstWaveOf, previewWave } from "../sim/preview.ts";
-import { type GameEvent, isOver, type Round } from "../sim/round.ts";
+import { type GameEvent, isOver, nextInterest, type Round } from "../sim/round.ts";
 import { drawPortrait } from "./figures.ts";
 import { dollars, type Option, towerAt } from "./options.ts";
 import type { Selection } from "./selection.ts";
@@ -31,6 +31,7 @@ export interface Hud {
 }
 
 const NEWS_MS = 7000;
+const PAYMENT_MS = 3000;
 
 export function element<T extends HTMLElement>(id: string): T {
   const found = document.getElementById(id);
@@ -42,6 +43,7 @@ export function createHud(content: Content, actions: HudActions): Hud {
   const wave = element("wave");
   const vault = element("vault");
   const cash = element("cash");
+  const interest = element("interest");
   const startWave = element<HTMLButtonElement>("start-wave");
   const panel = element("choices");
   const panelTitle = element("panel-title");
@@ -70,6 +72,7 @@ export function createHud(content: Content, actions: HudActions): Hud {
   let shownWave = -1;
   let shownOptions = "";
   let optionButtons: HTMLButtonElement[] = [];
+  let paymentTimer: ReturnType<typeof setTimeout> | undefined;
   let newsTimer: ReturnType<typeof setTimeout> | undefined;
 
   function announce(text: string) {
@@ -77,6 +80,25 @@ export function createHud(content: Content, actions: HudActions): Hud {
     news.hidden = false;
     clearTimeout(newsTimer);
     newsTimer = setTimeout(() => news.hidden = true, NEWS_MS);
+  }
+
+  function showInterest(round: Round) {
+    // A payment stays visible for a moment.
+    if (interest.className === "paid") return;
+    const amount = nextInterest(round);
+    const isLimit = amount === content.round.interest.limit;
+    interest.textContent = `+${dollars(amount)} ${isLimit ? "interest, max" : "interest"}`;
+  }
+
+  /** Next to the cash and not as news, as new outlaws are announced at the same moment. */
+  function showPayment(amount: number) {
+    interest.textContent = `+${dollars(amount)} paid`;
+    interest.className = "paid";
+    clearTimeout(paymentTimer);
+    paymentTimer = setTimeout(() => {
+      interest.className = "";
+      shown = "";
+    }, PAYMENT_MS);
   }
 
   /** Builds the buttons only when the options change: a button replaced during a tap loses the tap. */
@@ -112,8 +134,12 @@ export function createHud(content: Content, actions: HudActions): Hud {
     panelTitle.textContent = tower ? `${name}, level ${tower.level}` : "";
     const chosen = options.find((option) => option.id === selection.choice);
     if (!chosen) optionInfo.textContent = tower ? tower.stats.description : "Choose a tower.";
-    else if (chosen.missing === 0) optionInfo.textContent = chosen.description;
-    else {
+    else if (chosen.missing === 0) {
+      const cost = chosen.interestLost > 0
+        ? ` Costs ${dollars(chosen.interestLost)} interest.`
+        : "";
+      optionInfo.textContent = chosen.description + cost;
+    } else {
       optionInfo.textContent = `${chosen.description} You need ${dollars(chosen.missing)} more.`;
     }
     confirm.textContent = chosen?.confirm ?? (tower ? "Upgrade" : "Build");
@@ -169,6 +195,7 @@ export function createHud(content: Content, actions: HudActions): Hud {
       wave.textContent = `${number} of ${content.waves.length}`;
       vault.textContent = dollars(gold);
       cash.textContent = dollars(money);
+      showInterest(round);
       startWave.disabled = phase !== "building";
       if (phase === "building") startWave.textContent = `Start wave ${number + 1}`;
       else startWave.textContent = phase === "wave" ? "Wave running" : "Round over";
@@ -184,6 +211,7 @@ export function createHud(content: Content, actions: HudActions): Hud {
     show(events) {
       for (const event of events) {
         if (event.kind === "bossAppeared") announce(`${event.name} rides in!`);
+        if (event.kind === "interestPaid") showPayment(event.amount);
       }
     },
   };
