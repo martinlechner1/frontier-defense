@@ -15,8 +15,9 @@ import {
   type Run,
   travel,
 } from "../sim/run.ts";
+import { createCelebration, drawCaught } from "./celebration.ts";
 import { createClock, nextSpeed } from "./clock.ts";
-import { createDialog } from "./dialog.ts";
+import { createDialog, type Extras } from "./dialog.ts";
 import { drawBuff, drawTowerPortrait } from "./figures.ts";
 import { howToPlay } from "./howto.ts";
 import { createHud } from "./hud.ts";
@@ -33,7 +34,9 @@ import {
   choiceName,
   lookOf,
   rewardName,
+  runReport,
   unlockedTower,
+  victoryReport,
 } from "./rewards.ts";
 import { isNewPlayer, openStore, readRun, rememberPlayer, writeRun } from "./save.ts";
 import { watchForUpdates } from "./update.ts";
@@ -57,11 +60,16 @@ function startGame(content: Content) {
   const clock = createClock();
   const selection = createSelection();
   const dialog = createDialog();
+  const celebration = createCelebration(element<HTMLCanvasElement>("celebration"), content);
   const saved = readRun(store, content);
   let run = saved.run ?? newRun();
   /** The battle on the screen. It stays there until the player goes on. */
   let round: Round | undefined;
-  const updates = watchForUpdates(() => round === undefined);
+  const isBeforeRun = () => run.path.length === 0;
+  const updates = watchForUpdates({
+    isFree: isBeforeRun,
+    offer: () => element("update").hidden = false,
+  });
 
   const hud = createHud(content, {
     startWave: () => round && apply(round, { kind: "startWave" }),
@@ -111,6 +119,19 @@ function startGame(content: Content) {
     dialog.open(title, text, choices, { picture: draw });
   }
 
+  /** A run keeps its version until its end, unless the player wants the new one earlier. */
+  function offerUpdate() {
+    dialog.open(
+      "A new version is ready",
+      "It comes by itself after this run. If you update now, your run goes on, unless it does not fit " +
+        "the new version. Then a new run begins.",
+      [
+        { name: "After this run", choose: goOn },
+        { name: "Update now", isQuiet: true, choose: updates.apply },
+      ],
+    );
+  }
+
   /** Between waves nothing moves, so only a wave can be paused. */
   function pause() {
     if (round?.phase === "wave") clock.pause();
@@ -124,7 +145,7 @@ function startGame(content: Content) {
   function goOn() {
     writeRun(store, run);
     round = undefined;
-    if (run.phase !== "battle" && updates.apply()) return;
+    if (isBeforeRun()) updates.apply();
     clock.resume();
     game.hidden = run.phase !== "battle";
     if (run.phase === "battle") {
@@ -214,28 +235,63 @@ function startGame(content: Content) {
     );
   }
 
+  /** What the player achieved, for the end of a run. */
+  function numbersOfRun(): Extras {
+    const numbers = runReport(content, run);
+    if (!numbers) return {};
+    const { lines, best } = numbers;
+    const prize = best && {
+      heading: "Best gunman of the run",
+      title: best.type.name,
+      text: `${best.share}% of all damage`,
+      draw: (canvas: HTMLCanvasElement) => drawTowerPortrait(canvas, best.type),
+    };
+    return { report: { lines, ...(prize && { prize }) } };
+  }
+
+  function startAgain() {
+    celebration.stop();
+    run = newRun();
+    hud.forget();
+    goOn();
+  }
+
+  /** The run is over and no longer saved, so this is the only time the player sees it. */
+  function celebrate({ towers }: Round) {
+    round = undefined;
+    clock.resume();
+    game.hidden = true;
+    const { rank, stars, bosses } = victoryReport(content, run);
+    celebration.start(towers, stars.filter((star) => star.isEarned).length);
+    const posters = bosses.map((boss) => ({
+      name: boss.name,
+      draw: (canvas: HTMLCanvasElement) => drawCaught(canvas, boss),
+    }));
+    dialog.open("The frontier is safe!", "", [{ name: "New run", choose: startAgain }], {
+      victory: { rank, stars, posters },
+      ...numbersOfRun(),
+    });
+  }
+
   function showEnd() {
-    const isWon = run.phase === "won";
     const names = run.unlocked.map((tower) => rewardName(content, { kind: "upgrade", tower }));
     const unlocks = names.length > 0 ? ` You had unlocked ${names.join(", ")}.` : "";
-    const text = isWon
-      ? `The gang is beaten, and ${dollars(run.vault)} of the gold is safe.${unlocks}`
-      : `You reached stop ${run.path.length} of ${STOPS}.${unlocks}`;
-    dialog.open(isWon ? "The frontier is safe!" : "This run is over", text, [{
-      name: "New run",
-      choose() {
-        run = newRun();
-        hud.forget();
-        goOn();
-      },
-    }]);
+    const text = `You reached stop ${run.path.length} of ${STOPS}.${unlocks}`;
+    dialog.open(
+      "This run is over",
+      text,
+      [{ name: "New run", choose: startAgain }],
+      numbersOfRun(),
+    );
   }
 
   /** Ends the battle in the run at once, so that closing the game does not undo it. */
-  function endBattle({ vault }: Round) {
+  function endBattle(battle: Round) {
+    const { vault } = battle;
     const before = run.vault;
-    const pay = finishBattle(content, run, vault);
+    const pay = finishBattle(content, run, vault, battle.tally);
     writeRun(store, run);
+    if (run.phase === "won") return celebrate(battle);
     const stolen = before - vault;
     const isLost = run.phase === "lost";
     const choices = [{ name: "Continue", choose: goOn }];
@@ -257,6 +313,7 @@ function startGame(content: Content) {
     });
   }
 
+  element("update").addEventListener("click", offerUpdate);
   canvas.addEventListener("click", (event) => {
     selection.tapSpot(renderer.spotAt(event.clientX, event.clientY));
   });
@@ -317,6 +374,6 @@ function startGame(content: Content) {
 const result = validateContent(files);
 if ("errors" in result) showErrors(result.errors);
 else if (new URLSearchParams(location.search).has("perf")) {
-  watchForUpdates(() => true);
+  watchForUpdates({ isFree: () => true, offer: () => {} });
   measureFrames(result.content);
 } else startGame(result.content);

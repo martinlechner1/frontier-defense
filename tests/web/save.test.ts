@@ -39,6 +39,12 @@ Deno.test("nothing remains of a run that has ended (FR-014)", () => {
   }
 });
 
+Deno.test("a run from before the numbers at its end goes on (FR-032 of 008)", () => {
+  const { tally, ...old } = createRun(content, 7);
+  const storage = memory(JSON.stringify(old));
+  assertEquals(readRun(storage, content), { run: { ...old, tally } });
+});
+
 Deno.test("the explanation comes once, and never for somebody who has played (FR-030 of 008)", () => {
   const entries = new Map<string, string>();
   const storage = {

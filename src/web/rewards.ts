@@ -1,6 +1,13 @@
-import { type Buff, type Content, linesOf, type TowerType } from "../sim/content.ts";
+import {
+  type BanditType,
+  type Buff,
+  type Content,
+  linesOf,
+  type TowerType,
+} from "../sim/content.ts";
+import { wavesOf } from "../sim/overworld.ts";
 import type { TowerBuff } from "../sim/round.ts";
-import type { Choice, Reward } from "../sim/run.ts";
+import type { Choice, Reward, Run } from "../sim/run.ts";
 import type { BuffLook } from "./figures.ts";
 import { dollars, nuggets } from "./page.ts";
 
@@ -105,6 +112,50 @@ export function battleReport(
       ? [{ label: "Clean battle", value: nuggets(pay.extra), mood: "good" } as const]
       : []),
   ];
+}
+
+const RANKS = ["Deputy", "Sheriff", "Marshal"];
+
+/** What a won run was worth: a star for winning, one for gold and one for wanted gangs. */
+export function victoryReport(content: Content, { path, stops, vault }: Run) {
+  const { gold, wanted } = content.run.stars;
+  const bosses = path.map((id) => stops[id]!)
+    .filter(({ kind }) => kind === "wanted" || kind === "hideout")
+    .map((stop): BanditType => {
+      const riding = wavesOf(content, stop).at(-1)!.map(({ bandit }) => bandit);
+      return content.bandits.find((type) => type.boss && riding.includes(type.id))!;
+    });
+  const beaten = path.filter((id) => stops[id]!.kind === "wanted").length;
+  const stars = [
+    { label: "The gang leader is behind bars", isEarned: true },
+    vault >= gold
+      ? { label: `${dollars(vault)} of the gold is safe`, isEarned: true }
+      : { label: `Save ${dollars(gold)} (you saved ${dollars(vault)})`, isEarned: false },
+    beaten >= wanted
+      ? { label: `${beaten} wanted gangs beaten`, isEarned: true }
+      : { label: `Beat ${wanted} wanted gangs (you beat ${beaten})`, isEarned: false },
+  ];
+  const earned = stars.filter((star) => star.isEarned).length;
+  return { rank: RANKS[earned - 1]!, stars, bosses };
+}
+
+/** The numbers of a whole run. Nothing if there was no battle. */
+export function runReport(content: Content, { tally }: Run) {
+  const { battles, clean, stolen, stopped, earned, damage } = tally;
+  if (battles === 0) return undefined;
+  const lines: ReportLine[] = [
+    { label: "Outlaws stopped", value: stopped.toLocaleString("en-US") },
+    { label: "Cash earned", value: dollars(earned) },
+    stolen > 0
+      ? { label: "Gold stolen", value: dollars(stolen), mood: "bad" }
+      : { label: "Gold stolen", value: "None", mood: "good" },
+    { label: "Battles without a loss", value: `${clean} of ${battles}` },
+  ];
+  const all = Object.values(damage).reduce((sum, amount) => sum + amount, 0);
+  const [best] = Object.entries(damage).toSorted(([, a], [, b]) => b - a);
+  if (!best) return { lines };
+  const [tower, most] = best;
+  return { lines, best: { type: towerOf(content, tower), share: Math.round(100 * most / all) } };
 }
 
 /** The part of a tower that a buff improves. */

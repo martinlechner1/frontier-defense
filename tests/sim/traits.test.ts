@@ -65,6 +65,7 @@ Deno.test("healing never saves a bandit that loses its last health in the same s
   second.health = 1;
   while (round.bandits[0]!.healsAt - round.step > 1) step(round);
   round.shots.push({
+    tower: "gunslinger",
     effect: { kind: "damage", amount: 1 },
     target: second.number,
     aim: { x: 0, y: 0 },

@@ -2,7 +2,7 @@
 
 import { type Content, linesOf } from "./content.ts";
 import { createOverworld, type Offer, type Stop, wavesOf } from "./overworld.ts";
-import type { Battle, Result, TowerBuff } from "./round.ts";
+import type { Battle, Result, Tally, TowerBuff } from "./round.ts";
 
 export interface Run {
   readonly seed: number;
@@ -19,7 +19,20 @@ export interface Run {
   /** Which offers of the current town are sold out, by their place in the list. */
   bought: number[];
   phase: "travelling" | "battle" | "reward" | "won" | "lost";
+  tally: RunTally;
 }
+
+/** What the player achieved in all battles of a run. */
+export interface RunTally extends Tally {
+  battles: number;
+  /** Battles in which nothing was stolen. */
+  clean: number;
+  stolen: number;
+}
+
+export const emptyTally = (): RunTally => (
+  { battles: 0, clean: 0, stolen: 0, stopped: 0, earned: 0, damage: {} }
+);
 
 export type Reward =
   | { kind: "upgrade"; tower: string }
@@ -61,6 +74,7 @@ export function createRun(content: Content, seed: number): Run {
     buffs: [],
     bought: [],
     phase: "travelling",
+    tally: emptyTally(),
   };
 }
 
@@ -117,11 +131,12 @@ export interface Pay {
 }
 
 /** Ends the battle at the current stop with what is left in the vault, and pays the player. */
-export function finishBattle(content: Content, run: Run, vault: number): Pay {
+export function finishBattle(content: Content, run: Run, vault: number, tally?: Tally): Pay {
   const pay = { nuggets: 0, extra: 0 };
   if (run.phase !== "battle") return pay;
   const stop = currentStop(run)!;
   const isClean = vault === run.vault;
+  addToTally(run, vault, tally);
   run.vault = vault;
   if (vault <= 0) run.phase = "lost";
   else if (stop.kind === "hideout") run.phase = "won";
@@ -134,6 +149,18 @@ export function finishBattle(content: Content, run: Run, vault: number): Pay {
     run.phase = "reward";
   }
   return pay;
+}
+
+function addToTally({ tally: sum, vault: before }: Run, vault: number, battle?: Tally) {
+  sum.battles++;
+  sum.stolen += before - vault;
+  if (vault === before) sum.clean++;
+  if (!battle) return;
+  sum.stopped += battle.stopped;
+  sum.earned += battle.earned;
+  for (const [tower, amount] of Object.entries(battle.damage)) {
+    sum.damage[tower] = (sum.damage[tower] ?? 0) + amount;
+  }
 }
 
 /** A random buff for a random type that the player can use. Upgrades come before the base towers. */

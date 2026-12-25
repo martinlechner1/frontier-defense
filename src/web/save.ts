@@ -2,7 +2,7 @@
 
 import { type Content, linesOf, STOPS } from "../sim/content.ts";
 import type { Stop } from "../sim/overworld.ts";
-import type { Run } from "../sim/run.ts";
+import { emptyTally, type Run } from "../sim/run.ts";
 
 const KEY = "frontier-defense-run";
 const PLAYER_KEY = "frontier-defense-player";
@@ -66,7 +66,10 @@ export function rememberPlayer(storage: Store) {
 function parseRun(text: string, content: Content): Run | undefined {
   try {
     const run = JSON.parse(text) as Run;
-    return fits(run, content) ? run : undefined;
+    if (!fits(run, content)) return undefined;
+    // Runs from before the numbers at the end go on, and count from now on.
+    run.tally ??= emptyTally();
+    return run;
   } catch {
     return undefined;
   }

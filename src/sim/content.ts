@@ -254,6 +254,8 @@ export interface RunRules {
   bonuses: Bonus[];
   /** One of them goes to a random tower type when a wanted gang is beaten. */
   buffs: Buff[];
+  /** What a won run needs for its second and third star: gold in the vault, and beaten wanted gangs. */
+  stars: { gold: number; wanted: number };
 }
 
 export interface Content {
@@ -437,7 +439,9 @@ const RUN_RULES: Rules = {
   ambush: share,
   bonuses: unchecked,
   buffs: unchecked,
+  stars: object,
 };
+const STAR_RULES: Rules = { gold: positiveWhole, wanted: positiveWhole };
 const INTEREST_RULES: Rules = { share, limit: positiveWhole };
 const STOP_RULES: Rules = {
   cash: positiveWhole,
@@ -604,6 +608,7 @@ export function validateContent(files: RawFiles): { content: Content } | { error
     });
     if (isEntry(run.waves)) checkFields(`${place}, waves`, run.waves, WAVES_RULES);
     if (isEntry(run.finale)) checkFields(`${place}, finale`, run.finale, FINALE_RULES);
+    if (isEntry(run.stars)) checkFields(`${place}, stars`, run.stars, STAR_RULES);
     if (isEntry(run.gold)) checkFields(`${place}, gold`, run.gold, GOLD_RULES);
     if (isEntry(run.nuggets)) checkFields(`${place}, nuggets`, run.nuggets, NUGGET_RULES);
     if (isEntry(run.prices)) checkFields(`${place}, prices`, run.prices, PRICE_RULES);

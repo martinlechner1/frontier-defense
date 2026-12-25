@@ -52,7 +52,14 @@ if (!Deno.args.includes("--dev")) await addServiceWorker();
 async function addServiceWorker() {
   const page = await Deno.readTextFile("dist/index.html");
   const script = '<script>navigator.serviceWorker?.register("sw.js");</script>';
-  await Deno.writeTextFile("dist/index.html", page.replace("</body>", `${script}</body>`));
+  // Browsers may reuse a style sheet for some minutes, so every version needs an address of its own.
+  const style = "style.css";
+  if (!page.includes(`"${style}"`)) fail("The page has no style sheet.");
+  const version = (await hashOf(await Deno.readFile(`dist/${style}`))).slice(0, 8);
+  await Deno.writeTextFile(
+    "dist/index.html",
+    page.replace(`"${style}"`, `"${style}?${version}"`).replace("</body>", `${script}</body>`),
+  );
 
   const names = (folder: string): string[] =>
     [...Deno.readDirSync(`dist/${folder}`)].flatMap(({ name, isDirectory }) =>
@@ -62,9 +69,12 @@ async function addServiceWorker() {
   const contents = files.map((name) => Deno.readFileSync(`dist/${name}`));
   const template = await Deno.readTextFile("src/web/static/sw.js");
   const all = await new Blob([files.join(), ...contents, template]).arrayBuffer();
-  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", all));
   const worker = template
-    .replace('"VERSION"', JSON.stringify(hash.toHex().slice(0, 12)))
+    .replace('"VERSION"', JSON.stringify((await hashOf(all)).slice(0, 12)))
     .replace('["FILES"]', JSON.stringify(["./", ...files.filter((name) => name !== "index.html")]));
   await Deno.writeTextFile("dist/sw.js", worker);
+}
+
+async function hashOf(data: BufferSource): Promise<string> {
+  return new Uint8Array(await crypto.subtle.digest("SHA-256", data)).toHex();
 }

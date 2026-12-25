@@ -282,6 +282,11 @@ const runCases: [string, (f: ReturnType<typeof gameFiles>) => void, string][] = 
     'finale: "skirmish" must be two numbers of at least 0',
   ],
   [
+    "stars",
+    (f) => f.run.stars.wanted = 0,
+    'stars: "wanted" must be a whole number greater than 0',
+  ],
+  [
     "wave growth",
     (f) => f.run.waveGrowth = -1,
     '"waveGrowth" must be at least 0',

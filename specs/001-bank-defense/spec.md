@@ -6,7 +6,8 @@
 
 **Status**: Approved by the owner on 2026-12-23. Changed on the same day with the owner's approval:
 phones can be held upright as well (US5, FR-030, FR-031). On 2026-12-24 the owner added a 4x speed (US3,
-FR-024).
+FR-024). On 2026-12-25 the owner asked that updates no longer interrupt a run: "I want to include a non force
+update so during runs it doesn't force the update." (FR-034)
 
 **Input**: User description, collected through questions: "Bandits rob the town bank. Each one that
 gets through steals gold, and the game is lost when the vault is empty. Towers go on fixed building
@@ -157,8 +158,8 @@ screen, switch on flight mode and play again.
   lost, and the next start begins anew.
 - **The player taps twice quickly or touches with several fingers**: the page does not zoom or
   scroll, and no tower is bought or sold by accident.
-- **A new version is published during a round**: the running round continues unchanged, and the new
-  version is used from a later start.
+- **A new version is published during a run**: the run keeps its version until its end, also when the
+  game is closed and opened again, unless the player updates earlier (FR-034).
 - **A game data file contains an error**: the game does not start a round, and shows the file and the
   faulty entry.
 
@@ -232,6 +233,9 @@ screen, switch on flight mode and play again.
 - **FR-032**: The game MUST start from a link, without an installation or an account.
 - **FR-033**: The game MUST be startable from the phone's home screen and, after the first visit, be
   fully playable without a connection.
+- **FR-034**: During a run, the game MUST NOT change to a new version by itself, not even when it is closed and
+  opened again. The overworld MUST offer the new version, and say that the run may not fit it. Before the first
+  stop of a run, the game MUST change to a new version by itself.
 
 **Content**
 

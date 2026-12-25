@@ -47,6 +47,8 @@ export interface Bandit {
 }
 
 export interface Shot {
+  /** The id of the tower type that fired it. */
+  readonly tower: string;
   readonly effect: Effect;
   /** The number of the targeted bandit. */
   readonly target: number;
@@ -57,6 +59,7 @@ export interface Shot {
 
 /** Ground that burns after a blast. */
 export interface Fire {
+  readonly tower: string;
   readonly at: Point;
   readonly radius: number;
   readonly amount: number;
@@ -94,6 +97,16 @@ export interface TowerBuff {
   readonly buff: string;
 }
 
+/** What the player achieved in a battle. */
+export interface Tally {
+  /** Outlaws that did not reach the bank. */
+  stopped: number;
+  /** From bounties and interest. */
+  earned: number;
+  /** Health taken from outlaws, by the id of the tower type. */
+  damage: Record<string, number>;
+}
+
 export interface Round {
   readonly content: Content;
   readonly battle: Battle;
@@ -112,6 +125,7 @@ export interface Round {
   /** Bandits of the current wave that are still to come, the next one first. */
   arrivals: Arrival[];
   nextNumber: number;
+  tally: Tally;
 }
 
 export type Command =
@@ -155,6 +169,7 @@ export function createRound(content: Content, battle: Battle): Round {
     fires: [],
     arrivals: [],
     nextNumber: 1,
+    tally: { stopped: 0, earned: 0, damage: {} },
   };
 }
 
@@ -238,6 +253,7 @@ function payInterest(round: Round, events: GameEvent[]) {
   const amount = nextInterest(round);
   if (amount === 0) return;
   round.cash += amount;
+  round.tally.earned += amount;
   events.push({ kind: "interestPaid", amount });
 }
 
@@ -374,19 +390,19 @@ function healBandits(round: Round, events: GameEvent[]) {
 function landShots(round: Round, events: GameEvent[]) {
   const landing = round.shots.filter((shot) => shot.landsAt <= round.step);
   round.shots = round.shots.filter((shot) => shot.landsAt > round.step);
-  for (const { effect, target: number, aim } of landing) {
+  for (const { tower, effect, target: number, aim } of landing) {
     if (effect.kind === "blast") {
       events.push({ kind: "exploded", position: aim, radius: effect.radius });
       for (const bandit of banditsWithin(round, aim, effect.radius)) {
-        damage(round, bandit, effect, events);
+        damage(round, tower, bandit, effect, events);
       }
-      if (effect.fire) light(round, aim, effect.radius, effect.fire);
+      if (effect.fire) light(round, tower, aim, effect.radius, effect.fire);
       continue;
     }
     const target = round.bandits.find((bandit) => bandit.number === number);
     if (!target) continue;
     if (effect.kind === "damage") {
-      damage(round, target, effect, events);
+      damage(round, tower, target, effect, events);
     } else {
       target.slowFactor = effect.factor;
       target.slowedUntil = round.step + toSteps(effect.duration);
@@ -402,11 +418,13 @@ function banditsWithin(round: Round, at: Point, radius: number): Bandit[] {
 
 function light(
   round: Round,
+  tower: string,
   at: Point,
   radius: number,
   { amount, interval, duration }: { amount: number; interval: number; duration: number },
 ) {
   round.fires.push({
+    tower,
     at,
     radius,
     amount,
@@ -421,7 +439,7 @@ function burnBandits(round: Round, events: GameEvent[]) {
     if (fire.hitsAt > round.step) continue;
     fire.hitsAt += fire.interval;
     for (const bandit of banditsWithin(round, fire.at, fire.radius)) {
-      damage(round, bandit, fire, events);
+      damage(round, fire.tower, bandit, fire, events);
     }
   }
   round.fires = round.fires.filter((fire) => fire.endsAt > round.step);
@@ -429,17 +447,23 @@ function burnBandits(round: Round, events: GameEvent[]) {
 
 function damage(
   round: Round,
+  tower: string,
   bandit: Bandit,
   hit: { amount: number; ignoresArmour?: true; bountyFactor?: number },
   events: GameEvent[],
 ) {
   const { type } = bandit;
   const armour = hit.ignoresArmour ? 0 : type.armour ?? 0;
-  bandit.health -= Math.max(1, hit.amount - armour);
+  const taken = Math.min(bandit.health, Math.max(1, hit.amount - armour));
+  const { tally } = round;
+  tally.damage[tower] = (tally.damage[tower] ?? 0) + taken;
+  bandit.health -= taken;
   if (bandit.health > 0) return;
   round.bandits = round.bandits.filter((other) => other !== bandit);
   const bounty = bountyOf(round, type.bounty) * (hit.bountyFactor ?? 1);
   round.cash += bounty;
+  tally.stopped++;
+  tally.earned += bounty;
   events.push({
     kind: "banditDefeated",
     position: positionAt(round.trail, bandit.distance),
@@ -482,7 +506,13 @@ function shoot(round: Round, { spot, type, stats }: Tower, target: Bandit, event
   const { flightTime } = type;
   const flight = toSteps(flightTime);
   const aim = positionAt(round.trail, target.distance + speedOf(round, target) * flight);
-  round.shots.push({ effect, target: target.number, aim, landsAt: round.step + flight });
+  round.shots.push({
+    tower: type.id,
+    effect,
+    target: target.number,
+    aim,
+    landsAt: round.step + flight,
+  });
   events.push({ kind: "shotFired", spot, target: aim, flightTime, effect: effect.kind });
 }
 

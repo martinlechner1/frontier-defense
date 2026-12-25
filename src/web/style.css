@@ -445,6 +445,16 @@ button:focus-visible {
   #ride {
     padding: 4px;
   }
+
+  /* On a line of its own, as the others fill theirs. */
+  #journey-buttons {
+    flex-wrap: wrap;
+  }
+
+  #update {
+    order: -1;
+    width: 100%;
+  }
 }
 
 .stop {
@@ -592,6 +602,13 @@ button:focus-visible {
   flex: 1;
 }
 
+#update {
+  background: transparent;
+  border-color: var(--gold);
+  color: var(--gold);
+  font-size: 13px;
+}
+
 #give-up,
 #explain {
   background: transparent;
@@ -638,6 +655,12 @@ button:focus-visible {
   font-size: 17px;
   font-variant-numeric: lining-nums tabular-nums;
   text-align: left;
+}
+
+#dialog-report .part {
+  display: grid;
+  align-content: start;
+  gap: 10px;
 }
 
 #dialog-report dl {
@@ -698,6 +721,162 @@ button:focus-visible {
   font-size: 13px;
 }
 
+#celebration {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* The fireworks have the screen for themselves first, and stay visible around the dialog. */
+#dialog.victory {
+  width: min(380px, 94%);
+  padding: 12px 16px;
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px var(--ink), 0 6px 40px rgb(0 0 0 / 60%);
+  animation: arrive 500ms 1800ms ease-out backwards;
+}
+
+#dialog-report .rank {
+  color: #a03320;
+  font-size: 24px;
+  font-weight: bold;
+  text-align: center;
+}
+
+#dialog-report ul {
+  padding: 0;
+  list-style: none;
+}
+
+#dialog-report .posters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+#dialog-report .posters canvas {
+  display: block;
+  width: 52px;
+  height: 52px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+}
+
+#dialog-report .stars li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  opacity: 0.7;
+}
+
+#dialog-report .stars .earned {
+  font-weight: bold;
+  opacity: 1;
+}
+
+#dialog-report .stars span {
+  flex: none;
+  width: 36px;
+  font-size: 34px;
+  line-height: 1.1;
+  text-align: center;
+}
+
+#dialog-report .stars .earned span {
+  color: var(--gold);
+  -webkit-text-stroke: 1.5px var(--ink);
+  animation: stamp 450ms 2500ms cubic-bezier(0.3, 1.6, 0.6, 1) backwards;
+}
+
+#dialog-report .stars .earned:nth-child(2) span {
+  animation-delay: 3000ms;
+}
+
+#dialog-report .stars .earned:nth-child(3) span {
+  animation-delay: 3500ms;
+}
+
+#dialog.victory dl > div {
+  padding: 3px 4px;
+}
+
+#dialog.victory .prize {
+  padding: 4px 10px;
+}
+
+/* On a phone in landscape, the numbers fit only next to the stars. */
+@media (orientation: landscape) and (max-height: 560px) {
+  #dialog.victory {
+    width: min(660px, 96%);
+  }
+
+  .victory #dialog-report {
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    font-size: 15px;
+  }
+}
+
+/* The same for the end of a lost run, and for the report after a wanted gang. */
+@media (orientation: landscape) and (max-height: 420px) {
+  #dialog:not(.victory):has(.prize) {
+    width: min(620px, 96%);
+  }
+
+  #dialog:not(.victory) .part:has(.prize) {
+    grid-template-columns: 1.2fr 1fr;
+    align-items: center;
+    gap: 16px;
+  }
+}
+
+@media (orientation: portrait) and (max-height: 620px) {
+  #dialog.victory {
+    gap: 6px;
+    padding: 8px 14px;
+  }
+
+  .victory #dialog-report,
+  .victory .part {
+    gap: 6px !important;
+    font-size: 15px;
+  }
+
+  .victory .posters canvas {
+    width: 38px !important;
+    height: 38px !important;
+  }
+
+  .victory .stars span {
+    font-size: 26px !important;
+  }
+}
+
+/* Hidden instead of only transparent, so that nobody taps a button that is not there yet. */
+@keyframes arrive {
+  from {
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(24px) scale(0.92);
+  }
+}
+
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: scale(3.5) rotate(-50deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #dialog.victory,
+  #dialog-report .stars .earned span {
+    animation: none !important;
+  }
+}
+
 #dialog-choices {
   display: grid;
   gap: 8px;
@@ -721,9 +900,12 @@ button:focus-visible {
   flex: 2;
 }
 
+#dialog-choices button.quiet {
+  background: transparent;
+}
+
 #dialog-picture:not([hidden]) ~ #dialog-choices button.quiet {
   flex: 1;
-  background: transparent;
 }
 
 /* A town and the gunsmith have more to offer than fits below each other on a phone in landscape. */

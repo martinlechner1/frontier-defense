@@ -142,6 +142,7 @@ come twice as close together and for twice as long.
   "prices": { "first": 90, "second": 140, "bonus": 70, "buff": 150, "doctor": 60 },
   "frequency": { "skirmish": 40, "wanted": 22, "town": 12, "camp": 10, "mystery": 16 },
   "ambush": 0.25,
+  "stars": { "gold": 800, "wanted": 3 },
   "bonuses": [
     { "id": "purse", "name": "Fat purse", "description": "More cash.", "cash": 100 },
     { "id": "banker", "name": "Friendly banker", "description": "More interest.", "interest": 0.05 }
@@ -166,6 +167,7 @@ come twice as close together and for twice as long.
 | `nuggets` | What the player earns: for a won skirmish or ambush, for a wanted gang, in addition if nothing was stolen (`clean`), and instead of an unlock that is already owned |
 | `prices` | What a town asks in nuggets: for an upgrade of the second row, of the third row, a bonus, a buff and the doctor |
 | `frequency` | How often each kind of stop is drawn compared with the others, before the rules of the overworld are applied |
+| `stars` | What a won run needs for more than one star: `gold` left in the vault, and beaten `wanted` gangs |
 | `ambush` | The share of mystery stops that hide a battle |
 | `bonuses` | `cash` is added at the start of every battle, `interest` to the share and `limit` to the limit of the interest |
 

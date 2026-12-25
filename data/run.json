@@ -34,6 +34,7 @@
   "prices": { "first": 90, "second": 140, "bonus": 70, "buff": 150, "doctor": 60 },
   "frequency": { "skirmish": 40, "wanted": 22, "town": 12, "camp": 10, "mystery": 16 },
   "ambush": 0.25,
+  "stars": { "gold": 800, "wanted": 3 },
   "bonuses": [
     {
       "id": "purse",

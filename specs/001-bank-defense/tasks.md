@@ -141,6 +141,7 @@ network.
 
 - [X] T057 [US3] Add 4x speed: one button goes from 1x to 2x, 4x and back, with failing tests first in `tests/web/clock.test.ts` and `tests/sim/determinism.test.ts`
 - [X] T059 [US5] New versions reach an open game by themselves, but never during a battle: `src/web/static/sw.js`, `src/web/update.ts`
+- [X] T060 [US5] New versions wait until a run is over or the player asks for them (FR-034), with failing tests first in `tests/web/sw.test.ts`
 - [X] T058 [US3] Double all speeds: 1x is as fast as 2x was before, with failing tests first in `tests/web/clock.test.ts`
 
 **Checkpoint**: The outcome is the same at all speeds.

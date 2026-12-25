@@ -52,6 +52,10 @@ numbers changed: smoother waves of three gangs and less health at stops 8 to 10 
 **Tenth change on 2026-12-24, at the owner's request**: "Skippable how to screen in the beginning would be good for
 new ppl". This added FR-030.
 
+**Eleventh change on 2026-12-24, at the owner's request**: "Make the celebration when you win a run more
+rewarding", and "Show some stats on the end of the run". Until then, a won run ended with two plain dialogs. This
+added FR-031 and FR-032.
+
 Today every stop leads to nearly all stops of the next column, so a choice hardly limits what comes
 later, and there are only three kinds of stops. This feature makes the overworld longer and turns it
 into separate trails that split and meet again. Choosing a trail decides several stops at once, so it
@@ -188,6 +192,13 @@ battles easier and the vault emptier.
 - **FR-030**: Before their first stop, new players MUST see how the game works, on no more than four short pages with
   pictures. They MUST be able to skip it on every page, and to open it again on the overworld at any time. It MUST
   NOT come up by itself again once somebody has read or skipped it, or has a run under way.
+- **FR-031**: A won run MUST end with a celebration instead of the report of the battle: a party with fireworks, the
+  towers of the last battle and the leader behind bars, and then every boss that was caught in the run, a rank and
+  up to three stars. One star is for winning, one for gold left in the vault, and one for beaten wanted gangs. A
+  missed star MUST say what it needs. Players who prefer less motion see a still picture.
+- **FR-032**: At the end of every run with at least one battle, won or lost, the player MUST see how many outlaws they
+  stopped, the cash they earned, the gold that was stolen, how many battles went without a loss, and which tower
+  type caused the most damage. Runs that were saved before this existed MUST go on, and count from then on.
 - **FR-013**: Kinds of stops, prices, events and their frequency MUST be changeable without changing code.
 
 ## Success Criteria *(mandatory)*
