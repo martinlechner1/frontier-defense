@@ -197,7 +197,7 @@ export function createHud(content: Content, actions: HudActions): Hud {
     // The newest outlaws first, as they are the most interesting ones.
     const order = (id: string) => content.bandits.findIndex((bandit) => bandit.id === id);
     const outlaws = previewWave(content, waves[number - 1])
-      .toSorted((a, b) => order(b.type.id) - order(a.type.id));
+      .sort((a, b) => order(b.type.id) - order(a.type.id));
     const newest = outlaws[0]!;
     drawPortrait(openPreview.querySelector("canvas")!, newest.type);
     element("preview-title").textContent = `Wave ${number} brings`;

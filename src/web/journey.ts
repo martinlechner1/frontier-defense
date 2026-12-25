@@ -161,7 +161,7 @@ export function createJourney(content: Content, actions: JourneyActions): Journe
   /** The most special ones first. */
   function outlawsAt(stop: Stop): BanditType[] {
     const ids = new Set(wavesOf(content, stop).flat().map((group) => group.bandit));
-    return content.bandits.filter((bandit) => ids.has(bandit.id)).toReversed();
+    return content.bandits.filter((bandit) => ids.has(bandit.id)).reverse();
   }
 
   function describe(run: Run) {

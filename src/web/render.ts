@@ -94,6 +94,7 @@ export function createRenderer(canvas: HTMLCanvasElement, firstMap: GameMap): Re
   const pen = canvas.getContext("2d")!;
   const background = document.createElement("canvas");
   let map = firstMap;
+  let drawnMap: GameMap | undefined;
   /** What each tower last aimed at, by spot. */
   const aims = new Map<string, Point>();
   const buffLooks = new Map<string, BuffLook[]>();
@@ -108,6 +109,9 @@ export function createRenderer(canvas: HTMLCanvasElement, firstMap: GameMap): Re
     const ratio = Math.min(devicePixelRatio, MAX_PIXEL_RATIO);
     const width = Math.max(1, Math.round(canvas.clientWidth * ratio));
     const height = Math.max(1, Math.round(canvas.clientHeight * ratio));
+    // A new size clears the canvas, even if it is the same one.
+    if (map === drawnMap && width === canvas.width && height === canvas.height) return;
+    drawnMap = map;
     for (const target of [canvas, background]) {
       target.width = width;
       target.height = height;

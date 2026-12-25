@@ -152,7 +152,7 @@ export function runReport(content: Content, { tally }: Run) {
     { label: "Battles without a loss", value: `${clean} of ${battles}` },
   ];
   const all = Object.values(damage).reduce((sum, amount) => sum + amount, 0);
-  const [best] = Object.entries(damage).toSorted(([, a], [, b]) => b - a);
+  const [best] = Object.entries(damage).sort(([, a], [, b]) => b - a);
   if (!best) return { lines };
   const [tower, most] = best;
   return { lines, best: { type: towerOf(content, tower), share: Math.round(100 * most / all) } };
@@ -166,15 +166,18 @@ export function lookOf(content: Content, id: string): BuffLook {
 
 /** All buffs of a run. The same one for the same tower is counted instead of listed again. */
 export function buffList(content: Content, buffs: readonly TowerBuff[]) {
-  return [...Map.groupBy(buffs, ({ tower, buff }) => `${tower} ${buff}`).values()].map((same) => {
-    const [first] = same;
-    const { tower, buff } = first!;
-    const count = same.length;
+  const counts = new Map<string, { first: TowerBuff; count: number }>();
+  for (const first of buffs) {
+    const key = `${first.tower} ${first.buff}`;
+    counts.set(key, { first, count: (counts.get(key)?.count ?? 0) + 1 });
+  }
+  return [...counts.values()].map(({ first, count }) => {
+    const { tower, buff } = first;
     return {
       type: towerOf(content, tower),
       look: lookOf(content, buff),
       count,
-      description: buffDescription(content, first!) + (count > 1 ? `, ${count} times` : ""),
+      description: buffDescription(content, first) + (count > 1 ? `, ${count} times` : ""),
     };
   });
 }

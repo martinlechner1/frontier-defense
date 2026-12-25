@@ -91,7 +91,7 @@ interface Gunman {
 
 /** One of each type, the best trained first. */
 function bestOf(towers: readonly Tower[]): Gunman[] {
-  const sorted = towers.toSorted((a, b) => b.paid - a.paid);
+  const sorted = [...towers].sort((a, b) => b.paid - a.paid);
   return sorted.filter(({ type }, i) => sorted.findIndex((other) => other.type === type) === i)
     .slice(0, MOST_GUNMEN);
 }

@@ -1,4 +1,10 @@
+/* What phones need to show the desktop site at its normal size, see zoom.ts. Units of the screen ignore the zoom. */
 :root {
+  --zoom: 1;
+  --vw: calc(1dvw / var(--zoom));
+  --vh: calc(1dvh / var(--zoom));
+  --vmin: calc(1vmin / var(--zoom));
+  zoom: var(--zoom);
   --ink: #2b1a10;
   --wood: #3a2418;
   --plank: #5a3a26;
@@ -6,13 +12,13 @@
   --gold: #f2b632;
   --red: #b5402b;
   --touch: 45px;
-  --side: clamp(98px, 16vw, 180px);
+  --side: clamp(98px, 16 * var(--vw), 180px);
   --left: env(safe-area-inset-left);
   --right: env(safe-area-inset-right);
   --bottom: env(safe-area-inset-bottom);
   --top: env(safe-area-inset-top);
-  --free-width: calc(100dvw - var(--side) - var(--left) - var(--right));
-  --free-height: calc(100dvh - var(--top) - var(--bottom));
+  --free-width: calc(100 * var(--vw) - var(--side) - var(--left) - var(--right));
+  --free-height: calc(100 * var(--vh) - var(--top) - var(--bottom));
 }
 
 * {
@@ -54,7 +60,10 @@ body {
   aspect-ratio: 16 / 9;
 }
 
+/* Outside the flow, as its pixels would otherwise stretch the board, which then needs more pixels, and so on. */
 #map {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
@@ -77,12 +86,12 @@ dl {
 }
 
 dt {
-  font-size: clamp(12px, 1.3vw, 18px);
+  font-size: clamp(12px, 1.3 * var(--vw), 18px);
   opacity: 0.8;
 }
 
 dd {
-  font-size: clamp(20px, 2.2vw, 30px);
+  font-size: clamp(20px, 2.2 * var(--vw), 30px);
   font-weight: bold;
   font-variant-numeric: tabular-nums;
 }
@@ -254,7 +263,7 @@ button:focus-visible {
 /* Three next to each other fit on the smallest phone in landscape. */
 #buffs {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(clamp(25px, 2.6vw, 36px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(clamp(25px, 2.6 * var(--vw), 36px), 1fr));
   gap: 3px;
 }
 
@@ -459,8 +468,8 @@ button:focus-visible {
 
 .stop {
   position: absolute;
-  width: clamp(45px, 7.5vmin, 60px);
-  height: clamp(45px, 7.5vmin, 60px);
+  width: clamp(45px, 7.5 * var(--vmin), 60px);
+  height: clamp(45px, 7.5 * var(--vmin), 60px);
   min-width: 0;
   min-height: 0;
   padding: 0;
@@ -536,7 +545,7 @@ button:focus-visible {
 }
 
 #journey {
-  width: clamp(210px, 32vw, 340px);
+  width: clamp(210px, 32 * var(--vw), 340px);
   padding: 10px;
   display: flex;
   flex-direction: column;
@@ -885,7 +894,7 @@ button:focus-visible {
 /* Low enough that a page with a picture fits on a phone in landscape. */
 #dialog-picture {
   justify-self: center;
-  width: min(100%, 86dvh);
+  width: min(100%, 86 * var(--vh));
   border: 2px solid var(--ink);
   border-radius: 8px;
 }
@@ -950,7 +959,10 @@ button:focus-visible {
   }
 
   #board {
-    width: min(100dvw - var(--left) - var(--right), (var(--free-height) - var(--row)) * 9 / 16);
+    width: min(
+      100 * var(--vw) - var(--left) - var(--right),
+      (var(--free-height) - var(--row)) * 9 / 16
+    );
     aspect-ratio: 9 / 16;
   }
 
@@ -958,7 +970,7 @@ button:focus-visible {
   #choices {
     left: 50%;
     right: auto;
-    width: calc(100dvw - var(--left) - var(--right) - 12px);
+    width: calc(100 * var(--vw) - var(--left) - var(--right) - 12px);
     transform: translateX(-50%);
   }
 

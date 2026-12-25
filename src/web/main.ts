@@ -40,6 +40,7 @@ import {
 } from "./rewards.ts";
 import { isNewPlayer, openStore, readRun, rememberPlayer, writeRun } from "./save.ts";
 import { watchForUpdates } from "./update.ts";
+import { keepNormalSize } from "./zoom.ts";
 import { createSelection } from "./selection.ts";
 
 function showErrors(errors: string[]) {
@@ -371,6 +372,7 @@ function startGame(content: Content) {
   requestAnimationFrame(frame);
 }
 
+keepNormalSize();
 const result = validateContent(files);
 if ("errors" in result) showErrors(result.errors);
 else if (new URLSearchParams(location.search).has("perf")) {

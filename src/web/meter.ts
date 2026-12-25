@@ -39,7 +39,7 @@ export function createMeter(): Meter {
       return elapsed > 0 ? gaps.length / elapsed * 1000 : 0;
     },
     get slowest() {
-      const sorted = gaps.toSorted((a, b) => a - b);
+      const sorted = [...gaps].sort((a, b) => a - b);
       return sorted[Math.floor(sorted.length * 0.99)] ?? 0;
     },
     get interruptions() {
