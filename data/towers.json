@@ -152,7 +152,7 @@
         "range": 2.5,
         "cooldown": 2.3,
         "flightTime": 0.6,
-        "effect": { "kind": "blast", "amount": 45, "radius": 1.6 },
+        "effect": { "kind": "blast", "amount": 42, "radius": 1.5 },
         "upgrades": [
           {
             "id": "fire-wagon",

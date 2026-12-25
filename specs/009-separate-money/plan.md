@@ -65,6 +65,12 @@ gangs at stop 9, every possible gang against the same towns:
 | Vault emptied, with random upgrades | 16 percent | 7 |
 | Trained player wins the run | 70 (±4) | 76 (±6, 217 runs) |
 
+On 2026-12-25 the owner found the Powder keg "over powered quite a bit". Average gold left in the vault after the same
+192 battles, with the lasso and one more upgrade: Shotgun Pete $502, Powder keg $476, Nitro $252. Its damage is now
+42 instead of 45 and its radius 1.5 instead of 1.6, which leaves $416. The trained player, which relies on it more than
+on any other upgrade, now wins 68 percent (±6, 259 runs) and thus about what SC-002 asks for or slightly less. A damage of
+40 with a radius of 1.45 led to 56 percent (±6, 271 runs), also after more training.
+
 - A first attempt with 88 percent for skirmishes and 65 for wanted gangs did not converge in 8 rounds. Late
   battles that hard only leave about 60 percent of won runs.
 - Bounties that shrink from the first stop on made the beginning harder: 44 instead of 33 percent of random runs
