@@ -1,0 +1,150 @@
+import { assert, assertEquals } from "@std/assert";
+import type { Browser, Page } from "playwright";
+import { ENGINES, openGame, type Phone, serveGame, startBattle, tapSpot } from "./phone.ts";
+
+const S21: Phone = { name: "Galaxy S21", page: [360, 664], screen: [360, 800], ratio: 3 };
+const PHONES: Phone[] = [
+  S21,
+  { ...S21, name: "Galaxy S21 without a bar", page: [360, 700] },
+  { ...S21, name: "Galaxy S21 in landscape", page: [740, 304] },
+  { ...S21, name: "Galaxy S21 with the desktop site", page: [980, 1808] },
+  { ...S21, name: "Galaxy S21 with the desktop site in landscape", page: [980, 420] },
+  { name: "Pixel", page: [412, 760], screen: [412, 915], ratio: 2.625 },
+  { name: "iPhone SE", page: [375, 553], screen: [375, 667], ratio: 2 },
+  { name: "iPhone 15", page: [393, 659], screen: [393, 852], ratio: 3 },
+  { name: "iPhone 15 in landscape", page: [734, 343], screen: [393, 852], ratio: 3 },
+];
+
+/** Watches an element for a second. */
+const watch = (page: Page, selector: string) =>
+  page.evaluate(async (selector) => {
+    const element = document.querySelector(selector)!;
+    const tops: number[] = [];
+    const end = performance.now() + 1000;
+    while (performance.now() < end) {
+      await new Promise(requestAnimationFrame);
+      tops.push(element.getBoundingClientRect().top);
+    }
+    return {
+      moved: Math.max(...tops) - Math.min(...tops),
+      isInside: element.getBoundingClientRect().bottom <= innerHeight + 1,
+    };
+  }, selector);
+
+/** The height of a button as the player sees it, however the browser shrinks the page. */
+const heightOf = (page: Page, selector: string) =>
+  page.evaluate((selector) => {
+    const { height } = document.querySelector(selector)!.getBoundingClientRect();
+    const sides = [screen.width, screen.height];
+    const width = innerWidth > innerHeight ? Math.max(...sides) : Math.min(...sides);
+    return height / Math.max(1, innerWidth / width);
+  }, selector);
+
+/** The share of the map that has been drawn. */
+const drawnShare = (page: Page) =>
+  page.evaluate(() => {
+    const map = document.querySelector<HTMLCanvasElement>("#map")!;
+    const { data } = map.getContext("2d")!.getImageData(0, 0, map.width, map.height);
+    let [all, drawn] = [0, 0];
+    for (let i = 3; i < data.length; i += 4 * 97) {
+      all++;
+      if (data[i]! > 0) drawn++;
+    }
+    return drawn / all;
+  });
+
+async function checkScreen(page: Page, bar: string, button: string) {
+  assertEquals(await watch(page, bar), { moved: 0, isInside: true });
+  const height = await heightOf(page, button);
+  assert(height > 40 && height < 75, `The button is ${height} high.`);
+}
+const checkOverworld = (page: Page) => checkScreen(page, "#journey", "#ride");
+async function checkBattle(page: Page) {
+  await checkScreen(page, "#side", "#start-wave");
+  const share = await drawnShare(page);
+  // The map may end in the middle of the last row of pixels.
+  assert(share > 0.99, `Only ${share} of the map is drawn.`);
+}
+
+/** The buttons for a tower, as soon as its panel is there. */
+async function labels(page: Page, title: string) {
+  await page.locator("#panel-title", { hasText: title }).waitFor();
+  return page.locator("#options button").allInnerTexts();
+}
+
+const game = await serveGame();
+Deno.test.afterAll(game.stop);
+
+for (const [engine, type] of Object.entries(ENGINES)) {
+  let browser: Browser;
+  const test = (name: string, phone: Phone, play: (page: Page) => Promise<void>) =>
+    Deno.test({
+      name: `${engine}: ${name}`,
+      // The browser stays open between the tests.
+      sanitizeOps: false,
+      sanitizeResources: false,
+      async fn() {
+        browser ??= await type.launch();
+        const { page, errors, close } = await openGame(browser, game.url, phone);
+        await play(page);
+        assertEquals(errors, []);
+        await close();
+      },
+    });
+  Deno.test.afterAll(() => browser?.close());
+
+  for (const phone of PHONES) {
+    test(`everything stays in place, ${phone.name}`, phone, async (page) => {
+      await checkOverworld(page);
+      await startBattle(page);
+      await checkBattle(page);
+    });
+  }
+
+  test("turning the phone changes no sizes", S21, async (page) => {
+    const [upright, turned] = [{ width: 360, height: 664 }, { width: 740, height: 304 }];
+    for (const size of [turned, upright, turned]) {
+      await page.setViewportSize(size);
+      await checkOverworld(page);
+    }
+    await startBattle(page);
+    for (const size of [upright, turned]) {
+      await page.setViewportSize(size);
+      await checkBattle(page);
+    }
+  });
+
+  test("every tower shows its own prices (FR-009 of 007)", S21, async (page) => {
+    const map = await startBattle(page);
+    const [one, other] = [map.spots[0]!, map.spots[1]!];
+    for (const [spot, name] of [[one, "Gunslinger"], [other, "Dynamite thrower"]] as const) {
+      await tapSpot(page, map, spot);
+      await page.locator("#options").getByRole("button", { name }).tap();
+      await page.locator("#confirm").tap();
+      await page.locator("#choices").waitFor({ state: "hidden" });
+    }
+    await tapSpot(page, map, one);
+    assertEquals(await labels(page, "Gunslinger"), ["Level 2\n$30", "Sell\n+$35"]);
+    // Without closing the panel, as the buttons have the same names.
+    await tapSpot(page, map, other);
+    assertEquals(await labels(page, "Dynamite thrower"), ["Level 2\n$70", "Sell\n+$84"]);
+  });
+
+  test(
+    "several upgrades in a row need no new tap on the tower (FR-008 of 007)",
+    S21,
+    async (page) => {
+      const map = await startBattle(page);
+      await tapSpot(page, map, map.spots[0]!);
+      await page.locator("#options").getByRole("button", { name: "Gunslinger" }).tap();
+      await page.locator("#confirm").tap();
+      await tapSpot(page, map, map.spots[0]!);
+      for (const level of ["Level 2", "Level 3"]) {
+        await page.locator("#options").getByRole("button", { name: level }).tap();
+        await page.locator("#confirm").tap();
+        await page.getByRole("button", { name: level }).waitFor({ state: "detached" });
+      }
+      assertEquals(await labels(page, "Gunslinger"), ["Sell\n+$87"]);
+    },
+  );
+}

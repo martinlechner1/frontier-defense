@@ -14,14 +14,15 @@ runtime dependency. Reasons and alternatives are in [research.md](./research.md)
 
 **Language/Version**: TypeScript, with Deno 2.7 for type checking, tests, formatting and bundling
 
-**Primary Dependencies**: None at runtime. Development only: `@std/assert` (tests) and `@std/http`
-(local file server).
+**Primary Dependencies**: None at runtime. Development only: `@std/assert` (tests), `@std/http`
+(local file server) and `playwright` (browser tests, see section 12 of research.md).
 
 **Storage**: None. Game content is JSON, built into the bundle. The service worker caches the game
 files for offline play.
 
-**Testing**: `deno test` for the simulation, content, clock and selection logic. Display and feel are
-checked by playing, following [quickstart.md](./quickstart.md).
+**Testing**: `deno test` for the simulation, content, clock and selection logic. Playwright
+checks in Chromium and WebKit that everything has its place and size on phones. Look and feel are checked by
+playing, following [quickstart.md](./quickstart.md).
 
 **Target Platform**: Safari on iOS 17 or later, and current versions of Chrome on Android and of
 Firefox, Chrome, Edge and Safari on the desktop. Smallest screen: iPhone SE (2nd and 3rd generation),

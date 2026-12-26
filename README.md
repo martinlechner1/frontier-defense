@@ -12,6 +12,8 @@ You need [Deno](https://deno.com) 2.
 | `deno task dev` | Serves the game on port 5180 and rebuilds it after changes |
 | `deno task check` | Checks format, lint rules and types |
 | `deno task test` | Runs all tests, including simulated runs for the balance |
+| `deno task test:browser` | Plays the game in Chromium and WebKit, the engine of iPhones, at the sizes of several phones |
+| `deno task browsers` | Downloads both browsers. Needed once before the browser tests. |
 | `deno task build` | Builds the game into `dist/` |
 
 Add `?perf` to the address to measure the frame rate during the largest wave. Every push to `main` tests

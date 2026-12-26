@@ -124,3 +124,16 @@
 - **Known limit**: SC-004 cannot be proven completely, because not every order of building can be
   tried. The test builds the single tower type on the best spots as early as the cash allows. A player
   might still find a better way.
+
+## 12. Tests in real browsers
+
+- **Decision**: Playwright plays the finished game in Chromium and WebKit at the sizes of several phones, before
+  every release. The tests run with `deno test`, like all others. The owner agreed to this on 2026-12-26.
+- **Rationale**: Three bugs reached players although all tests passed, as they only exist in a browser: a battle map
+  that vanished at certain heights, wrong sizes after turning the phone, and prices of another tower in the panel.
+  The tests fail in the published versions that had these bugs.
+- **Why a new dependency**: Deno has no browser. WebKit is the engine of all browsers on iPhones, and there is no
+  other way to test it without a Mac.
+- **Known limit**: They are the engines, not the phones. The bars of the browser, its translation and the updates of
+  a game that is already installed still have to be checked on a phone.
+- **Alternatives considered**: *Remote control of an installed Chrome* needs no dependency but cannot test WebKit.
