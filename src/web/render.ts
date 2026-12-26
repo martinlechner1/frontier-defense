@@ -20,6 +20,8 @@ import {
   oval,
   type Pen,
 } from "./figures.ts";
+import type { Rect } from "./bubble.ts";
+import type { MapTarget } from "./guide.ts";
 import { lookOf } from "./rewards.ts";
 
 export interface View {
@@ -29,6 +31,8 @@ export interface View {
   selectedSpot: string | undefined;
   /** The range that the chosen option would give the selected spot. */
   chosenRange: number | undefined;
+  /** Shows where the outlaws ride, with arrows that move along with these seconds. */
+  way?: number | undefined;
 }
 
 export interface Renderer {
@@ -39,6 +43,8 @@ export interface Renderer {
   spotAt(clientX: number, clientY: number): string | undefined;
   /** Whether a spot is currently shown in the upper half of the map. */
   isInUpperHalf(spot: string | undefined): boolean;
+  /** Where something is on the page. Of the trail, only its start. */
+  placeOf(target: MapTarget): Rect;
   /** Prepares a new battle. The canvas must be visible. */
   start(map: GameMap): void;
 }
@@ -208,7 +214,7 @@ export function createRenderer(canvas: HTMLCanvasElement, firstMap: GameMap): Re
       }
     },
 
-    draw({ round, partOfStep, selectedSpot, chosenRange }) {
+    draw({ round, partOfStep, selectedSpot, chosenRange, way }) {
       const now = round.step + partOfStep;
       const { place, trail } = layout;
       pen.setTransform(1, 0, 0, 1, 0, 0);
@@ -261,6 +267,7 @@ export function createRenderer(canvas: HTMLCanvasElement, firstMap: GameMap): Re
       }
       effects = effects.filter((effect) => now < effect.start + effect.duration);
       for (const effect of effects) drawEffect(effect, now);
+      if (way !== undefined) drawWay(pen, trail, way);
     },
 
     spotAt(clientX, clientY) {
@@ -273,6 +280,22 @@ export function createRenderer(canvas: HTMLCanvasElement, firstMap: GameMap): Re
       };
       const nearest = map.spots.reduce((a, b) => distance(a) <= distance(b) ? a : b);
       return distance(nearest) <= 0.75 ? nearest.id : undefined;
+    },
+
+    placeOf(target) {
+      const box = canvas.getBoundingClientRect();
+      const unit = box.width / layout.width;
+      const spot = target.kind !== "trail" && map.spots.find(({ id }) => id === target.spot);
+      const { x, y } = spot ? layout.place(spot) : positionAt(layout.trail, 1.6);
+      // Spots are drawn a little below their place, and a tower stands on top of his.
+      const top = y - (target.kind === "tower" ? 0.75 : spot ? 0.25 : 0.6);
+      const bottom = y + (spot ? 0.7 : 0.6);
+      return {
+        left: box.left + (x - 0.65) * unit,
+        top: box.top + top * unit,
+        width: 1.3 * unit,
+        height: (bottom - top) * unit,
+      };
     },
 
     isInUpperHalf(id) {
@@ -332,6 +355,29 @@ export function drawTrail(pen: Pen, points: readonly Point[], color: string) {
   line(0.98, color);
   line(0.5, "rgb(80 35 5 / 14%)", [0.02, 0.5]);
   line(0.42, color);
+}
+
+/** Arrows from the start of the trail to the bank. */
+function drawWay(pen: Pen, trail: Trail, seconds: number) {
+  const DISTANCE = 1.7;
+  pen.lineCap = pen.lineJoin = "round";
+  for (let d = (seconds * 1.5) % DISTANCE; d < trail.length; d += DISTANCE) {
+    const { x, y } = positionAt(trail, d);
+    const next = positionAt(trail, d + 0.1);
+    pen.save();
+    pen.translate(x, y);
+    pen.rotate(Math.atan2(next.y - y, next.x - x));
+    pen.beginPath();
+    pen.moveTo(-0.16, -0.26);
+    pen.lineTo(0.14, 0);
+    pen.lineTo(-0.16, 0.26);
+    for (const [width, color] of [[0.24, INK], [0.13, "#f2b632"]] as const) {
+      pen.lineWidth = width;
+      pen.strokeStyle = color;
+      pen.stroke();
+    }
+    pen.restore();
+  }
 }
 
 export function drawBank(pen: Pen, { x, y }: Point) {

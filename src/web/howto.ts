@@ -49,7 +49,7 @@ export function howToPlay(content: Content): Page[] {
       text:
         `Outlaws ride along the trail to the bank. Everyone who gets through steals gold. Your ${
           dollars(vault)
-        } has to last for the whole run: once the vault is empty, it is over.`,
+        } has to last until the hideout, stop ${STOPS}. Once the vault is empty, the run is over.`,
       draw: scene([{ x: -1, y: 2.1 }, { x: 8.6, y: 2.1 }], (pen) => {
         [1.2, 2.7, 4.4].forEach((x, i) => drawBandit(pen, { x, y: 2.1 }, bandit!, i * 0.4, false));
         drawBank(pen, { x: 8, y: 2.6 });

@@ -189,9 +189,11 @@ battles easier and the vault emptier.
 - **FR-029**: The last waves of skirmishes MUST be tougher than FR-019 alone makes them, a little at the first
   stops and more at later ones, and the last waves of wanted gangs weaker, also their bosses. The first half of
   a battle MUST stay nearly the same.
-- **FR-030**: Before their first stop, new players MUST see how the game works, on no more than four short pages with
-  pictures. They MUST be able to skip it on every page, and to open it again on the overworld at any time. It MUST
-  NOT come up by itself again once somebody has read or skipped it, or has a run under way.
+- **FR-030**: Before their first stop, new players MUST see on one short page with a picture what the game is about.
+  On the overworld, they MUST be able to read at any time how it works, on no more than four such pages, and to leave
+  on every page. The first page MUST NOT come up by itself again once somebody has read it, or has a run under way.
+  *(Changed on 2026-12-26: Until then, all four pages came before the first stop. Now the
+  practice battle of `011-guided-battle` explains the controls.)*
 - **FR-031**: A won run MUST end with a celebration instead of the report of the battle: a party with fireworks, the
   towers of the last battle and the leader behind bars, and then every boss that was caught in the run, a rank and
   up to three stars: three if no gold was stolen during the whole run, two for at most $350 and one for at most

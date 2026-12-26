@@ -1,6 +1,6 @@
 import { files } from "../data.ts";
 import { type Content, STOPS, validateContent } from "../sim/content.ts";
-import { apply, createRound, isOver, type Round, step } from "../sim/round.ts";
+import { apply, type Battle, createRound, isOver, type Round, step } from "../sim/round.ts";
 import {
   battleOf,
   type Choice,
@@ -15,10 +15,12 @@ import {
   type Run,
   travel,
 } from "../sim/run.ts";
+import { createBubble } from "./bubble.ts";
 import { createCelebration, drawCaught } from "./celebration.ts";
 import { createClock, nextSpeed } from "./clock.ts";
 import { createDialog, type Extras } from "./dialog.ts";
 import { drawBuff, drawTowerPortrait } from "./figures.ts";
+import { createGuide, type Guide, practiceBattle } from "./guide.ts";
 import { howToPlay } from "./howto.ts";
 import { createHud } from "./hud.ts";
 import { createJourney } from "./journey.ts";
@@ -61,14 +63,17 @@ function startGame(content: Content) {
   const clock = createClock();
   const selection = createSelection();
   const dialog = createDialog();
+  const showHint = createBubble({ tap: () => guide?.tap(), skip: () => goOn() });
   const celebration = createCelebration(element<HTMLCanvasElement>("celebration"), content);
   const saved = readRun(store, content);
   let run = saved.run ?? newRun();
   /** The battle on the screen. It stays there until the player goes on. */
   let round: Round | undefined;
+  /** Only in the practice battle, which has nothing to do with the run. */
+  let guide: Guide | undefined;
   const isBeforeRun = () => run.path.length === 0;
   const updates = watchForUpdates({
-    isFree: isBeforeRun,
+    isFree: () => isBeforeRun() && !guide,
     offer: () => element("update").hidden = false,
   });
 
@@ -102,22 +107,75 @@ function startGame(content: Content) {
         },
       ]);
     },
-    explain: () => explain(),
+    explain: help,
   });
 
-  /** Page by page. The player can leave on every page and find it again on the overworld. */
+  /** For new players, before their first stop. */
+  function welcome() {
+    const { title, text, draw } = howToPlay(content)[0]!;
+    dialog.open(title, text, [
+      { name: "Show me how", choose: startPractice },
+      {
+        name: "Skip",
+        isQuiet: true,
+        choose() {
+          rememberPlayer(store);
+          goOn();
+        },
+      },
+    ], { picture: draw });
+  }
+
+  /** What players find behind the "?". */
+  function help() {
+    dialog.open("How to play", "", [
+      {
+        name: "Practice battle",
+        description: "Shows you step by step what to tap. Your run stays as it is.",
+        choose: startPractice,
+      },
+      {
+        name: "Read how it works",
+        description: "Towers, cash, interest, and the way to the hideout.",
+        choose: () => explain(),
+      },
+      { name: "Back", choose: goOn },
+    ]);
+  }
+
+  /** Page by page. The player can leave on every page. */
   function explain(index = 0) {
     const pages = howToPlay(content);
     const { title, text, draw } = pages[index]!;
-    const leave = () => {
-      rememberPlayer(store);
-      goOn();
-    };
-    const choices = index === pages.length - 1 ? [{ name: "Let's ride", choose: leave }] : [
+    const choices = index === pages.length - 1 ? [{ name: "Let's ride", choose: goOn }] : [
       { name: `Next (${index + 1} of ${pages.length})`, choose: () => explain(index + 1) },
-      { name: "Skip", isQuiet: true, choose: leave },
+      { name: "Skip", isQuiet: true, choose: goOn },
     ];
     dialog.open(title, text, choices, { picture: draw });
+  }
+
+  function startPractice() {
+    const battle = practiceBattle(content);
+    guide = createGuide(content, battle);
+    showBattlefield(battle);
+  }
+
+  function endPractice() {
+    round = undefined;
+    dialog.open(
+      "You are ready",
+      "Build, start the wave, train your towers. More about the game is behind the question mark.",
+      [{ name: isBeforeRun() ? "Start your run" : "Back to your run", choose: goOn }],
+    );
+  }
+
+  function showBattlefield(battle: Battle) {
+    game.hidden = false;
+    journey.hide();
+    round = createRound(content, battle);
+    selection.tapSpot(undefined);
+    renderer.start(battle.map);
+    hud.start();
   }
 
   /** A run keeps its version until its end, unless the player wants the new one earlier. */
@@ -146,16 +204,17 @@ function startGame(content: Content) {
   function goOn() {
     writeRun(store, run);
     round = undefined;
+    if (guide) {
+      rememberPlayer(store);
+      // The outlaws of the practice are new in the run.
+      hud.forget();
+      guide = undefined;
+    }
     if (isBeforeRun()) updates.apply();
     clock.resume();
     game.hidden = run.phase !== "battle";
     if (run.phase === "battle") {
-      journey.hide();
-      const battle = battleOf(content, run);
-      round = createRound(content, battle);
-      selection.tapSpot(undefined);
-      renderer.start(battle.map);
-      hud.start();
+      showBattlefield(battleOf(content, run));
       return;
     }
     journey.show(run);
@@ -323,6 +382,7 @@ function startGame(content: Content) {
   canvas.addEventListener("click", (event) => {
     selection.tapSpot(renderer.spotAt(event.clientX, event.clientY));
   });
+  game.addEventListener("click", () => guide?.tap());
   // Safari zooms with two fingers even where the style sheet forbids it.
   document.addEventListener("gesturestart", (event) => event.preventDefault());
 
@@ -337,11 +397,11 @@ function startGame(content: Content) {
 
   function frame(now: number) {
     const due = clock.advance(now);
-    if (round) showBattle(round, due);
+    if (round) showBattle(round, due, now);
     requestAnimationFrame(frame);
   }
 
-  function showBattle(round: Round, due: number) {
+  function showBattle(round: Round, due: number, now: number) {
     const wasOver = isOver(round);
     for (let i = 0; i < due; i++) {
       const events = step(round);
@@ -349,23 +409,28 @@ function startGame(content: Content) {
       hud.show(events);
     }
     const options = optionsFor(round, selection.spot);
+    const hint = guide?.next(round, selection);
+    const isStill = matchMedia("(prefers-reduced-motion: reduce)").matches;
     renderer.draw({
       round,
       partOfStep: clock.partOfStep,
       selectedSpot: selection.spot,
       chosenRange: options.find((option) => option.id === selection.choice)?.stats?.range,
+      way: hint?.target.kind === "trail" ? (isStill ? 0 : now / 1000) : undefined,
     });
     // On the other half of the map, so that the spot stays visible.
     const panelAtBottom = renderer.isInUpperHalf(selection.spot);
     const { isPaused, speed } = clock;
     hud.update({ round, selection, options, panelAtBottom, isPaused, speed });
-    if (isOver(round) && !wasOver) endBattle(round);
+    showHint(hint, renderer.placeOf);
+    if (guide && !hint) endPractice();
+    else if (!guide && isOver(round) && !wasOver) endBattle(round);
   }
 
   // Also after a reload before the first stop, as the run is saved at once.
   const isNew = isNewPlayer(store) && run.path.length === 0 && !saved.isOutdated;
   goOn();
-  if (isNew) explain();
+  if (isNew) welcome();
   else rememberPlayer(store);
   if (saved.isOutdated) {
     dialog.open(

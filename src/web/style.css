@@ -254,6 +254,108 @@ button:focus-visible {
   pointer-events: none;
 }
 
+/* Taps go through the hint to the map, except on its buttons. */
+#hint,
+#hint-ring {
+  position: absolute;
+  pointer-events: none;
+}
+
+#hint {
+  --tip: 50%;
+  width: max-content;
+  max-width: 230px;
+  padding: 8px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 8px;
+  font-size: 15px;
+}
+
+#hint-text {
+  flex-basis: 100%;
+  text-wrap: balance;
+}
+
+#hint button {
+  pointer-events: auto;
+}
+
+#hint-skip {
+  background: transparent;
+  border-color: transparent;
+  padding: 4px;
+  font-size: 13px;
+  font-weight: normal;
+  text-decoration: underline;
+}
+
+/* As easy to tap as any button, without making the bubble higher. */
+#hint-next[hidden] + #hint-skip {
+  margin: -10px 0 -8px;
+}
+
+/* The tip that points at the target. */
+#hint::after {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -8px;
+  border: solid var(--ink);
+  border-width: 0 2px 2px 0;
+  background: linear-gradient(-45deg, var(--paper) 55%, transparent 55%);
+}
+
+#hint.above::after {
+  left: clamp(16px, var(--tip), 100% - 16px);
+  top: 100%;
+  transform: rotate(45deg);
+}
+
+#hint.below::after {
+  left: clamp(16px, var(--tip), 100% - 16px);
+  top: 0;
+  transform: rotate(225deg);
+}
+
+#hint.left::after {
+  left: 100%;
+  top: clamp(16px, var(--tip), 100% - 16px);
+  transform: rotate(-45deg);
+}
+
+#hint.right::after {
+  left: 0;
+  top: clamp(16px, var(--tip), 100% - 16px);
+  transform: rotate(135deg);
+}
+
+#hint-ring {
+  border-radius: 8px;
+  outline: 4px solid var(--gold);
+  box-shadow: 0 0 0 2px var(--ink);
+  animation: beckon 900ms ease-in-out infinite alternate;
+}
+
+@keyframes beckon {
+  to {
+    outline-offset: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #hint-ring {
+    animation: none;
+  }
+}
+
 #buffs,
 #run-buffs {
   padding: 0;

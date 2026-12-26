@@ -129,6 +129,7 @@ export function createHud(content: Content, actions: HudActions): Hud {
     optionButtons = options.map((option) => {
       const button = document.createElement("button");
       button.type = "button";
+      button.dataset.option = option.id;
       const [name, ...amounts] = labelOf(option);
       button.append(name!);
       for (const amount of amounts) button.append(document.createElement("br"), amount);

@@ -1,6 +1,16 @@
 import { assert, assertEquals } from "@std/assert";
 import type { Browser, Page } from "playwright";
-import { ENGINES, openGame, type Phone, serveGame, startBattle, tapSpot, winRun } from "./phone.ts";
+import { overlap } from "../../src/web/bubble.ts";
+import {
+  ENGINES,
+  openGame,
+  type Phone,
+  readHint,
+  serveGame,
+  startBattle,
+  tapSpot,
+  winRun,
+} from "./phone.ts";
 
 const S21: Phone = { name: "Galaxy S21", page: [360, 664], screen: [360, 800], ratio: 3 };
 const PHONES: Phone[] = [
@@ -13,6 +23,21 @@ const PHONES: Phone[] = [
   { name: "iPhone SE", page: [375, 553], screen: [375, 667], ratio: 2 },
   { name: "iPhone 15", page: [393, 659], screen: [393, 852], ratio: 3 },
   { name: "iPhone 15 in landscape", page: [734, 343], screen: [393, 852], ratio: 3 },
+];
+
+const HINTS = [
+  "Outlaws ride along here to your bank. Stop them.",
+  "Tap here to build a tower.",
+  "Take the Gunslinger.",
+  "Now build it.",
+  "One is not enough. Build another one.",
+  "Now build it.",
+  "Ready? Let them come.",
+  "Your towers shoot by themselves.",
+  "Every outlaw you stop pays. You can also build now.",
+  "Tap a tower to make it stronger.",
+  "Choose Level 2.",
+  "Now train it.",
 ];
 
 /** Watches an element for a second. */
@@ -77,7 +102,12 @@ Deno.test.afterAll(game.stop);
 
 for (const [engine, type] of Object.entries(ENGINES)) {
   let browser: Browser;
-  const test = (name: string, phone: Phone, play: (page: Page) => Promise<void>) =>
+  const test = (
+    name: string,
+    phone: Phone,
+    play: (page: Page) => Promise<void>,
+    start?: string,
+  ) =>
     Deno.test({
       name: `${engine}: ${name}`,
       // The browser stays open between the tests.
@@ -85,7 +115,7 @@ for (const [engine, type] of Object.entries(ENGINES)) {
       sanitizeResources: false,
       async fn() {
         browser ??= await type.launch();
-        const { page, errors, close } = await openGame(browser, game.url, phone);
+        const { page, errors, close } = await openGame(browser, game.url, phone, start);
         await play(page);
         assertEquals(errors, []);
         await close();
@@ -147,6 +177,61 @@ for (const [engine, type] of Object.entries(ENGINES)) {
       assertEquals(await labels(page, "Gunslinger"), ["Sell\n+$87"]);
     },
   );
+
+  for (
+    const phone of [
+      S21,
+      ...PHONES.filter(({ name }) => /landscape|SE|with the desktop site$/.test(name)),
+      { name: "PC", page: [1280, 720], screen: [1280, 720], ratio: 1 } satisfies Phone,
+    ]
+  ) {
+    test(
+      `the practice shows every step and covers nothing, ${phone.name} (011)`,
+      phone,
+      async (page) => {
+        const run = () => page.evaluate(() => localStorage.getItem("frontier-defense-run"));
+        const before = await run();
+        const [width, height] = phone.page;
+        for (const expected of HINTS) {
+          await page.locator("#hint-text", { hasText: expected }).waitFor({ timeout: 60_000 });
+          const { bubble, target, obey } = await readHint(page);
+          const { left, top } = bubble;
+          const isInside = left >= 0 && top >= 0 && left + bubble.width <= width + 1 &&
+            top + bubble.height <= height + 1;
+          assert(isInside, `"${expected}" is not completely visible: ${JSON.stringify(bubble)}`);
+          if (target) assertEquals(overlap(bubble, target), 0, expected);
+          if (await page.locator("#start-wave").isVisible()) await obey();
+          // Four times as fast.
+          else if (expected.startsWith("Your towers")) {
+            for (const _ of [1, 2]) await page.locator("#speed").tap();
+          }
+        }
+        await page.getByText("You are ready").waitFor();
+        assertEquals(await page.locator("#vault").innerText(), "$1,000");
+        await page.getByRole("button", { name: "Start your run" }).tap();
+        await page.getByText("15 stops to go").waitFor();
+        assertEquals(await run(), before);
+        // The battles of the run are without hints (FR-007).
+        await startBattle(page);
+        await page.waitForTimeout(300);
+        assertEquals(await page.locator("#hint").isVisible(), false);
+      },
+      "Show me how",
+    );
+  }
+
+  test("the practice can be left at once and played again (011)", S21, async (page) => {
+    const leave = page.getByRole("button", { name: "Skip practice" });
+    await leave.tap();
+    await page.getByText("15 stops to go").waitFor();
+    await page.reload();
+    // Nobody is welcomed twice.
+    await page.getByRole("button", { name: "How to play" }).tap();
+    await page.getByRole("button", { name: "Practice battle" }).tap();
+    assertEquals((await readHint(page)).text, HINTS[0]);
+    await leave.tap();
+    await page.getByText("15 stops to go").waitFor();
+  }, "Show me how");
 
   test(
     "a won run ends with a party that lasts, and then its numbers (FR-031 of 008)",

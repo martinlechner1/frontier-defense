@@ -43,7 +43,7 @@ export async function serveGame(built = Deno.args[0]) {
   };
 }
 
-export async function openGame(browser: Browser, url: string, phone: Phone) {
+export async function openGame(browser: Browser, url: string, phone: Phone, start = "Skip") {
   const [width, height] = phone.page;
   const context = await browser.newContext({
     viewport: { width, height },
@@ -62,7 +62,7 @@ export async function openGame(browser: Browser, url: string, phone: Phone) {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(String(error)));
   await page.goto(url);
-  await page.getByRole("button", { name: "Skip" }).tap();
+  await page.getByRole("button", { name: start }).tap();
   return { page, errors, close: () => context.close() };
 }
 
@@ -73,6 +73,38 @@ export async function startBattle(page: Page) {
   await page.getByRole("button", { name: "Ride here" }).tap();
   await page.locator("#game").waitFor();
   return shippedContent().maps.find(({ name }) => place!.includes(name))!;
+}
+
+/** What the current hint says, and a tap on what it points at. */
+export async function readHint(page: Page) {
+  await page.locator("#hint").waitFor();
+  const text = await page.locator("#hint-text").innerText();
+  const next = page.locator("#hint-next");
+  const isFirst = await next.isVisible();
+  const [bubble, ring] = await Promise.all(
+    ["#hint", "#hint-ring"].map((part) =>
+      page.locator(part).evaluate((element) => {
+        const { left, top, width, height } = element.getBoundingClientRect();
+        return { left, top, width, height };
+      })
+    ),
+  );
+  return {
+    text,
+    bubble: bubble!,
+    target: isFirst ? undefined : ring!,
+    async obey() {
+      if (isFirst) await next.tap();
+      else await page.touchscreen.tap(ring!.left + ring!.width / 2, ring!.top + ring!.height / 2);
+      // The next frame shows what comes after it.
+      await page.waitForFunction(
+        (text) =>
+          document.querySelector<HTMLElement>("#hint")!.hidden ||
+          document.querySelector("#hint-text")!.textContent !== text,
+        text,
+      );
+    },
+  };
 }
 
 /** Goes on with a run right before the hideout, whose gunslingers nobody can beat, and wins it in a few seconds. */
