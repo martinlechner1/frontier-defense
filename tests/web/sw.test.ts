@@ -89,6 +89,19 @@ Deno.test("a new version waits until the page asks for it, however often it is o
   assertEquals(await worker.tell("is there an update?"), []);
 });
 
+Deno.test("a broken version is replaced at the next start, even during a run (FR-037)", async () => {
+  const { publish, stored } = createBrowser();
+  // On phones, its battle map disappeared, so that nobody could finish the battle and reach the update button.
+  const broken = "1b499b75bad8";
+  await publish(broken);
+  const worker = await publish("b");
+  assertEquals(await worker.load(), "b");
+  assertEquals(await worker.tell("is there an update?"), []);
+  assertEquals([...stored.keys()].filter((name) => name.endsWith(broken)), []);
+  // The next one waits again.
+  assertEquals(await (await publish("c")).load(), "b");
+});
+
 Deno.test("after several new versions, only the newest one is left waiting", async () => {
   const { publish, stored } = createBrowser();
   await publish("a");

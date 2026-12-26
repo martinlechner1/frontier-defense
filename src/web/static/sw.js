@@ -9,6 +9,11 @@ const PREFIX = "frontier-defense-";
 const CACHE = PREFIX + VERSION;
 /** Remembers the name of the version that is served. */
 const CHOICE = PREFIX + "in-use";
+/**
+ * Versions in which players cannot get to the update button. They do not wait until the run is over. Builds differ
+ * between computers, so the names have to come from the published files.
+ */
+const BROKEN = ["1b499b75bad8"].map((version) => PREFIX + version);
 
 async function inUse() {
   const choice = await (await caches.open(CHOICE)).match("name");
@@ -40,7 +45,9 @@ self.addEventListener("install", (event) => {
   );
 });
 
-self.addEventListener("activate", (event) => event.waitUntil(inUse().then(use)));
+self.addEventListener("activate", (event) => {
+  event.waitUntil(inUse().then((name) => use(BROKEN.includes(name) ? CACHE : name)));
+});
 
 self.addEventListener("message", (event) => event.waitUntil(answer(event)));
 

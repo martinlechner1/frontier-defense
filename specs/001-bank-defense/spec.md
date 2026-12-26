@@ -238,6 +238,8 @@ screen, switch on flight mode and play again.
   stop of a run, the game MUST change to a new version by itself.
 - **FR-035**: The map MUST be visible at every screen size. The number of its pixels MUST NOT change the size of its
   frame.
+- **FR-037**: A version in which players cannot reach the update MUST be replaced the next time the game is opened,
+  also during a run. The run goes on if it fits the new version.
 - **FR-036**: On a phone that shows the "desktop site", everything MUST have the same size as in the normal view.
   Turning the phone MUST NOT change the size either.
   Browsers MUST NOT translate the game by themselves, as this rewrites its texts while it runs.
