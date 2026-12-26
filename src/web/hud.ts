@@ -8,7 +8,7 @@ import { compare } from "./stats.ts";
 import type { Speed } from "./clock.ts";
 import { drawPortrait } from "./figures.ts";
 import { buffChips, buffIcons } from "./buffs.ts";
-import { type Option, towerAt } from "./options.ts";
+import { labelOf, type Option, towerAt } from "./options.ts";
 import { dollars, element } from "./page.ts";
 import type { Selection } from "./selection.ts";
 
@@ -117,18 +117,21 @@ export function createHud(content: Content, actions: HudActions): Hud {
     }, PAYMENT_MS);
   }
 
+  /** All that the buttons show. "Level 2" alone could be any tower, each with another price. */
+  const keyOf = (options: Option[]) =>
+    options.map((option) => [option.id, ...labelOf(option)].join(" ")).join();
+
   /** Builds the buttons only when the options change: a button replaced during a tap loses the tap. */
   function buildOptions(options: Option[]) {
-    const key = options.map(({ id, name }) => id + name).join();
+    const key = keyOf(options);
     if (key === shownOptions) return;
     shownOptions = key;
     optionButtons = options.map((option) => {
       const button = document.createElement("button");
       button.type = "button";
-      button.append(option.name);
-      if (option.price !== undefined) {
-        button.append(document.createElement("br"), dollars(option.price));
-      }
+      const [name, ...amounts] = labelOf(option);
+      button.append(name!);
+      for (const amount of amounts) button.append(document.createElement("br"), amount);
       button.addEventListener("click", () => actions.choose(option.id));
       return button;
     });
@@ -222,9 +225,8 @@ export function createHud(content: Content, actions: HudActions): Hud {
     update(view) {
       const { round, selection, options, panelAtBottom, isPaused, speed } = view;
       const { phase, cash: money, vault: gold, wave: number } = round;
-      const optionIds = options.map((option) => option.id);
       const state = [phase, money, gold, number, selection.spot, selection.choice, panelAtBottom]
-        .concat(isPaused, speed, optionIds).join();
+        .concat(isPaused, speed, keyOf(options)).join();
       if (state === shown) return;
       shown = state;
       if (round.battle !== shownBattle) {

@@ -12,7 +12,10 @@ export interface Selection {
   /** Selects a spot, or closes the panel if the tap hit none. */
   tapSpot(spot: string | undefined): void;
   choose(option: string): void;
-  /** Returns the command of the choice and closes the panel, or nothing if it is not possible. */
+  /**
+   * Returns the command of the choice, or nothing if it is not possible. The panel stays open after training and
+   * upgrading, but nothing is chosen any more, so that a double tap does not buy twice.
+   */
   confirm(options: Option[]): Command | undefined;
 }
 
@@ -38,7 +41,8 @@ export function createSelection(): Selection {
     confirm(options) {
       const option = options.find((o) => o.id === choice);
       if (spot === undefined || !option || option.missing > 0) return undefined;
-      spot = undefined;
+      const isImproved = option.command.kind === "train" || option.command.kind === "upgrade";
+      if (!isImproved) spot = undefined;
       choice = lastTower;
       return option.command;
     },

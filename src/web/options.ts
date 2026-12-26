@@ -20,6 +20,8 @@ export interface Option {
   description: string;
   /** Missing for selling. */
   price?: number;
+  /** Only for selling: what the player gets back. */
+  refund?: number;
   /** What the tower could do then. Missing for selling. */
   stats?: Stats;
   /** The tower is trained, and this would take it back to level 1. */
@@ -31,6 +33,12 @@ export interface Option {
   /** The label of the button that carries it out. */
   confirm: string;
   command: Command;
+}
+
+/** The lines on its button. */
+export function labelOf({ name, price, refund }: Option): string[] {
+  if (price !== undefined) return [name, dollars(price)];
+  return refund === undefined ? [name] : [name, `+${dollars(refund)}`];
 }
 
 export const towerAt = (round: Round, spot: string | undefined): Tower | undefined =>
@@ -82,10 +90,12 @@ export function optionsFor(round: Round, spot: string | undefined): Option[] {
       command: { kind: "train", spot },
     }));
   }
+  const refund = refundFor(round, tower);
   options.push({
     id: "sell",
     name: "Sell",
-    description: `You get ${dollars(refundFor(round, tower))} back.`,
+    description: `You get ${dollars(refund)} back.`,
+    refund,
     losesLevel: false,
     interestLost: 0,
     missing: 0,

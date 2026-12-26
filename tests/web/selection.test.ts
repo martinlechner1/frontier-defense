@@ -1,7 +1,13 @@
 import { assertEquals } from "@std/assert";
+import type { Command } from "../../src/sim/round.ts";
 import type { Option } from "../../src/web/options.ts";
 import { createSelection } from "../../src/web/selection.ts";
 
+const commandOf = (id: string): Command => {
+  const [kind, tower = ""] = id.split(":");
+  if (kind === "build" || kind === "upgrade") return { kind, spot: "a", tower };
+  return { kind: kind === "train" ? "train" : "sell", spot: "a" };
+};
 const option = (id: string, missing = 0): Option => ({
   id,
   name: id,
@@ -10,9 +16,10 @@ const option = (id: string, missing = 0): Option => ({
   losesLevel: false,
   confirm: "OK",
   missing,
-  command: { kind: "sell", spot: id },
+  command: commandOf(id),
 });
-const options = [option("build:gunslinger"), option("upgrade"), option("sell"), option("poor", 10)];
+const options = ["build:gunslinger", "train", "upgrade:pete", "sell"].map((id) => option(id))
+  .concat(option("poor", 10));
 
 Deno.test("tapping a spot only selects it", () => {
   const selection = createSelection();
@@ -22,7 +29,7 @@ Deno.test("tapping a spot only selects it", () => {
 });
 
 Deno.test("choosing does nothing yet, for towers, upgrades and selling alike", () => {
-  for (const id of ["build:gunslinger", "upgrade", "sell"]) {
+  for (const id of ["build:gunslinger", "train", "upgrade:pete", "sell"]) {
     const selection = createSelection();
     selection.tapSpot("a");
     selection.choose(id);
@@ -30,13 +37,29 @@ Deno.test("choosing does nothing yet, for towers, upgrades and selling alike", (
   }
 });
 
-Deno.test("confirming gives the command once and closes the panel", () => {
-  const selection = createSelection();
-  selection.tapSpot("a");
-  selection.choose("sell");
-  assertEquals(selection.confirm(options), { kind: "sell", spot: "sell" });
-  assertEquals(selection.spot, undefined);
-  assertEquals(selection.confirm(options), undefined);
+Deno.test("building and selling give the command once and close the panel", () => {
+  for (const id of ["build:gunslinger", "sell"]) {
+    const selection = createSelection();
+    selection.tapSpot("a");
+    selection.choose(id);
+    assertEquals(selection.confirm(options), commandOf(id));
+    assertEquals(selection.spot, undefined);
+    assertEquals(selection.confirm(options), undefined);
+  }
+});
+
+Deno.test("the panel stays open after training and upgrading (FR-008 of 007)", () => {
+  for (const id of ["train", "upgrade:pete"]) {
+    const selection = createSelection();
+    selection.tapSpot("a");
+    selection.choose(id);
+    assertEquals(selection.confirm(options), commandOf(id));
+    assertEquals(selection.spot, "a");
+    // A second tap on the same button must not buy the next level by accident.
+    assertEquals(selection.confirm(options), undefined);
+    selection.choose(id);
+    assertEquals(selection.confirm(options), commandOf(id));
+  }
 });
 
 Deno.test("what is too expensive or no longer offered cannot be confirmed", () => {

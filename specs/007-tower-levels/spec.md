@@ -81,6 +81,9 @@ Before spending cash, the player sees what a tower does now and what it will do 
 - **FR-005**: The level MUST be visible on the map and in the panel as one to three sheriff's stars.
 - **FR-006**: Neither training nor changing the type may always be the better choice for the cash.
 - **FR-007**: Prices and gains of the levels MUST be changeable without changing code.
+- **FR-008**: After training or changing the type, the panel MUST stay open, so that several upgrades can follow
+  each other. Each still takes two steps, so that a double tap never buys the next one.
+- **FR-009**: Every button MUST show the price of the selected tower, and the sell button what the player gets back.
 
 ## Success Criteria *(mandatory)*
 

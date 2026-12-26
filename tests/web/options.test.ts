@@ -1,6 +1,6 @@
 import { assertEquals } from "@std/assert";
 import { apply, type Round } from "../../src/sim/round.ts";
-import { optionsFor } from "../../src/web/options.ts";
+import { labelOf, optionsFor } from "../../src/web/options.ts";
 import { newRound } from "../sim/fixtures.ts";
 
 const ids = (round: Round, spot: string | undefined) => optionsFor(round, spot).map((o) => o.id);
@@ -49,6 +49,16 @@ Deno.test("every offered command is accepted if the cash is there", () => {
 Deno.test("selling costs nothing and names the refund", () => {
   const sell = optionsFor(withTower(50), "a").find((o) => o.id === "sell")!;
   assertEquals([sell.price, sell.missing, sell.description], [undefined, 0, "You get $35 back."]);
+});
+
+Deno.test("every button shows its price, and selling what comes back (FR-009 of 007)", () => {
+  const round = withTower(1000);
+  const labels = () => optionsFor(round, "a").map(labelOf);
+  assertEquals(labels()[0], ["Level 2", "$30"]);
+  assertEquals(labels().at(-1), ["Sell", "+$35"]);
+  apply(round, { kind: "train", spot: "a" });
+  assertEquals(labels()[0], ["Level 3", "$60"]);
+  assertEquals(labels().at(-1), ["Sell", "+$56"]);
 });
 
 Deno.test("nothing is offered after the round is over", () => {
