@@ -4,15 +4,18 @@
  */
 
 interface Sizes {
-  layoutWidth: number;
-  screenWidth: number;
+  /** Width and height of the page. */
+  layout: readonly [number, number];
+  /** Both sides of the screen. Which one is the width depends on the browser when the phone is turned. */
+  screen: readonly [number, number];
   isTouch: boolean;
 }
 
-export function zoomFor({ layoutWidth, screenWidth, isTouch }: Sizes): number {
+export function zoomFor({ layout: [width, height], screen, isTouch }: Sizes): number {
+  const screenWidth = width > height ? Math.max(...screen) : Math.min(...screen);
   // On a PC, a wide layout only means that the user made the page smaller.
   if (!isTouch || screenWidth <= 0) return 1;
-  const zoom = layoutWidth / screenWidth;
+  const zoom = width / screenWidth;
   return zoom > 1.1 ? zoom : 1;
 }
 
@@ -20,8 +23,8 @@ export function zoomFor({ layoutWidth, screenWidth, isTouch }: Sizes): number {
 export function keepNormalSize() {
   const adjust = () => {
     const zoom = zoomFor({
-      layoutWidth: innerWidth,
-      screenWidth: screen.width,
+      layout: [innerWidth, innerHeight],
+      screen: [screen.width, screen.height],
       isTouch: matchMedia("(any-pointer: coarse)").matches,
     });
     document.documentElement.style.setProperty("--zoom", String(zoom));

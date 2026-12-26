@@ -239,6 +239,7 @@ screen, switch on flight mode and play again.
 - **FR-035**: The map MUST be visible at every screen size. The number of its pixels MUST NOT change the size of its
   frame.
 - **FR-036**: On a phone that shows the "desktop site", everything MUST have the same size as in the normal view.
+  Turning the phone MUST NOT change the size either.
   Browsers MUST NOT translate the game by themselves, as this rewrites its texts while it runs.
 
 **Content**
