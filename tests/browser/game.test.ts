@@ -1,6 +1,6 @@
 import { assert, assertEquals } from "@std/assert";
 import type { Browser, Page } from "playwright";
-import { ENGINES, openGame, type Phone, serveGame, startBattle, tapSpot } from "./phone.ts";
+import { ENGINES, openGame, type Phone, serveGame, startBattle, tapSpot, winRun } from "./phone.ts";
 
 const S21: Phone = { name: "Galaxy S21", page: [360, 664], screen: [360, 800], ratio: 3 };
 const PHONES: Phone[] = [
@@ -145,6 +145,39 @@ for (const [engine, type] of Object.entries(ENGINES)) {
         await page.getByRole("button", { name: level }).waitFor({ state: "detached" });
       }
       assertEquals(await labels(page, "Gunslinger"), ["Sell\n+$87"]);
+    },
+  );
+
+  test(
+    "a won run ends with a party that lasts, and then its numbers (FR-031 of 008)",
+    S21,
+    async (page) => {
+      await winRun(page);
+      const [party, dialog] = [page.locator("#celebration"), page.locator("#dialog")];
+      const [goOn, newRun] = ["Continue", "New run"].map((name) =>
+        page.getByRole("button", { name })
+      );
+      await page.getByText("The frontier is safe!").waitFor();
+      assertEquals(await dialog.getByText("Outlaws stopped").count(), 0);
+      // Later than any of the effects at the beginning.
+      await page.waitForTimeout(4000);
+      const picture = () => party.evaluate((canvas) => (canvas as HTMLCanvasElement).toDataURL());
+      /** Fails if nothing moves for ten seconds. Slow computers need more than one for a frame. */
+      const checkFireworks = async () => {
+        const before = await picture();
+        const end = Date.now() + 10_000;
+        while (await picture() === before) {
+          assert(Date.now() < end, "The fireworks stand still.");
+          await page.waitForTimeout(200);
+        }
+      };
+      await checkFireworks();
+      await goOn!.tap();
+      await dialog.getByText("Outlaws stopped").waitFor();
+      await checkFireworks();
+      await newRun!.tap();
+      await page.getByText("15 stops to go").waitFor();
+      assertEquals(await party.isVisible(), false);
     },
   );
 }

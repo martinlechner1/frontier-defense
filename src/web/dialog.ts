@@ -19,17 +19,24 @@ export interface Report {
   prize?: { heading: string; title: string; text: string; draw(canvas: HTMLCanvasElement): void };
 }
 
-/** How good a won run was. */
-export interface Victory {
+export interface Star {
+  label: string;
+  isEarned: boolean;
+}
+
+/** The first page after a won run. It has no background, so that the fireworks stay visible. */
+export interface Party {
   rank: string;
-  stars: { label: string; isEarned: boolean }[];
+  stars: Star[];
   /** Everybody who was caught. */
   posters: { name: string; draw(canvas: HTMLCanvasElement): void }[];
 }
 
 export interface Extras {
   report?: Report;
-  victory?: Victory;
+  party?: Party;
+  /** What each star was for. The fireworks go on around the dialog. */
+  stars?: Star[];
   /** A wide picture above the title. The choices are next to each other then. */
   picture?: (canvas: HTMLCanvasElement) => void;
 }
@@ -43,14 +50,16 @@ export function createDialog(): Dialog {
   const list = element("dialog-choices");
   const wide = element<HTMLCanvasElement>("dialog-picture");
   return {
-    open(title, text, choices, { report, picture, victory } = {}) {
+    open(title, text, choices, { report, picture, party, stars } = {}) {
       element("dialog-title").textContent = title;
       element("dialog-text").textContent = text;
       element("dialog-report").replaceChildren(
-        ...victory ? [drawVictory(victory)] : [],
+        ...party ? [drawParty(party)] : [],
+        ...stars ? [drawStars(stars)] : [],
         ...report ? [drawReport(report)] : [],
       );
-      dialog.classList.toggle("victory", victory !== undefined);
+      dialog.classList.toggle("party", party !== undefined);
+      dialog.classList.toggle("victory", stars !== undefined);
       wide.hidden = !picture;
       picture?.(wide);
       const buttons = choices.map(
@@ -96,7 +105,14 @@ function make(tag: string, text: string, className = ""): HTMLElement {
   return part;
 }
 
-function drawVictory({ rank, stars, posters }: Victory): HTMLElement {
+function drawStar({ isEarned }: Star): HTMLElement {
+  const star = make("span", isEarned ? "★" : "☆");
+  star.role = "img";
+  star.ariaLabel = isEarned ? "Star earned:" : "Star missed:";
+  return star;
+}
+
+function drawParty({ rank, stars, posters }: Party): HTMLElement {
   const caught = make("ul", "", "posters");
   caught.append(...posters.map(({ name, draw }) => {
     const poster = document.createElement("li");
@@ -108,18 +124,26 @@ function drawVictory({ rank, stars, posters }: Victory): HTMLElement {
     poster.append(canvas);
     return poster;
   }));
-  const list = make("ul", "", "stars");
-  list.append(...stars.map(({ label, isEarned }) => {
-    const line = make("li", "", isEarned ? "earned" : "");
-    const star = make("span", isEarned ? "★" : "☆");
-    star.role = "img";
-    star.ariaLabel = isEarned ? "Star earned:" : "Star missed:";
-    line.append(star, label);
-    return line;
+  const row = make("p", "", "stars");
+  row.append(...stars.map((star) => {
+    const drawn = drawStar(star);
+    drawn.ariaLabel = `${drawn.ariaLabel} ${star.label}`;
+    drawn.classList.toggle("earned", star.isEarned);
+    return drawn;
   }));
   const part = make("div", "", "part");
-  part.append(make("p", `You made ${rank}!`, "rank"), caught, list);
+  part.append(make("p", rank, "rank"), row, caught);
   return part;
+}
+
+function drawStars(stars: Star[]): HTMLElement {
+  const list = make("ul", "", "stars");
+  list.append(...stars.map((star) => {
+    const line = make("li", "", star.isEarned ? "earned" : "");
+    line.append(drawStar(star), star.label);
+    return line;
+  }));
+  return list;
 }
 
 function drawReport({ lines, prize }: Report): HTMLElement {

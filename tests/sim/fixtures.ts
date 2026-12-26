@@ -123,7 +123,7 @@ export function gameFiles({ towers, bandits, waves, map, round }: BattleFiles) {
       prices: { first: 40, second: 60, bonus: 30, buff: 25, doctor: 20 },
       frequency: { skirmish: 5, wanted: 2, town: 1, camp: 1, mystery: 2 },
       ambush: 0.25,
-      stars: { gold: 50, wanted: 1 },
+      stars: { one: 75, two: 35, three: 0 },
       buffs: [
         { id: "power", name: "Power", power: 1.5 },
         { id: "sights", name: "Sights", range: 1.2 },

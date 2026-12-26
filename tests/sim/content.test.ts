@@ -283,8 +283,8 @@ const runCases: [string, (f: ReturnType<typeof gameFiles>) => void, string][] = 
   ],
   [
     "stars",
-    (f) => f.run.stars.wanted = 0,
-    'stars: "wanted" must be a whole number greater than 0',
+    (f) => f.run.stars.two = -1,
+    'stars: "two" must be a whole number of at least 0',
   ],
   [
     "wave growth",

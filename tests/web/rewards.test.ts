@@ -104,34 +104,42 @@ Deno.test("a buff says in numbers what it does (FR-017 of 008)", () => {
   assertEquals(about("pete", "hands"), "Hands for pete: shoots 100% faster");
 });
 
-Deno.test("a won run earns up to three stars, a rank and its bosses (FR-031 of 008)", () => {
+Deno.test("a won run names every boss that was caught (FR-031 of 008)", () => {
   const content = contentFrom(files);
-  const { stars: { gold, wanted } } = content.run;
   const run = createRun(content, 7);
-  const hideout = run.stops.at(-1)!.id;
-  const posters = run.stops.filter((stop) => stop.kind === "wanted").map((stop) => stop.id);
-  const after = (vault: number, beaten: number) => {
-    const report = victoryReport(content, {
-      ...run,
-      vault,
-      path: [0, ...posters.slice(0, beaten), hideout],
-    });
-    assertEquals(report.bosses.length, beaten + 1);
-    assertEquals(report.bosses.every((boss) => boss.boss), true);
-    return [report.rank, ...report.stars.map((star) => star.isEarned)];
-  };
-  assertEquals(after(gold - 1, wanted - 1), ["Deputy", true, false, false]);
-  assertEquals(after(gold, wanted - 1), ["Sheriff", true, true, false]);
-  assertEquals(after(gold - 1, wanted), ["Sheriff", true, false, true]);
-  assertEquals(after(gold, wanted), ["Marshal", true, true, true]);
+  const wanted = run.stops.filter((stop) => stop.kind === "wanted").map((stop) => stop.id);
+  const path = [0, ...wanted.slice(0, 2), run.stops.at(-1)!.id];
+  const { bosses } = victoryReport(content, { ...run, path });
+  assertEquals(bosses.map((boss) => boss.boss), [true, true, true]);
 });
 
-Deno.test("a missed star says what it needs, and how much was missing (FR-031 of 008)", () => {
+/** A run in which this much gold was stolen. It does not matter what is left, as the vault can be refilled. */
+const starsAfter = (stolen: number) => {
   const content = contentFrom(files);
   const run = createRun(content, 7);
-  const won = { ...run, vault: 640, path: [run.stops.at(-1)!.id] };
-  const labels = victoryReport(content, won).stars.map((star) => star.label);
-  assertEquals(labels.slice(1), ["Save $800 (you saved $640)", "Beat 3 wanted gangs (you beat 0)"]);
+  const won = { ...run, path: [run.stops.at(-1)!.id], tally: { ...run.tally, stolen } };
+  return victoryReport(content, won);
+};
+
+Deno.test("the stars depend on the gold that was stolen during the whole run (FR-031 of 008)", () => {
+  const earned = (stolen: number) => {
+    const { rank, stars } = starsAfter(stolen);
+    return [stars.filter((star) => star.isEarned).length, rank];
+  };
+  assertEquals(earned(0), [3, "You made Marshal!"]);
+  assertEquals([earned(1), earned(350)], [[2, "You made Sheriff!"], [2, "You made Sheriff!"]]);
+  assertEquals([earned(351), earned(750)], [[1, "You made Deputy!"], [1, "You made Deputy!"]]);
+  assertEquals(earned(751), [0, "That was close!"]);
+});
+
+Deno.test("a missed star says what it needs, and how much was lost (FR-031 of 008)", () => {
+  const labels = (stolen: number) => starsAfter(stolen).stars.map((star) => star.label);
+  assertEquals(labels(420), [
+    "At most $750 stolen",
+    "Lose at most $350 (you lost $420)",
+    "Lose no gold at all (you lost $420)",
+  ]);
+  assertEquals(labels(0).at(-1), "No gold stolen");
 });
 
 Deno.test("the end of a run shows its numbers and the best gunman (FR-032 of 008)", () => {

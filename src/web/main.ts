@@ -268,9 +268,14 @@ function startGame(content: Content) {
       name: boss.name,
       draw: (canvas: HTMLCanvasElement) => drawCaught(canvas, boss),
     }));
-    dialog.open("The frontier is safe!", "", [{ name: "New run", choose: startAgain }], {
-      victory: { rank, stars, posters },
-      ...numbersOfRun(),
+    // The fireworks go on until the next run, however long the player watches them.
+    const showNumbers = () =>
+      dialog.open("Your run in numbers", "", [{ name: "New run", choose: startAgain }], {
+        stars,
+        ...numbersOfRun(),
+      });
+    dialog.open("The frontier is safe!", "", [{ name: "Continue", choose: showNumbers }], {
+      party: { rank, stars, posters },
     });
   }
 

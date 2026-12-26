@@ -737,17 +737,43 @@ button:focus-visible {
   height: 100%;
 }
 
-/* The fireworks have the screen for themselves first, and stay visible around the dialog. */
+/* Written on the sky, so that nothing covers the fireworks. Late enough that nobody leaves by accident. */
+#dialog.party {
+  width: min(420px, 94%);
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--paper);
+  text-shadow: 0 2px 3px var(--ink), 0 0 12px var(--ink);
+  animation: arrive 500ms 1000ms ease-out backwards;
+}
+
+#dialog.party h1 {
+  font-size: 30px;
+}
+
+#dialog.party button {
+  justify-self: center;
+  min-width: 200px;
+}
+
+#dialog.party .stars {
+  font-size: 46px;
+  line-height: 1;
+  text-align: center;
+}
+
+/* The numbers of a won run. The fireworks stay visible around them. */
 #dialog.victory {
   width: min(380px, 94%);
   padding: 12px 16px;
   border-color: var(--gold);
   box-shadow: 0 0 0 3px var(--ink), 0 6px 40px rgb(0 0 0 / 60%);
-  animation: arrive 500ms 1800ms ease-out backwards;
 }
 
 #dialog-report .rank {
-  color: #a03320;
+  color: var(--gold);
   font-size: 24px;
   font-weight: bold;
   text-align: center;
@@ -771,6 +797,7 @@ button:focus-visible {
   height: 52px;
   border: 2px solid var(--ink);
   border-radius: 4px;
+  background: var(--paper);
 }
 
 #dialog-report .stars li {
@@ -785,7 +812,7 @@ button:focus-visible {
   opacity: 1;
 }
 
-#dialog-report .stars span {
+#dialog-report li span {
   flex: none;
   width: 36px;
   font-size: 34px;
@@ -793,18 +820,26 @@ button:focus-visible {
   text-align: center;
 }
 
-#dialog-report .stars .earned span {
+#dialog-report .stars :is(.earned span, span.earned) {
   color: var(--gold);
   -webkit-text-stroke: 1.5px var(--ink);
-  animation: stamp 450ms 2500ms cubic-bezier(0.3, 1.6, 0.6, 1) backwards;
 }
 
-#dialog-report .stars .earned:nth-child(2) span {
-  animation-delay: 3000ms;
+#dialog.party .stars span {
+  display: inline-block;
+  margin: 0 4px;
 }
 
-#dialog-report .stars .earned:nth-child(3) span {
-  animation-delay: 3500ms;
+#dialog.party .stars .earned {
+  animation: stamp 450ms 1700ms cubic-bezier(0.3, 1.6, 0.6, 1) backwards;
+}
+
+#dialog.party .stars .earned:nth-child(2) {
+  animation-delay: 2200ms;
+}
+
+#dialog.party .stars .earned:nth-child(3) {
+  animation-delay: 2700ms;
 }
 
 #dialog.victory dl > div {
@@ -815,7 +850,7 @@ button:focus-visible {
   padding: 4px 10px;
 }
 
-/* On a phone in landscape, the numbers fit only next to the stars. */
+/* On a phone in landscape, the numbers fit only next to the stars and the best gunman. */
 @media (orientation: landscape) and (max-height: 560px) {
   #dialog.victory {
     width: min(660px, 96%);
@@ -823,13 +858,39 @@ button:focus-visible {
 
   .victory #dialog-report {
     grid-template-columns: 1fr 1fr;
-    gap: 20px;
+    gap: 10px 20px;
     font-size: 15px;
+  }
+
+  .victory .part {
+    display: contents !important;
+  }
+
+  .victory dl {
+    grid-area: 1 / 2 / span 2;
+  }
+
+  #dialog.victory .prize {
+    align-self: end;
   }
 }
 
 /* The same for the end of a lost run, and for the report after a wanted gang. */
 @media (orientation: landscape) and (max-height: 420px) {
+  #dialog.victory {
+    gap: 6px;
+    padding: 8px 16px;
+  }
+
+  .victory .stars span {
+    font-size: 27px !important;
+  }
+
+  .victory .prize canvas {
+    width: 42px !important;
+    height: 42px !important;
+  }
+
   #dialog:not(.victory):has(.prize) {
     width: min(620px, 96%);
   }
@@ -851,11 +912,6 @@ button:focus-visible {
   .victory .part {
     gap: 6px !important;
     font-size: 15px;
-  }
-
-  .victory .posters canvas {
-    width: 38px !important;
-    height: 38px !important;
   }
 
   .victory .stars span {
@@ -880,8 +936,8 @@ button:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #dialog.victory,
-  #dialog-report .stars .earned span {
+  #dialog.party,
+  #dialog.party .stars .earned {
     animation: none !important;
   }
 }

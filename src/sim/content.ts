@@ -254,8 +254,8 @@ export interface RunRules {
   bonuses: Bonus[];
   /** One of them goes to a random tower type when a wanted gang is beaten. */
   buffs: Buff[];
-  /** What a won run needs for its second and third star: gold in the vault, and beaten wanted gangs. */
-  stars: { gold: number; wanted: number };
+  /** How much gold may be stolen during a won run for one, two or three stars. */
+  stars: { one: number; two: number; three: number };
 }
 
 export interface Content {
@@ -441,7 +441,11 @@ const RUN_RULES: Rules = {
   buffs: unchecked,
   stars: object,
 };
-const STAR_RULES: Rules = { gold: positiveWhole, wanted: positiveWhole };
+const STAR_RULES: Rules = {
+  one: notNegativeWhole,
+  two: notNegativeWhole,
+  three: notNegativeWhole,
+};
 const INTEREST_RULES: Rules = { share, limit: positiveWhole };
 const STOP_RULES: Rules = {
   cash: positiveWhole,

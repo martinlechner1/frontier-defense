@@ -194,8 +194,13 @@ battles easier and the vault emptier.
   NOT come up by itself again once somebody has read or skipped it, or has a run under way.
 - **FR-031**: A won run MUST end with a celebration instead of the report of the battle: a party with fireworks, the
   towers of the last battle and the leader behind bars, and then every boss that was caught in the run, a rank and
-  up to three stars. One star is for winning, one for gold left in the vault, and one for beaten wanted gangs. A
-  missed star MUST say what it needs. Players who prefer less motion see a still picture.
+  up to three stars: three if no gold was stolen during the whole run, two for at most $350 and one for at most
+  $750. Refilling the vault does not count. *(Owner's request on 2026-12-26. Until then, the stars were for
+  winning, gold left in the vault and beaten wanted gangs.)* A missed star MUST say what it needs. Players
+  who prefer less motion see a still picture. *(Changed at the owner's request on 2026-12-26: "We can do the
+  fireworks in the end infinitely and add a button continue which shows the stats page.")* The party MUST go on until
+  the next run, and nothing may cover it until the player continues to the numbers of FR-032, where it is also said
+  what each star was for.
 - **FR-032**: At the end of every run with at least one battle, won or lost, the player MUST see how many outlaws they
   stopped, the cash they earned, the gold that was stolen, how many battles went without a loss, and which tower
   type caused the most damage. Runs that were saved before this existed MUST go on, and count from then on.

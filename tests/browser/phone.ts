@@ -75,6 +75,52 @@ export async function startBattle(page: Page) {
   return shippedContent().maps.find(({ name }) => place!.includes(name))!;
 }
 
+/** Goes on with a run right before the hideout, whose gunslingers nobody can beat, and wins it in a few seconds. */
+export async function winRun(page: Page) {
+  await page.evaluate(() => {
+    const key = "frontier-defense-run";
+    const run = JSON.parse(localStorage.getItem(key)!);
+    let stop = run.stops[0];
+    const path = [];
+    while (stop.next.length > 0) {
+      path.push(stop.id);
+      stop = run.stops[stop.next[0]];
+    }
+    const buffs = [["calibre", 16], ["sights", 9], ["hands", 8]].flatMap(([buff, count]) =>
+      Array.from({ length: Number(count) }, () => ({ tower: "gunslinger", buff }))
+    );
+    const tally = { battles: 9, clean: 7, stolen: 140, stopped: 1834, earned: 23410 };
+    const damage = { gunslinger: 20_000, "shotgun-pete": 90_000 };
+    Object.assign(run, { path, buffs, phase: "travelling", vault: 860 });
+    localStorage.setItem(key, JSON.stringify({ ...run, tally: { ...tally, damage } }));
+  });
+  // Every frame counts as a quarter of a second, the most that the game makes up for.
+  await page.addInitScript(() => {
+    const request = requestAnimationFrame;
+    let time = 0;
+    globalThis.requestAnimationFrame = (draw) =>
+      request((now) => {
+        const isBattle = document.querySelector<HTMLElement>("#game")?.hidden === false;
+        draw(isBattle ? time += 250 : now);
+      });
+  });
+  await page.reload();
+  const map = await startBattle(page);
+  for (const spot of map.spots.slice(0, 3)) {
+    await tapSpot(page, map, spot);
+    await page.locator("#options").getByRole("button", { name: "Gunslinger" }).tap();
+    await page.locator("#confirm").tap();
+    // Until then, it may cover the next spot.
+    await page.locator("#choices").waitFor({ state: "hidden" });
+  }
+  const wave = page.getByRole("button", { name: "Start wave" });
+  const end = page.locator("#dialog");
+  while (!await end.isVisible()) {
+    if (await wave.isVisible()) await wave.tap({ timeout: 1000 }).catch(() => {});
+    await page.waitForTimeout(20);
+  }
+}
+
 /** Taps a building spot of the map. On an upright map, the trail runs from top to bottom. */
 export async function tapSpot(
   page: Page,
