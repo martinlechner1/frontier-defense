@@ -22,7 +22,19 @@ const SCENERY: Record<Scenery, ((pen: Pen, at: Point) => void)[]> = {
   fort: [drawPalisade, drawLonghorn, drawHay, drawPalisade, drawCactus],
   camp: [drawTipi, drawGrazing, drawTipi, drawCampfire, drawGrass],
   graves: [drawGravestone, drawDeadTree, drawWoodenCross, drawGravestone, drawRock],
+  snow: [drawFir, drawIcyRock, drawFir, drawFir, drawIcyRock],
+  swamp: [drawMossyTree, drawReeds, drawPond, drawReeds, drawMossyTree],
+  street: [drawSaloon, drawBarrels, drawSheriff, drawWaterTower, drawSaloon, drawHitch],
+  ranch: [drawCow, drawFence, drawHay, drawCow, drawGrass, drawFence],
+  valley: [drawOak, drawGrass, drawOak, drawRock],
 };
+
+/** Many things are tall, so their upper half needs room as well. */
+export const isFree = ({ x, y }: Point, occupied: Point[]): boolean =>
+  occupied.every((other) =>
+    Math.hypot(other.x - x, other.y - y) >= 1.15 &&
+    Math.hypot(other.x - x, other.y - y + 0.8) >= 1
+  );
 
 /** Draws what stands around on a map, wherever there is room. */
 export function scatter(
@@ -34,15 +46,9 @@ export function scatter(
   next: () => number,
 ) {
   const things = SCENERY[scenery];
-  // Many things are tall, so their upper half needs room as well.
-  const isFree = ({ x, y }: Point) =>
-    occupied.every((other) =>
-      Math.hypot(other.x - x, other.y - y) >= 1.15 &&
-      Math.hypot(other.x - x, other.y - y + 0.8) >= 1
-    );
   for (let tries = 0, placed = 0; tries < 900 && placed < 16; tries++) {
     const at = { x: 0.65 + next() * (width - 1.4), y: 1.2 + next() * (height - 1.5) };
-    if (!isFree(at)) continue;
+    if (!isFree(at, occupied)) continue;
     occupied.push(at);
     things[placed++ % things.length]!(pen, at);
   }
@@ -317,4 +323,260 @@ function drawDeadTree(pen: Pen, { x, y }: Point) {
     }
     pen.stroke();
   }
+}
+
+function drawFir(pen: Pen, { x, y }: Point) {
+  oval(pen, x, y + 0.03, 0.9, 0.22, "rgb(30 50 80 / 25%)");
+  box(pen, x - 0.08, y - 0.2, 0.16, 0.22, INK);
+  for (
+    const [low, half, high] of [[0.14, 0.44, 0.62], [0.42, 0.36, 0.88], [0.7, 0.27, 1.14]] as const
+  ) {
+    shape(pen, [[x - half, y - low], [x, y - high], [x + half, y - low]], "#2f6650");
+    // Snow lies on the tips.
+    pen.beginPath();
+    pen.moveTo(x, y - high);
+    pen.lineTo(x + half * 0.5, y - (low + high) / 2);
+    pen.lineTo(x + half * 0.12, y - (low + high) / 2 - 0.05);
+    pen.lineTo(x - half * 0.16, y - (low + high) / 2 + 0.04);
+    pen.lineTo(x - half * 0.5, y - (low + high) / 2);
+    pen.closePath();
+    pen.fillStyle = "#fbfdff";
+    pen.fill();
+  }
+}
+
+function drawIcyRock(pen: Pen, { x, y }: Point) {
+  oval(pen, x, y + 0.05, 0.96, 0.24, "rgb(30 50 80 / 25%)");
+  shape(pen, [[x - 0.42, y], [x - 0.3, y - 0.34], [x - 0.04, y - 0.52], [x + 0.26, y - 0.36], [
+    x + 0.42,
+    y,
+  ]], "#7f98ab");
+  shape(pen, [[x - 0.3, y - 0.34], [x - 0.04, y - 0.52], [x + 0.26, y - 0.36], [
+    x + 0.04,
+    y - 0.28,
+  ]], "#fbfdff");
+}
+
+function drawMossyTree(pen: Pen, at: Point) {
+  drawDeadTree(pen, at);
+  const { x, y } = at;
+  pen.lineCap = "round";
+  for (const [wider, color] of [[0.05, "#2c3f22"], [0, "#86a35a"]] as const) {
+    pen.lineWidth = 0.055 + wider;
+    pen.strokeStyle = color;
+    pen.beginPath();
+    for (
+      const [left, top, length] of [
+        [-0.32, -0.86, 0.34],
+        [-0.22, -0.6, 0.26],
+        [0.24, -0.74, 0.3],
+        [0.4, -0.78, 0.42],
+        [0.08, -1.04, 0.2],
+      ] as const
+    ) {
+      pen.moveTo(x + left, y + top);
+      pen.lineTo(x + left + 0.02, y + top + length);
+    }
+    pen.stroke();
+  }
+}
+
+function drawReeds(pen: Pen, { x, y }: Point) {
+  oval(pen, x, y + 0.02, 0.9, 0.24, "#56796f");
+  pen.lineCap = "round";
+  for (
+    const [lean, height] of [[-0.3, 0.5], [-0.14, 0.74], [0.02, 0.6], [0.16, 0.82], [
+      0.32,
+      0.54,
+    ]] as const
+  ) {
+    pen.lineWidth = 0.05;
+    pen.strokeStyle = "#3f5e2f";
+    pen.beginPath();
+    pen.moveTo(x + lean * 0.6, y);
+    pen.lineTo(x + lean, y - height);
+    pen.stroke();
+    pen.lineWidth = 0.12;
+    pen.strokeStyle = "#6b4326";
+    pen.beginPath();
+    pen.moveTo(x + lean * 0.97, y - height * 0.8);
+    pen.lineTo(x + lean, y - height);
+    pen.stroke();
+  }
+}
+
+function drawPond(pen: Pen, { x, y }: Point) {
+  oval(pen, x, y - 0.12, 1.24, 0.62, "#44614f");
+  oval(pen, x, y - 0.1, 1.12, 0.52, "#5f8a86");
+  oval(pen, x - 0.2, y - 0.2, 0.4, 0.08, "#8db3ad");
+  for (const [dx, dy] of [[0.24, -0.06], [-0.1, 0], [0.12, -0.22]] as const) {
+    oval(pen, x + dx, y + dy, 0.24, 0.13, "#6f9a45");
+  }
+  circle(pen, x + 0.24, y - 0.09, 0.05, "#f3d3df");
+}
+
+/** The front of a wooden house, taller than the house itself. */
+function drawFront(pen: Pen, { x, y }: Point, color: string, board: string) {
+  oval(pen, x, y + 0.04, 1.3, 0.24, "rgb(60 30 10 / 25%)");
+  box(pen, x - 0.52, y - 0.82, 1.04, 0.84, INK);
+  box(pen, x - 0.47, y - 0.77, 0.94, 0.74, color);
+  box(pen, x - 0.58, y - 1.2, 1.16, 0.44, INK);
+  box(pen, x - 0.53, y - 1.15, 1.06, 0.34, board);
+  for (const left of [-0.4, 0.2]) {
+    box(pen, x + left, y - 0.64, 0.2, 0.26, INK);
+    box(pen, x + left + 0.04, y - 0.6, 0.12, 0.18, "#ffd257");
+  }
+}
+
+function drawSaloon(pen: Pen, at: Point) {
+  drawFront(pen, at, "#a8503a", "#e8cf9a");
+  const { x, y } = at;
+  pen.fillStyle = INK;
+  pen.font = "bold 0.25px Georgia, serif";
+  pen.textAlign = "center";
+  pen.fillText("SALOON", x, y - 0.9);
+  // Swinging doors that end above the ground.
+  box(pen, x - 0.15, y - 0.5, 0.3, 0.52, INK);
+  box(pen, x - 0.12, y - 0.4, 0.11, 0.26, "#c08a4e");
+  box(pen, x + 0.01, y - 0.4, 0.11, 0.26, "#c08a4e");
+}
+
+function drawSheriff(pen: Pen, at: Point) {
+  drawFront(pen, at, "#7d8f86", "#c7a56c");
+  const { x, y } = at;
+  box(pen, x - 0.13, y - 0.5, 0.26, 0.52, INK);
+  box(pen, x - 0.09, y - 0.46, 0.18, 0.44, "#5a3a26");
+  pen.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const size = i % 2 === 0 ? 0.17 : 0.075;
+    const turn = i * Math.PI / 5 - Math.PI / 2;
+    pen.lineTo(x + Math.cos(turn) * size, y - 0.98 + Math.sin(turn) * size);
+  }
+  pen.closePath();
+  pen.lineWidth = 0.05;
+  pen.strokeStyle = INK;
+  pen.stroke();
+  pen.fillStyle = "#ffd257";
+  pen.fill();
+}
+
+function drawWaterTower(pen: Pen, { x, y }: Point) {
+  oval(pen, x, y + 0.03, 0.96, 0.22, "rgb(60 30 10 / 25%)");
+  pen.lineCap = "round";
+  for (const [width, color] of [[0.13, INK], [0.06, "#94632f"]] as const) {
+    pen.lineWidth = width;
+    pen.strokeStyle = color;
+    pen.beginPath();
+    pen.moveTo(x - 0.32, y);
+    pen.lineTo(x - 0.22, y - 0.6);
+    pen.moveTo(x + 0.32, y);
+    pen.lineTo(x + 0.22, y - 0.6);
+    pen.moveTo(x - 0.28, y - 0.2);
+    pen.lineTo(x + 0.24, y - 0.46);
+    pen.stroke();
+  }
+  box(pen, x - 0.37, y - 1.06, 0.74, 0.54, INK);
+  box(pen, x - 0.32, y - 1.01, 0.64, 0.44, "#a8743f");
+  for (const top of [-0.92, -0.7]) box(pen, x - 0.32, y + top, 0.64, 0.05, "#5c6167");
+  shape(pen, [[x - 0.4, y - 1.04], [x, y - 1.3], [x + 0.4, y - 1.04]], "#7a4a2c");
+}
+
+function drawBarrels(pen: Pen, { x, y }: Point) {
+  oval(pen, x, y + 0.04, 0.9, 0.2, "rgb(60 30 10 / 25%)");
+  for (const [dx, dy] of [[-0.2, 0], [0.2, 0.02]] as const) {
+    box(pen, x + dx - 0.18, y + dy - 0.48, 0.36, 0.5, INK);
+    box(pen, x + dx - 0.14, y + dy - 0.44, 0.28, 0.42, "#a8743f");
+    for (const top of [-0.36, -0.14]) box(pen, x + dx - 0.14, y + dy + top, 0.28, 0.05, "#5c6167");
+    oval(pen, x + dx, y + dy - 0.46, 0.34, 0.12, INK);
+    oval(pen, x + dx, y + dy - 0.46, 0.26, 0.07, "#c08a4e");
+  }
+}
+
+/** A rail with a trough, where horses wait. */
+function drawHitch(pen: Pen, { x, y }: Point) {
+  oval(pen, x, y + 0.04, 1.1, 0.18, "rgb(60 30 10 / 25%)");
+  for (const left of [-0.45, 0.35]) box(pen, x + left, y - 0.5, 0.1, 0.53, INK);
+  box(pen, x - 0.55, y - 0.46, 1.1, 0.12, INK);
+  box(pen, x - 0.52, y - 0.43, 1.04, 0.06, "#c08a4e");
+  box(pen, x - 0.32, y - 0.22, 0.64, 0.24, INK);
+  box(pen, x - 0.28, y - 0.18, 0.56, 0.16, "#94632f");
+  box(pen, x - 0.28, y - 0.18, 0.56, 0.06, "#7fb2bd");
+}
+
+function drawCow(pen: Pen, { x, y }: Point) {
+  oval(pen, x, y + 0.03, 1.1, 0.2, "rgb(40 60 20 / 28%)");
+  for (const left of [-0.34, -0.18, 0.1, 0.24]) box(pen, x + left, y - 0.24, 0.09, 0.27, INK);
+  oval(pen, x - 0.03, y - 0.38, 0.86, 0.48, INK);
+  oval(pen, x - 0.03, y - 0.38, 0.76, 0.38, "#f7f1e6");
+  oval(pen, x - 0.2, y - 0.44, 0.28, 0.2, "#3a2a22");
+  oval(pen, x + 0.14, y - 0.34, 0.2, 0.17, "#3a2a22");
+  oval(pen, x + 0.44, y - 0.48, 0.32, 0.36, INK);
+  oval(pen, x + 0.44, y - 0.48, 0.23, 0.27, "#f7f1e6");
+  oval(pen, x + 0.44, y - 0.38, 0.2, 0.13, "#e6a798");
+  for (const side of [-1, 1]) circle(pen, x + 0.44 + side * 0.06, y - 0.51, 0.025, INK);
+}
+
+function drawFence(pen: Pen, { x, y }: Point) {
+  oval(pen, x, y + 0.03, 1.2, 0.14, "rgb(40 60 20 / 28%)");
+  for (const top of [-0.42, -0.22]) {
+    box(pen, x - 0.6, y + top - 0.03, 1.2, 0.14, INK);
+    box(pen, x - 0.57, y + top, 1.14, 0.08, "#e9dcc0");
+  }
+  for (const left of [-0.5, -0.07, 0.36]) {
+    box(pen, x + left, y - 0.56, 0.14, 0.6, INK);
+    box(pen, x + left + 0.03, y - 0.53, 0.08, 0.54, "#f7efdc");
+  }
+}
+
+function drawOak(pen: Pen, { x, y }: Point) {
+  oval(pen, x, y + 0.03, 0.9, 0.22, "rgb(40 60 20 / 28%)");
+  box(pen, x - 0.11, y - 0.46, 0.22, 0.48, INK);
+  box(pen, x - 0.06, y - 0.46, 0.12, 0.44, "#7a4a2c");
+  const crown = [[-0.24, -0.6, 0.26], [0.24, -0.6, 0.26], [0, -0.84, 0.32]] as const;
+  for (const [dx, dy, size] of crown) circle(pen, x + dx, y + dy, size + 0.05, INK);
+  for (const [dx, dy, size] of crown) circle(pen, x + dx, y + dy, size, "#5d8a3f");
+  circle(pen, x - 0.08, y - 0.92, 0.14, "#7fae55");
+}
+
+/** The river along the edge of the valley. Returns points on it, where nothing else can stand. */
+export function drawRiver(pen: Pen, place: (point: Point) => Point): Point[] {
+  const points = Array.from({ length: 60 }, (_, i) => {
+    const x = 4.4 + i * 0.21;
+    return place({ x, y: 8.62 + 0.16 * Math.sin(x * 1.5) + Math.max(0, 6.4 - x) * 0.4 });
+  });
+  pen.lineCap = pen.lineJoin = "round";
+  for (const [width, color] of [[0.86, "#c9b98a"], [0.66, "#5d9fb5"], [0.07, "#a9d5df"]] as const) {
+    pen.lineWidth = width;
+    pen.strokeStyle = color;
+    pen.beginPath();
+    for (const { x, y } of points) pen.lineTo(x, y);
+    pen.stroke();
+  }
+  return points;
+}
+
+export function drawSignpost(pen: Pen, { x, y }: Point) {
+  oval(pen, x, y + 0.03, 0.6, 0.18, "rgb(60 30 10 / 30%)");
+  box(pen, x - 0.08, y - 1, 0.16, 1.03, INK);
+  box(pen, x - 0.04, y - 0.96, 0.08, 0.95, "#94632f");
+  shape(pen, [
+    [x - 0.3, y - 0.92],
+    [x + 0.26, y - 0.92],
+    [x + 0.44, y - 0.81],
+    [x + 0.26, y - 0.7],
+    [
+      x - 0.3,
+      y - 0.7,
+    ],
+  ], "#e8cf9a");
+  shape(pen, [
+    [x + 0.3, y - 0.62],
+    [x - 0.26, y - 0.62],
+    [x - 0.44, y - 0.51],
+    [x - 0.26, y - 0.4],
+    [
+      x + 0.3,
+      y - 0.4,
+    ],
+  ], "#e8cf9a");
 }

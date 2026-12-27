@@ -3,14 +3,22 @@
 import type { GameMap } from "./content.ts";
 import type { Point } from "./trail.ts";
 
-/** How much of the trail is within range of a point, separately for each uninterrupted stretch. */
-export function stretches(map: GameMap, at: Point, range: number): number[] {
+/**
+ * How much of a trail is within range of a point, separately for each uninterrupted stretch. If a map has two
+ * trails, this is about the first one, unless another is given.
+ */
+export function stretches(
+  map: GameMap,
+  at: Point,
+  range: number,
+  trail = map.trail,
+): number[] {
   const STEP = 0.02;
   const found: number[] = [];
   let isInside = false;
-  for (let i = 1; i < map.trail.length; i++) {
-    const [x0, y0] = map.trail[i - 1]!;
-    const [x1, y1] = map.trail[i]!;
+  for (let i = 1; i < trail.length; i++) {
+    const [x0, y0] = trail[i - 1]!;
+    const [x1, y1] = trail[i]!;
     const steps = Math.round(Math.hypot(x1 - x0, y1 - y0) / STEP);
     for (let n = 0; n < steps; n++) {
       const [x, y] = [x0 + (x1 - x0) * n / steps, y0 + (y1 - y0) * n / steps];
@@ -23,8 +31,12 @@ export function stretches(map: GameMap, at: Point, range: number): number[] {
   return found;
 }
 
-export const reach = (map: GameMap, at: Point, range: number): number =>
-  stretches(map, at, range).reduce((sum, length) => sum + length, 0);
+/** For how long an outlaw is within range on his way. With two trails, the average of both. */
+export function reach(map: GameMap, at: Point, range: number): number {
+  const trails = map.secondTrail ? [map.trail, map.secondTrail] : [map.trail];
+  const all = trails.flatMap((trail) => stretches(map, at, range, trail));
+  return all.reduce((sum, length) => sum + length, 0) / trails.length;
+}
 
 /** All spots, those from which a tower reaches the longest part of the trail first. */
 export const bestSpots = (map: GameMap, range: number): string[] =>

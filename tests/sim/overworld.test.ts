@@ -337,3 +337,11 @@ Deno.test("a wanted boss and his escort join only the last wave of a wanted gang
     { ...escort, count: 16, interval: 1.5, toughness: 2 },
   ]);
 });
+
+Deno.test("every map comes up about equally often (User Story 2 of 012)", () => {
+  const fought = worlds.flat().flatMap((stop) => stop.battle ? [stop.battle.map] : []);
+  for (const { id } of content.maps) {
+    const share = fought.filter((map) => map === id).length / fought.length * content.maps.length;
+    assert(share > 0.85 && share < 1.15, `${id}: ${share.toFixed(2)} times the average`);
+  }
+});

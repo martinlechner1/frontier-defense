@@ -1,5 +1,7 @@
 /** Content types and their validation. The format is described in contracts/game-data.md. */
 
+import { createTrail } from "./trail.ts";
+
 export const TOWER_SPRITES = [
   "gunslinger",
   "marksman",
@@ -39,6 +41,11 @@ export const SCENERIES = [
   "fort",
   "camp",
   "graves",
+  "snow",
+  "swamp",
+  "street",
+  "ranch",
+  "valley",
 ] as const;
 /** Closer spots could not be tapped reliably on the smallest phone. */
 export const MIN_SPOT_DISTANCE = 1.5;
@@ -132,6 +139,8 @@ export interface GameMap {
   width: number;
   height: number;
   trail: [number, number][];
+  /** As long as the first one, and with the same end. Outlaws take turns between both. */
+  secondTrail?: [number, number][];
   spots: Spot[];
 }
 
@@ -728,10 +737,12 @@ export function validateContent(files: RawFiles): { content: Content } | { error
     });
   }
 
-  function checkTrail(file: string, trail: unknown) {
+  /** Returns whether it can be used. */
+  function checkTrail(file: string, name: string, trail: unknown): trail is [number, number][] {
+    const before = errors.length;
     if (!Array.isArray(trail) || trail.length < 2) {
-      report(file, '"trail" must have at least 2 points');
-      return;
+      report(file, `"${name}" must have at least 2 points`);
+      return false;
     }
     trail.forEach((point, i) => {
       const place = `${file}, trail point ${i + 1}`;
@@ -741,11 +752,21 @@ export function validateContent(files: RawFiles): { content: Content } | { error
         report(place, "is the same as the one before");
       }
     });
+    return errors.length === before;
   }
 
   function checkMap(file: string, map: Entry) {
     if (isEntry(map.look)) checkFields(`${file}, look`, map.look, MAP_LOOK_RULES);
-    if ("trail" in map) checkTrail(file, map.trail);
+    const { trail, secondTrail } = map;
+    const isUsable = "trail" in map && checkTrail(file, "trail", trail);
+    if (secondTrail !== undefined && checkTrail(file, "secondTrail", secondTrail) && isUsable) {
+      const [first, second] = [createTrail(trail as [number, number][]), createTrail(secondTrail)];
+      if (show(first.points.at(-1)) !== show(second.points.at(-1))) {
+        report(file, '"secondTrail" must end where "trail" ends');
+      } else if (Math.abs(first.length - second.length) > 0.001) {
+        report(file, '"secondTrail" must be as long as "trail"');
+      }
+    }
     if (!("spots" in map)) return;
     const placed: { id: unknown; x: number; y: number }[] = [];
     for (const { place, entry } of checkNamed(file, "spot", map.spots, SPOT_RULES)) {
@@ -773,7 +794,11 @@ export function validateContent(files: RawFiles): { content: Content } | { error
     checkTraits(place, entry, bandits.map((bandit) => bandit.entry));
   }
   checkGangs(bandits.map(({ entry }) => entry));
-  for (const { place, entry } of checkNamed("data/maps.json", "entry", files.maps, MAP_RULES)) {
+  for (
+    const { place, entry } of checkNamed("data/maps.json", "entry", files.maps, MAP_RULES, {
+      secondTrail: unchecked,
+    })
+  ) {
     checkMap(place, entry);
   }
   checkRun(files.run, bandits.map(({ entry }) => entry));

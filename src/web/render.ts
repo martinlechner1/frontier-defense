@@ -1,9 +1,16 @@
 /** Draws the round on the canvas. Reads the state and never changes it. */
 
 import type { GameMap, Spot } from "../sim/content.ts";
-import { type GameEvent, isSlowed, type Round, speedOf, STEPS_PER_SECOND } from "../sim/round.ts";
-import { fixedNumbers, scatter } from "./scenery.ts";
-import { createTrail, type Point, positionAt, type Trail } from "../sim/trail.ts";
+import {
+  bossTrail,
+  type GameEvent,
+  isSlowed,
+  type Round,
+  speedOf,
+  STEPS_PER_SECOND,
+} from "../sim/round.ts";
+import { drawRiver, drawSignpost, fixedNumbers, isFree, scatter } from "./scenery.ts";
+import { type Point, positionAt, type Trail, trailsOf } from "../sim/trail.ts";
 import {
   box,
   type BuffLook,
@@ -77,23 +84,28 @@ interface Layout {
   width: number;
   height: number;
   place(point: Point): Point;
-  trail: Trail;
+  trails: Trail[];
   /** The lower left corner of the bank. */
   bank: Point;
 }
 
-function createLayout({ width, height, trail }: GameMap, isUpright: boolean): Layout {
+function createLayout(map: GameMap, isUpright: boolean): Layout {
+  const { width, height, trail, secondTrail } = map;
   if (isUpright) {
-    const placed = createTrail(trail.map(([x, y]) => [y, x]));
-    const end = placed.points.at(-1)!;
+    const turned = (points: [number, number][]) => points.map(([x, y]) => [y, x] as const);
+    const trails = trailsOf({
+      trail: turned(trail),
+      ...(secondTrail && { secondTrail: turned(secondTrail) }),
+    });
+    const end = trails[0]!.points.at(-1)!;
     const bank = { x: end.x - BANK_WIDTH / 2, y: end.y + 1.55 };
     const place = ({ x, y }: Point) => ({ x: y, y: x });
-    return { width: height, height: width, place, trail: placed, bank };
+    return { width: height, height: width, place, trails, bank };
   }
-  const placed = createTrail(trail);
-  const end = placed.points.at(-1)!;
+  const trails = trailsOf(map);
+  const end = trails[0]!.points.at(-1)!;
   const bank = { x: end.x + 0.1, y: end.y + 0.45 };
-  return { width, height, place: (point) => point, trail: placed, bank };
+  return { width, height, place: (point) => point, trails, bank };
 }
 
 export function createRenderer(canvas: HTMLCanvasElement, firstMap: GameMap): Renderer {
@@ -216,7 +228,7 @@ export function createRenderer(canvas: HTMLCanvasElement, firstMap: GameMap): Re
 
     draw({ round, partOfStep, selectedSpot, chosenRange, way }) {
       const now = round.step + partOfStep;
-      const { place, trail } = layout;
+      const { place, trails } = layout;
       pen.setTransform(1, 0, 0, 1, 0, 0);
       pen.drawImage(background, 0, 0);
       pen.setTransform(scale, 0, 0, scale, 0, 0);
@@ -249,11 +261,12 @@ export function createRenderer(canvas: HTMLCanvasElement, firstMap: GameMap): Re
         // Between two steps, the bandit is drawn where it is on its way to the next one.
         const ahead = round.phase === "wave" ? speedOf(round, bandit) * partOfStep : 0;
         const distance = bandit.distance + ahead;
-        return { bandit, distance, at: positionAt(trail, distance) };
+        const trail = trails[bandit.trail]!;
+        return { bandit, trail, distance, at: positionAt(trail, distance) };
       });
       // Whoever is further down the screen stands in front.
       walking.sort((a, b) => a.at.y - b.at.y);
-      for (const { bandit, distance, at } of walking) {
+      for (const { bandit, trail, distance, at } of walking) {
         const next = positionAt(trail, distance + 0.1);
         drawBandit(pen, at, bandit.type, distance, next.x < at.x);
         if (isSlowed(round, bandit)) drawCaught(pen, at);
@@ -267,7 +280,13 @@ export function createRenderer(canvas: HTMLCanvasElement, firstMap: GameMap): Re
       }
       effects = effects.filter((effect) => now < effect.start + effect.duration);
       for (const effect of effects) drawEffect(effect, now);
-      if (way !== undefined) drawWay(pen, trail, way);
+      if (way !== undefined) { for (const trail of trails) drawWay(pen, trail, way); }
+      const boss = bossTrail(round);
+      if (boss !== undefined) {
+        // A little lower, so that it covers no building spot next to the trail.
+        const { x, y } = positionAt(trails[boss]!, 1.3);
+        drawBossSign(pen, { x, y: y + 0.35 });
+      }
     },
 
     spotAt(clientX, clientY) {
@@ -286,7 +305,7 @@ export function createRenderer(canvas: HTMLCanvasElement, firstMap: GameMap): Re
       const box = canvas.getBoundingClientRect();
       const unit = box.width / layout.width;
       const spot = target.kind !== "trail" && map.spots.find(({ id }) => id === target.spot);
-      const { x, y } = spot ? layout.place(spot) : positionAt(layout.trail, 1.6);
+      const { x, y } = spot ? layout.place(spot) : positionAt(layout.trails[0]!, 1.6);
       // Spots are drawn a little below their place, and a tower stands on top of his.
       const top = y - (target.kind === "tower" ? 0.75 : spot ? 0.25 : 0.6);
       const bottom = y + (spot ? 0.7 : 0.6);
@@ -314,7 +333,7 @@ export function createRenderer(canvas: HTMLCanvasElement, firstMap: GameMap): Re
 }
 
 function drawBackground(pen: Pen, layout: Layout, { look, spots }: GameMap) {
-  const { width, height, trail, bank, place } = layout;
+  const { width, height, trails, bank, place } = layout;
   box(pen, 0, 0, width, height, look.ground);
   const next = fixedNumbers(7);
   for (let i = 0; i < 260; i++) {
@@ -322,28 +341,73 @@ function drawBackground(pen: Pen, layout: Layout, { look, spots }: GameMap) {
     const color = next() < 0.5 ? "rgb(80 35 5 / 11%)" : "rgb(255 240 200 / 22%)";
     oval(pen, next() * width, next() * height, size * 2.4, size, color);
   }
-  drawTrail(pen, trail.points, look.trail);
+  const river = look.scenery === "valley" ? drawRiver(pen, place) : [];
+  drawTrails(pen, trails.map(({ points }) => points), look.trail);
 
   const middle = bank.x + BANK_WIDTH / 2;
-  const occupied = [{ x: middle, y: bank.y }, { x: middle, y: bank.y - 1.4 }, ...spots.map(place)];
-  for (let d = 0; d < trail.length; d += 0.3) occupied.push(positionAt(trail, d));
+  const occupied = [
+    { x: middle, y: bank.y },
+    { x: middle, y: bank.y - 1.4 },
+    ...spots.map(place),
+    ...river,
+  ];
+  for (const trail of trails) {
+    for (let d = 0; d < trail.length; d += 0.3) occupied.push(positionAt(trail, d));
+  }
+  const meeting = meetingOf(trails);
+  if (meeting) {
+    const at = freePlaceNear(meeting, occupied);
+    occupied.push(at);
+    drawSignpost(pen, at);
+  }
   scatter(pen, look.scenery, width, height, occupied, next);
   drawBank(pen, bank);
 }
 
 export function drawRange(pen: Pen, { x, y }: Point, range: number) {
   circle(pen, x, y, range, "rgb(255 255 255 / 16%)");
-  pen.strokeStyle = "rgb(255 255 255 / 75%)";
-  pen.lineWidth = 0.05;
-  pen.stroke();
+  // The dark edge shows it on snow.
+  for (
+    const [width, color] of [[0.1, "rgb(43 26 16 / 35%)"], [
+      0.05,
+      "rgb(255 255 255 / 80%)",
+    ]] as const
+  ) {
+    pen.strokeStyle = color;
+    pen.lineWidth = width;
+    pen.stroke();
+  }
 }
 
-export function drawTrail(pen: Pen, points: readonly Point[], color: string) {
+/** Where two trails become one. */
+function meetingOf([first, second]: Trail[]): Point | undefined {
+  return second &&
+    first!.points.find(({ x, y }) => second.points.some((other) => other.x === x && other.y === y));
+}
+
+function freePlaceNear({ x, y }: Point, occupied: Point[]): Point {
+  for (let distance = 1; distance < 4; distance += 0.1) {
+    for (let turn = 0; turn < 24; turn++) {
+      const angle = turn * Math.PI / 12;
+      const at = { x: x + Math.cos(angle) * distance, y: y + Math.sin(angle) * distance };
+      if (isFree(at, occupied)) return at;
+    }
+  }
+  return { x, y };
+}
+
+export const drawTrail = (pen: Pen, points: readonly Point[], color: string) =>
+  drawTrails(pen, [points], color);
+
+/** All together, so that there is no edge where two of them meet. */
+function drawTrails(pen: Pen, trails: (readonly Point[])[], color: string) {
   pen.lineJoin = "round";
   pen.lineCap = "round";
   const line = (width: number, color: string, dash: number[] = []) => {
     pen.beginPath();
-    for (const { x, y } of points) pen.lineTo(x, y);
+    for (const points of trails) {
+      points.forEach(({ x, y }, i) => i === 0 ? pen.moveTo(x, y) : pen.lineTo(x, y));
+    }
     pen.lineWidth = width;
     pen.strokeStyle = color;
     pen.setLineDash(dash);
@@ -355,6 +419,18 @@ export function drawTrail(pen: Pen, points: readonly Point[], color: string) {
   line(0.98, color);
   line(0.5, "rgb(80 35 5 / 14%)", [0.02, 0.5]);
   line(0.42, color);
+}
+
+/** Shows from which side the boss of the next wave comes. */
+function drawBossSign(pen: Pen, { x, y }: Point) {
+  oval(pen, x, y + 0.3, 0.7, 0.2, "rgb(60 30 10 / 30%)");
+  box(pen, x - 0.06, y - 0.3, 0.12, 0.62, INK);
+  box(pen, x - 0.68, y - 0.8, 1.36, 0.62, INK);
+  box(pen, x - 0.62, y - 0.74, 1.24, 0.5, "#b8362b");
+  pen.fillStyle = "#fff6e0";
+  pen.font = "bold 0.38px Georgia, serif";
+  pen.textAlign = "center";
+  pen.fillText("BOSS", x, y - 0.36);
 }
 
 /** Arrows from the start of the trail to the bank. */

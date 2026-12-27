@@ -122,6 +122,16 @@ const cases: [string, (f: Files) => void, string][] = [
     'maps.json, entry 1 ("plain"), trail point 2: must be two numbers',
   ],
   ["equal points", (f) => f.map.trail[1] = [0, 2], "trail point 2: is the same as the one before"],
+  [
+    "second trail of another length",
+    (f) => Object.assign(f.map, { secondTrail: [[0, 5], [10, 2]] }),
+    '"secondTrail" must be as long as "trail"',
+  ],
+  [
+    "second trail to another end",
+    (f) => Object.assign(f.map, { secondTrail: [[0, 5], [10, 5]] }),
+    '"secondTrail" must end where "trail" ends',
+  ],
   ["spot outside", (f) => f.map.spots[0]!.x = 17, 'spot 1 ("a"): lies outside the map'],
   ["spots too close", (f) => f.map.spots[1]!.x = 6, 'spot 2 ("b"): is less than 1.5 away from "a"'],
   [

@@ -65,11 +65,14 @@ Deno.test("battles are compared on every map and against every possible gang, wi
   const style = { habits: {}, curiosity: 0 };
   const found: Variation[] = [];
   let wanted: Stop | undefined;
-  const watched = playRun(content, 11, style, undefined, (run, stop) => {
-    if (stop.kind === "wanted") wanted = stop;
-    found.push(...variationsOf(content, run, stop, {}));
-  });
-  assertEquals(watched, playRun(content, 11, style));
+  // Some runs end before a battle that is compared.
+  for (const seed of [11, 12, 13]) {
+    const watched = playRun(content, seed, style, undefined, (run, stop) => {
+      if (stop.kind === "wanted") wanted = stop;
+      found.push(...variationsOf(content, run, stop, {}));
+    });
+    assertEquals(watched, playRun(content, seed, style));
+  }
   for (const same of Map.groupBy(found, (v) => v.battle + v.changed).values()) {
     const names = same.map((v) => v.changed === "map" ? v.map : v.gang);
     assertEquals(new Set(names).size, names.length);

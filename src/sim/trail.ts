@@ -22,8 +22,10 @@ export function createTrail(points: readonly (readonly [number, number])[]): Tra
 }
 
 export function positionAt(trail: Trail, distance: number): Point {
-  const next = trail.distances.findIndex((d) => d > distance);
-  if (next === -1) return trail.points.at(-1)!;
+  const { distances } = trail;
+  let next = 0;
+  while (next < distances.length && distances[next]! <= distance) next++;
+  if (next === distances.length) return trail.points.at(-1)!;
   if (next === 0) return trail.points[0]!;
   const from = trail.points[next - 1]!;
   const to = trail.points[next]!;
@@ -31,3 +33,11 @@ export function positionAt(trail: Trail, distance: number): Point {
   const share = (distance - start) / (trail.distances[next]! - start);
   return { x: from.x + (to.x - from.x) * share, y: from.y + (to.y - from.y) * share };
 }
+
+/** All trails of a map. */
+export const trailsOf = (
+  { trail, secondTrail }: {
+    trail: readonly (readonly [number, number])[];
+    secondTrail?: readonly (readonly [number, number])[];
+  },
+): Trail[] => [trail, ...(secondTrail ? [secondTrail] : [])].map(createTrail);

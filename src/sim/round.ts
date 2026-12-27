@@ -10,7 +10,7 @@ import type {
   WaveGroup,
 } from "./content.ts";
 import { type Stats, statsAt } from "./levels.ts";
-import { createTrail, type Point, positionAt, type Trail } from "./trail.ts";
+import { type Point, positionAt, type Trail, trailsOf } from "./trail.ts";
 
 export const STEPS_PER_SECOND = 60;
 /** How far apart passengers leave a destroyed coach. */
@@ -37,6 +37,8 @@ export interface Bandit {
   readonly type: BanditType;
   health: number;
   readonly maxHealth: number;
+  /** The number of the trail along which it rides. */
+  readonly trail: number;
   /** Distance covered along the trail. */
   distance: number;
   /** Applies to the speed until the step in slowedUntil. */
@@ -72,6 +74,7 @@ export interface Fire {
 export interface Arrival {
   readonly type: BanditType;
   readonly toughness: number;
+  readonly trail: number;
   readonly step: number;
 }
 
@@ -110,7 +113,8 @@ export interface Tally {
 export interface Round {
   readonly content: Content;
   readonly battle: Battle;
-  readonly trail: Trail;
+  /** One, or two of the same length that meet before the bank. */
+  readonly trails: readonly Trail[];
   step: number;
   phase: Phase;
   /** The current or last wave, counted from 1. 0 before the first wave. */
@@ -157,7 +161,7 @@ export function createRound(content: Content, battle: Battle): Round {
   return {
     content,
     battle,
-    trail: createTrail(battle.map.trail),
+    trails: trailsOf(battle.map),
     step: 0,
     phase: "building",
     wave: 0,
@@ -230,6 +234,10 @@ export function isSlowed(round: Round, bandit: Bandit): boolean {
   return round.step <= bandit.slowedUntil;
 }
 
+/** Where an outlaw is, or will be when it is further ahead. */
+export const placeOf = (round: Round, { trail, distance }: Bandit, ahead = 0): Point =>
+  positionAt(round.trails[trail]!, distance + ahead);
+
 /** In map units per step. */
 export function speedOf(round: Round, bandit: Bandit): number {
   const factor = isSlowed(round, bandit) ? bandit.slowFactor : 1;
@@ -260,6 +268,7 @@ function payInterest(round: Round, events: GameEvent[]) {
 function startWave(round: Round): Result {
   if (round.phase === "wave") return rejected("a wave is running");
   const groups = round.battle.waves[round.wave]!;
+  let number = ridersBefore(round, round.wave);
   round.wave++;
   round.phase = "wave";
   round.arrivals = groups.flatMap((group) => {
@@ -267,10 +276,28 @@ function startWave(round: Round): Result {
     return Array.from({ length: group.count }, (_, i) => ({
       type,
       toughness: group.toughness ?? 1,
+      // They take turns.
+      trail: number++ % round.trails.length,
       step: round.step + 1 + toSteps(group.delay + i * group.interval),
     }));
   }).sort((a, b) => a.step - b.step);
   return { ok: true };
+}
+
+/** How many outlaws ride in all waves before this one, counted from 0. */
+const ridersBefore = ({ battle }: Round, wave: number): number =>
+  battle.waves.slice(0, wave).flat().reduce((sum, { count }) => sum + count, 0);
+
+/** The number of the trail that the boss of the next wave takes, if there is a boss and a second trail. */
+export function bossTrail(round: Round): number | undefined {
+  const { trails, battle, wave, phase, content } = round;
+  if (trails.length < 2 || phase !== "building") return undefined;
+  let number = ridersBefore(round, wave);
+  for (const { bandit, count } of battle.waves[wave] ?? []) {
+    if (content.bandits.find(({ id }) => id === bandit)!.boss) return number % trails.length;
+    number += count;
+  }
+  return undefined;
 }
 
 function build(round: Round, spotId: string, towerId: string): Result {
@@ -336,19 +363,26 @@ function sell(round: Round, spotId: string): Result {
 
 function letBanditsAppear(round: Round, events: GameEvent[]) {
   while (round.arrivals[0] && round.arrivals[0].step <= round.step) {
-    const { type, toughness } = round.arrivals.shift()!;
-    addBandit(round, type, 0, toughness);
+    const { type, toughness, trail } = round.arrivals.shift()!;
+    addBandit(round, type, trail, 0, toughness);
     if (type.boss) events.push({ kind: "bossAppeared", name: type.name });
   }
 }
 
-function addBandit(round: Round, type: BanditType, distance: number, toughness = 1) {
+function addBandit(
+  round: Round,
+  type: BanditType,
+  trail: number,
+  distance: number,
+  toughness = 1,
+) {
   const health = Math.round(type.health * toughness);
   round.bandits.push({
     number: round.nextNumber++,
     type,
     health,
     maxHealth: health,
+    trail,
     distance,
     slowFactor: 1,
     slowedUntil: 0,
@@ -361,7 +395,8 @@ function moveBandits(round: Round) {
 }
 
 function robBank(round: Round, events: GameEvent[]) {
-  const hasArrived = (bandit: Bandit) => bandit.distance >= round.trail.length;
+  const hasArrived = (bandit: Bandit) => bandit.distance >= round.trails[bandit.trail]!.length;
+  if (!round.bandits.some(hasArrived)) return;
   for (const bandit of round.bandits.filter(hasArrived)) {
     const amount = Math.min(bandit.type.theft, round.vault);
     round.vault -= amount;
@@ -375,10 +410,10 @@ function healBandits(round: Round, events: GameEvent[]) {
     const { healing } = doctor.type;
     if (!healing || doctor.healsAt > round.step) continue;
     doctor.healsAt = round.step + toSteps(healing.interval);
-    const position = positionAt(round.trail, doctor.distance);
+    const position = placeOf(round, doctor);
     const patients = round.bandits.filter((bandit) =>
       bandit !== doctor && bandit.health < bandit.maxHealth &&
-      isWithin(positionAt(round.trail, bandit.distance), position, healing.radius)
+      isWithin(placeOf(round, bandit), position, healing.radius)
     );
     for (const bandit of patients) {
       bandit.health = Math.min(bandit.maxHealth, bandit.health + healing.amount);
@@ -389,6 +424,7 @@ function healBandits(round: Round, events: GameEvent[]) {
 
 function landShots(round: Round, events: GameEvent[]) {
   const landing = round.shots.filter((shot) => shot.landsAt <= round.step);
+  if (landing.length === 0) return;
   round.shots = round.shots.filter((shot) => shot.landsAt > round.step);
   for (const { tower, effect, target: number, aim } of landing) {
     if (effect.kind === "blast") {
@@ -411,9 +447,7 @@ function landShots(round: Round, events: GameEvent[]) {
 }
 
 function banditsWithin(round: Round, at: Point, radius: number): Bandit[] {
-  return round.bandits.filter((bandit) =>
-    isWithin(positionAt(round.trail, bandit.distance), at, radius)
-  );
+  return round.bandits.filter((bandit) => isWithin(placeOf(round, bandit), at, radius));
 }
 
 function light(
@@ -466,38 +500,44 @@ function damage(
   tally.earned += bounty;
   events.push({
     kind: "banditDefeated",
-    position: positionAt(round.trail, bandit.distance),
+    position: placeOf(round, bandit),
     bounty,
   });
   if (!type.passengers) return;
   const passenger = round.content.bandits.find((b) => b.id === type.passengers!.bandit)!;
   for (let i = 0; i < type.passengers.count; i++) {
-    addBandit(round, passenger, Math.max(0, bandit.distance - i * PASSENGER_GAP));
+    addBandit(round, passenger, bandit.trail, Math.max(0, bandit.distance - i * PASSENGER_GAP));
   }
 }
 
 function fireTowers(round: Round, events: GameEvent[]) {
-  const positions = new Map(
-    round.bandits.map((bandit) => [bandit, positionAt(round.trail, bandit.distance)]),
+  // Most steps end early, which makes simulated runs much faster.
+  const ready = round.towers.filter((tower) => tower.readyAt <= round.step);
+  if (ready.length === 0) return;
+  const inOrder = round.bandits
+    .map((bandit) => ({ bandit, at: placeOf(round, bandit) }));
+  const shooting = ready.filter(({ spot, stats }) =>
+    inOrder.some(({ at }) => isWithin(at, spot, stats.range))
   );
-  // The one furthest along first. If two are equally far, the one that appeared first.
-  const inOrder = [...round.bandits].sort((a, b) => b.distance - a.distance);
-  for (const tower of round.towers) {
-    if (tower.readyAt > round.step) continue;
+  if (shooting.length === 0) return;
+  // The one furthest along first, on either trail, as both are equally long. If two are equally far, the
+  // one that appeared first.
+  inOrder.sort((a, b) => b.bandit.distance - a.bandit.distance);
+  for (const tower of shooting) {
     const { spot, type, stats } = tower;
     const { effect } = stats;
-    const inRange = inOrder.filter((b) => isWithin(positions.get(b)!, spot, stats.range));
-    const healer = type.healersFirst && inRange.find((bandit) => bandit.type.healing);
+    const inRange = inOrder.filter(({ at }) => isWithin(at, spot, stats.range));
+    const healer = type.healersFirst && inRange.find(({ bandit }) => bandit.type.healing);
     const count = effect.kind === "blast" ? 1 : effect.targets ?? 1;
     const [first] = inRange;
     if (!first) continue;
     const cone = effect.kind === "damage" ? effect.cone : undefined;
     const inCone = cone === undefined
       ? inRange
-      : inRange.filter((b) => isInCone(positions.get(b)!, positions.get(first)!, spot, cone));
+      : inRange.filter(({ at }) => isInCone(at, first.at, spot, cone));
     const targets = healer ? [healer] : inCone.slice(0, count);
     tower.readyAt = round.step + toSteps(stats.cooldown);
-    for (const target of targets) shoot(round, tower, target, events);
+    for (const { bandit } of targets) shoot(round, tower, bandit, events);
   }
 }
 
@@ -505,7 +545,7 @@ function shoot(round: Round, { spot, type, stats }: Tower, target: Bandit, event
   const { effect } = stats;
   const { flightTime } = type;
   const flight = toSteps(flightTime);
-  const aim = positionAt(round.trail, target.distance + speedOf(round, target) * flight);
+  const aim = placeOf(round, target, speedOf(round, target) * flight);
   round.shots.push({
     tower: type.id,
     effect,
