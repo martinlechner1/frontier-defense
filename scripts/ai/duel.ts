@@ -16,7 +16,7 @@ const CHUNK = 10;
 
 const brain = loadBrain();
 if (!brain) throw new Error("There is no new AI yet. Train one with: deno task ai:night");
-if (!fits(shippedContent(), brain.mind)) {
+if (!fits(shippedContent(), brain)) {
   throw new Error(
     "The game has other towers or gangs than the AI knows. It has to be trained again.",
   );

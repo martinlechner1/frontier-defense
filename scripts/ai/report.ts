@@ -31,7 +31,7 @@ const minutes = Number(Deno.args[0] ?? 60);
 const changes = Deno.args.slice(1);
 const content = changedContent(changes);
 const brain = loadBrain();
-const isNew = brain !== undefined && fits(content, brain.mind);
+const isNew = brain !== undefined && fits(content, brain);
 const pool = createPool(CORES);
 const started = Date.now();
 const found = {} as Record<Experiment, Found[]>;

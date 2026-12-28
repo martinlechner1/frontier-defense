@@ -9,7 +9,7 @@ import type { Played } from "./experiments.ts";
 import type { Lessons } from "./lessons.ts";
 import { type Batch, createTrainer, type Net, type Pack } from "./net.ts";
 import { createPool } from "./pool.ts";
-import { type Learned, loadState, saveBrain, saveState } from "./state.ts";
+import { keepBest, type Learned, loadState, saveState } from "./state.ts";
 import type { Mind } from "./thinker.ts";
 import { gameVersion } from "./version.ts";
 
@@ -128,10 +128,7 @@ async function test() {
   );
   learned.tests.push({ hours: at, won, far });
   learned.help = { battle: Math.max(0, 1 - far / 8), run: Math.max(0, 1 - won / 0.3) };
-  if (won >= learned.best) {
-    learned.best = won;
-    saveBrain({ game, trained: { hours: at, won }, mind });
-  }
+  keepBest(learned, { hours: at, won, mind });
 }
 
 const pause = () => new Promise((done) => setTimeout(done, 0));

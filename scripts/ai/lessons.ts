@@ -19,7 +19,7 @@ import { createRandom, normal, type Random } from "./battles.ts";
 import { copyRound, copyRun, isEnded, playOn } from "./branch.ts";
 import { possibleUpgrades } from "./experiments.ts";
 import { type Pack, pack, type Sample } from "./net.ts";
-import type { Player } from "./player.ts";
+import type { Pick, Player } from "./player.ts";
 import { battleOn, type Option, optionsIn, type Tactics, type Thinker } from "./thinker.ts";
 
 export interface Plan {
@@ -117,6 +117,13 @@ export function themedRun(content: Content, seed: number, random: Random): Run {
     return { buff, tower: towers[Math.floor(random() * towers.length)]! };
   });
   return run;
+}
+
+/** Any of the things that can be done at a stop, however bad it looks. */
+export function tryAnything(thinker: Thinker, run: Run, random: Random): Pick | undefined {
+  // Without looking any further, a town only offers to ride on.
+  const list = thinker.picks(run, 1);
+  return list[Math.floor(random() * list.length)]!.pick;
 }
 
 export function learnFrom(
@@ -297,8 +304,7 @@ export function learnFrom(
       decide(content, run) {
         if (random() > tries) return player.decide(content, run);
         before.length = 0;
-        const list = thinker.picks(run, 0);
-        return list[Math.floor(random() * list.length)]!.pick;
+        return tryAnything(thinker, run, random);
       },
     };
     playOn(content, run, trying, {

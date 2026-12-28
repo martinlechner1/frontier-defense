@@ -27,6 +27,8 @@ export interface Learned {
 /** The finished AI. */
 export interface Brain {
   game: string;
+  /** The names of all inputs. The same number of others would make the AI play badly without a warning. */
+  inputs: Inputs;
   trained: { hours: number; won: number };
   mind: Mind;
 }
@@ -65,9 +67,10 @@ const textOf = (path: string): string | undefined => {
 const isShape = (net: Net, shape: Shape) => JSON.stringify(net.shape) === JSON.stringify(shape);
 
 /** Whether the AI has a place for everything that this game contains. */
-export function fits(content: Content, { run, battle }: Mind): boolean {
+export function fits(content: Content, { inputs: known, mind: { run, battle } }: Brain): boolean {
   const { inputs } = createView(content);
-  return isShape(run, { ...run.shape, inputs: inputs.run.length }) &&
+  return JSON.stringify(known) === JSON.stringify(inputs) &&
+    isShape(run, { ...run.shape, inputs: inputs.run.length }) &&
     isShape(battle, { ...battle.shape, inputs: inputs.battle.length, parts: inputs.tower.length });
 }
 
@@ -154,6 +157,24 @@ export function resume(
 
 export const saveState = (learned: Learned) => replaceFile(STATE, write(learned));
 export const saveBrain = (brain: Brain) => replaceFile(BRAIN, write(brain));
+
+/**
+ * Keeps an AI if none was better in the tests. Both files are written at once. Otherwise, after an
+ * interruption, the training would not know how good the saved AI is, and replace it with a worse one.
+ */
+export function keepBest(
+  learned: Learned,
+  { hours, won, mind }: { hours: number; won: number; mind: Mind },
+  files = { saveBrain, saveState },
+) {
+  if (won < learned.best) return;
+  learned.best = won;
+  learned.hours = Math.max(learned.hours, hours);
+  const { game, inputs } = learned;
+  files.saveBrain({ game, inputs, trained: { hours, won }, mind });
+  files.saveState(learned);
+}
+
 export function loadBrain(): Brain | undefined {
   const text = textOf(BRAIN);
   return text ? read(text) as Brain : undefined;

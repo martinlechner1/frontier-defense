@@ -26,7 +26,7 @@ Branches of a group have the same `from`. Copies MUST NOT share anything that ch
 | Field | Meaning |
 |---|---|
 | `game` | Fingerprint of `data/` and `src/sim/`. If it differs from the game, every answer says so |
-| `inputs` | Names of all inputs. If towers or gangs are added, the training has to start again |
+| `inputs` | Names of all inputs. An AI only plays a game with exactly the same ones. The training carries over what it knows |
 | `weights` | Rounded, about 150 KB |
 | `trained` | Hours, runs, branches and the win rate on the test runs |
 

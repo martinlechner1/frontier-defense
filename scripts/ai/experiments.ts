@@ -240,7 +240,7 @@ function towns(content: Content, player: Player, seed: number, random: Random): 
 }
 
 /** A player that differs in one thing, for a whole run. */
-interface Rule {
+export interface Rule {
   name: string;
   player: Player;
   content?: Content;
@@ -249,7 +249,7 @@ interface Rule {
 const isUpgradeOf = (ids: string[]) => ({ gains }: Choice) =>
   gains.some((gain) => gain.kind === "upgrade" && ids.includes(gain.tower));
 
-function rulesFor(content: Content, player: Player, seed: number): Rule[] {
+export function rulesFor(content: Content, player: Player, seed: number): Rule[] {
   const random = createRandom(seed + 5);
   const { first } = upgradesOf(content);
   const openTo = (run: Run) =>
@@ -335,7 +335,15 @@ function rulesFor(content: Content, player: Player, seed: number): Rule[] {
         for (const type of everyTower(copy)) type.training = [1e9, 1e9];
       }),
     },
-    { name: "gets no interest", player, content: changed((copy) => copy.run.interest.share = 0) },
+    {
+      name: "gets no interest",
+      player,
+      content: changed(({ run }) => {
+        run.interest = { share: 0, limit: 0 };
+        // Some bonuses pay interest as well.
+        run.bonuses = run.bonuses.map((bonus) => ({ ...bonus, interest: 0, limit: 0 }));
+      }),
+    },
     {
       name: "builds at most five towers",
       player,

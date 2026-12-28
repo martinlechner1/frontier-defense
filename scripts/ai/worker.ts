@@ -93,7 +93,7 @@ let best: Player | undefined;
 function player(): Player {
   if (best) return best;
   const brain = loadBrain();
-  best = brain && fits(content, brain.mind) ? thinkingPlayer(brain.mind) : currentAi();
+  best = brain && fits(content, brain) ? thinkingPlayer(brain.mind) : currentAi();
   return best;
 }
 

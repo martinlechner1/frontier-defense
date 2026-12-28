@@ -1,10 +1,10 @@
 import { assert, assertEquals } from "@std/assert";
 import { createRandom } from "../../scripts/ai/battles.ts";
-import { play } from "../../scripts/ai/experiments.ts";
-import { learnFrom, themedRun } from "../../scripts/ai/lessons.ts";
+import { play, rulesFor } from "../../scripts/ai/experiments.ts";
+import { learnFrom, themedRun, tryAnything } from "../../scripts/ai/lessons.ts";
 import { createTrainer } from "../../scripts/ai/net.ts";
 import { currentPlayer } from "../../scripts/ai/player.ts";
-import { resume, write } from "../../scripts/ai/state.ts";
+import { type Brain, fits, keepBest, resume, write } from "../../scripts/ai/state.ts";
 import { tenthsOf } from "../../scripts/ai/measure.ts";
 import {
   battleOn,
@@ -197,6 +197,50 @@ Deno.test("when the game gets a new map, a training keeps all that it has learne
     after.trainers.battle?.mean.length ??
       after.mind.battle.weights.length,
   );
+});
+
+Deno.test("the best AI is saved together with how good it is, so an interruption cannot lose it", () => {
+  const learned = resume(content, "a", createRandom(2));
+  const [brains, states]: [Brain[], number[]] = [[], []];
+  const files = {
+    saveBrain: (brain: Brain) => void brains.push(brain),
+    saveState: ({ best }: typeof learned) => void states.push(best),
+  };
+  for (const won of [0.5, 0.4, 0.6]) keepBest(learned, { hours: 1, won, mind }, files);
+  assertEquals(brains.map(({ trained }) => trained.won), [0.5, 0.6]);
+  assertEquals(states, [0.5, 0.6]);
+  assert(fits(content, brains[0]!));
+});
+
+Deno.test("an AI does not fit a game with the same number of things in another order", () => {
+  const { inputs } = createView(content);
+  const brain: Brain = { game: "a", inputs, trained: { hours: 1, won: 0.5 }, mind };
+  assert(fits(content, brain));
+  assert(!fits({ ...content, towers: content.towers.toReversed() }, brain));
+  assert(!fits({ ...content, maps: content.maps.slice(1) }, brain));
+  // An AI from before the names were saved.
+  const { inputs: _, ...old } = brain;
+  assert(!fits(content, old as Brain));
+});
+
+Deno.test("random decisions also buy something in town", () => {
+  const run = arriveAt("town", 1);
+  run.nuggets = 1000;
+  const random = createRandom(4);
+  const picks = Array.from({ length: 60 }, () => tryAnything(thinker, run, random));
+  assert(picks.some((pick) => pick === undefined));
+  assert(new Set(picks.map((pick) => pick?.index)).size > 2);
+});
+
+Deno.test("without interest, bonuses pay none either", () => {
+  const rule = rulesFor(content, thinker.player, 1).find(({ name }) =>
+    name === "gets no interest"
+  )!;
+  const run = arriveAt("skirmish", 1);
+  run.bonuses = content.run.bonuses.map(({ id }) => id);
+  assert(battleOf(content, run).interest.share > 0);
+  assertEquals(battleOf(rule.content!, run).interest, { share: 0, limit: 0 });
+  assertEquals(battleOf(rule.content!, run).cash, battleOf(content, run).cash);
 });
 
 Deno.test("some practice runs follow one line of towers, and every line gets its turn", () => {
