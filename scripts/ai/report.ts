@@ -1,97 +1,175 @@
 /**
- * Shows how the trained player wins: which towers it ends battles with, and what each kind of stop costs.
- * Usage: deno run --allow-read scripts/ai/report.ts seconds
+ * Creates the strategy report. See plan.md of 010-strategy-ai.
+ * Usage: deno task ai:report [minutes] [change...]
+ * A change such as towers.nitro.price=150 is only used for this report.
  */
 
+import { linesOf } from "../../src/sim/content.ts";
+import type { Run } from "../../src/sim/run.ts";
+import { changedContent } from "./changes.ts";
+import { type Experiment, type Found, type Played, type Turn, upgradesOf } from "./experiments.ts";
+import { type Estimate, measure, tenthsOf } from "./measure.ts";
+import { type Example, type Numbers, writePage } from "./page.ts";
 import { createPool } from "./pool.ts";
-import type { Report, Style } from "./runner.ts";
+import { fits, loadBrain } from "./state.ts";
+import { gameVersion } from "./version.ts";
 
 const CORES = 10;
-const [seconds = "40"] = Deno.args;
-const read = (name: string) =>
-  JSON.parse(Deno.readTextFileSync(new URL(`./${name}.json`, import.meta.url)));
-const style: Style = {
-  habits: read("habits").habits,
-  values: read("values"),
-  curiosity: 0,
+/** Which part of the time each experiment gets. What is left is for the example runs. */
+const SHARES: Record<Experiment, number> = {
+  gains: 0.35,
+  rules: 0.2,
+  forks: 0.08,
+  towns: 0.08,
+  pairs: 0.08,
+  second: 0.06,
 };
+/** Runs that no training uses. Every report has its own. */
+const FIRST_SEED = 1_200_000_000 + Date.now() % 8e8;
+
+const minutes = Number(Deno.args[0] ?? 60);
+const changes = Deno.args.slice(1);
+const content = changedContent(changes);
+const brain = loadBrain();
+const isNew = brain !== undefined && fits(content, brain.mind);
 const pool = createPool(CORES);
-const until = Date.now() + Number(seconds) * 1000;
-const reports = (await Promise.all(Array.from({ length: CORES }, (_, i) =>
-  pool.run<Report[]>({
-    kind: "runs",
-    style,
-    first: 950_000_000 + i,
-    every: CORES,
-    count: 1e6,
-    until,
-  })))).flat();
+const started = Date.now();
+const found = {} as Record<Experiment, Found[]>;
+for (const [i, [name, share]] of (Object.entries(SHARES) as [Experiment, number][]).entries()) {
+  const until = Date.now() + minutes * 60_000 * share;
+  const parts = await Promise.all(Array.from({ length: CORES }, (_, core) =>
+    pool.run<Found[]>({
+      kind: "experiment",
+      name,
+      changes,
+      first: FIRST_SEED + i * 1e7 + core,
+      every: CORES,
+      until,
+    })));
+  found[name] = parts.flat();
+  console.log(`${name}: ${found[name].length} moments`);
+}
 
-const percent = (part: number, all: number) => `${(100 * part / (all || 1)).toFixed(0)}%`;
-const count = <T>(list: T[], keyOf: (item: T) => string) => {
-  const groups = new Map<string, T[]>();
-  for (const item of list) groups.set(keyOf(item), [...groups.get(keyOf(item)) ?? [], item]);
-  return [...groups].sort((a, b) => b[1].length - a[1].length);
+const played = found.rules.map(({ base }) => base!);
+
+/** Runs for the comparison with the current AI and for the trust in the estimates, in the game as it is. */
+async function checkNewAi(): Promise<Numbers["check"]> {
+  if (!isNew || changes.length > 0) return undefined;
+  const { mind, game, trained } = brain!;
+  const count = Math.round(Math.min(1000, minutes * 17) / 10);
+  const parts = Array.from(
+    { length: count },
+    (_, i) => Array.from({ length: 10 }, (_, j) => FIRST_SEED + 9e7 + i * 10 + j),
+  );
+  const winsOf = async (mind?: typeof brain.mind) => {
+    const all = await Promise.all(
+      parts.map((seeds) => pool.run<Played[]>({ kind: "test", mind, seeds })),
+    );
+    return all.flat().filter(({ won }) => won).length / (count * 10);
+  };
+  const said = Promise.all(
+    parts.map((seeds) => pool.run<Estimate[]>({ kind: "estimates", mind, seeds })),
+  );
+  const [ours, current] = await Promise.all([winsOf(mind), winsOf()]);
+  const tenths = tenthsOf((await said).flat());
+  return { runs: count * 10, ours, current, tenths, game, hours: trained.hours };
+}
+const check = await checkNewAi();
+
+const effects = (name: Experiment, when?: Found["when"], similar: string[][] = []) =>
+  Object.fromEntries(measure(
+    found[name].filter((one) => !when || one.when === when).map(({ group }) => group),
+    { extra: similar },
+  ));
+const { first, second } = upgradesOf(content);
+const similar = [
+  first.map(({ id }) => `upgrade ${id}`),
+  second.map(({ type }) => `upgrade ${type.id}`),
+  content.run.bonuses.map(({ id }) => `bonus ${id}`),
+  content.towers.flatMap(linesOf).flat().map(({ id }) => `buff for ${id}`)
+    .filter((name, i, all) => all.indexOf(name) === i),
+  content.run.buffs.map(({ id }) => `kind ${id}`),
+];
+
+const numbers: Numbers = {
+  date: new Date().toISOString(),
+  game: await gameVersion(),
+  changes,
+  player: isNew ? "the new AI" : "the current AI",
+  check,
+  runs: Object.values(found).flat().reduce((sum, { group }) => sum + group.length, 0),
+  minutes,
+  gains: {
+    all: effects("gains", undefined, similar),
+    early: effects("gains", "early", similar),
+    late: effects("gains", "late", similar),
+  },
+  rules: effects("rules"),
+  second: isNew ? effects("second") : undefined,
+  forks: effects("forks"),
+  towns: { early: effects("towns", "early"), late: effects("towns", "late") },
+  pairs: effects("pairs"),
+  played,
+  examples: await exampleRuns(),
 };
-const won = (list: Report[]) => percent(list.filter((report) => report.won).length, list.length);
 
-console.log(`${reports.length} runs, won ${won(reports)}`);
-const battles = reports.flatMap((report) => report.battles);
-const part = (column: number) => column < 5 ? "early" : column < 10 ? "middle" : "late";
-for (const [kind, list] of count(battles, ({ kind, column }) => `${kind} ${part(column)}`)) {
-  const stolen = list.reduce((sum, battle) => sum + battle.stolen, 0) / list.length;
-  const clean = list.filter((battle) => battle.stolen === 0).length;
-  console.log(
-    `  ${kind}: ${list.length}, stolen ${stolen.toFixed(0)}, clean ${percent(clean, list.length)}`,
+/** A few wins with different towers, a narrow one, and a late loss. */
+function chooseExamples(): { title: string; run: Played }[] {
+  const best = ({ damage }: Played) => Object.entries(damage).sort((a, b) => b[1] - a[1])[0]?.[0];
+  const chosen: { title: string; run: Played }[] = [];
+  const add = (title: string, run: Played | undefined) => run && chosen.push({ title, run });
+  const won = played.filter((run) => run.won);
+  const seen = new Set<string | undefined>();
+  for (const run of won) {
+    if (seen.size === (minutes >= 60 ? 3 : 1) || seen.has(best(run))) continue;
+    seen.add(best(run));
+    add("A win", run);
+  }
+  if (minutes < 10) return chosen;
+  add("A narrow win", won.toSorted((a, b) => a.vault - b.vault)[0]);
+  add(
+    "A late loss",
+    played.filter((run) => !run.won).toSorted((a, b) => b.end.column - a.end.column)[0],
   );
+  return chosen;
 }
 
-console.log("In each wave on average: what was stolen, and the cash left after buying before it:");
-for (const [kind, list] of count(battles, ({ kind, column }) => `${kind} ${part(column)}`)) {
-  const waves = Math.max(...list.map(({ stolenAt }) => stolenAt.length));
-  const row = (of: (battle: typeof list[number]) => number[]) =>
-    Array.from({ length: waves }, (_, i) => {
-      const reached = list.map((battle) => of(battle)[i]).filter((value) => value !== undefined);
-      return (reached.reduce((sum, value) => sum + value, 0) / (reached.length || 1)).toFixed(0);
-    }).join(" ");
-  console.log(`  ${kind}: stolen ${row(({ stolenAt }) => stolenAt)}`);
-  console.log(`  ${" ".repeat(kind.length)}  cash ${row(({ cashAt }) => cashAt)}`);
+async function exampleRuns(): Promise<Example[]> {
+  const chosen = chooseExamples();
+  const traced = await Promise.all(
+    chosen.map(({ run }) => pool.run<Turn[]>({ kind: "trace", seed: run.seed, changes })),
+  );
+  // Forced moves say nothing.
+  const open = traced.map((turns) => turns.filter(({ options }) => options.length !== 1));
+  const options = open.flat().reduce((sum, turn) => sum + turn.options.length, 0);
+  // From the time that is left. A part of a run takes about a second.
+  const left = Math.max(30, minutes * 60 - (Date.now() - started) / 1000);
+  const draws = Math.max(10, Math.min(100, Math.floor(left * CORES / options)));
+  const chance = (run: Run) =>
+    pool.run<number>({
+      kind: "chance",
+      run,
+      seeds: Array.from({ length: draws }, (_, i) => 7_000 + i * 13),
+      changes,
+    });
+  return await Promise.all(chosen.map(async ({ title, run }, i) => ({
+    title,
+    run,
+    draws,
+    turns: await Promise.all(open[i]!.map(async ({ options, ...turn }) => ({
+      ...turn,
+      options: await Promise.all(
+        options.map(async ({ name, run }) => ({ name, chance: await chance(run) })),
+      ),
+    }))),
+  })));
 }
 
-console.log("Towers at the end of a battle, when their type was unlocked:");
-const towers = reports.flatMap((report) => report.battles.flatMap(({ towers }) => towers));
-for (const [type, list] of count(towers, (tower) => tower.slice(0, -1))) {
-  const top = list.filter((tower) => tower.endsWith("3")).length;
-  const usable = reports.filter((report) => report.unlocked.includes(type));
-  const users = usable.filter((report) =>
-    report.battles.some(({ towers }) => towers.some((tower) => tower.slice(0, -1) === type))
-  );
-  console.log(
-    `  ${type}: ${percent(list.length, towers.length)} of all towers, ${
-      percent(top, list.length)
-    } ` +
-      `on level 3` + (usable.length > 0
-        ? `, unlocked in ${usable.length} runs (won ${won(usable)}), used in ${
-          percent(users.length, usable.length)
-        }`
-        : ""),
-  );
-}
-
-const towns = reports.flatMap((report) => report.towns);
-const average = (of: (town: typeof towns[number]) => number) =>
-  (towns.reduce((sum, town) => sum + of(town), 0) / (towns.length || 1)).toFixed(0);
+const name = `reports/${numbers.date.slice(0, 16).replace(/[:T]/g, "-")}`;
+Deno.mkdirSync("reports", { recursive: true });
+Deno.writeTextFileSync(`${name}.json`, JSON.stringify(numbers));
+Deno.writeTextFileSync(`${name}.html`, writePage(content, numbers));
 console.log(
-  `In town: ${average(({ nuggets }) => nuggets)} nuggets, everything costs ` +
-    `${average(({ prices }) => prices)}. Bought in this share of visits:`,
+  `${numbers.runs} runs in ${((Date.now() - started) / 60_000).toFixed(0)} minutes: ${name}.html`,
 );
-for (const kind of ["line", "bonus", "buff", "gold"]) {
-  const count = towns.filter(({ bought }) => bought.includes(kind)).length;
-  console.log(`  ${kind}: ${percent(count, towns.length)}`);
-}
-
-console.log("Stops per run:");
-for (const [kind, list] of count(reports.flatMap(({ visited }) => visited), (kind) => kind)) {
-  console.log(`  ${kind}: ${(list.length / reports.length).toFixed(1)}`);
-}
 Deno.exit();

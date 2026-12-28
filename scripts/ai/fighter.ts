@@ -10,6 +10,7 @@ import {
   isOver,
   statsIn,
   step,
+  type Tally,
 } from "../../src/sim/round.ts";
 import { reach } from "../../tests/content/play.ts";
 
@@ -60,6 +61,7 @@ export interface Outcome {
   cashAt: number[];
   /** How long the battle was in the simulation. */
   steps: number;
+  tally: Tally;
 }
 
 const covered = new Map<string, number>();
@@ -234,6 +236,7 @@ export function fight(content: Content, battle: Battle, habits: Habits): Outcome
     stolenAt,
     cashAt,
     steps: round.step,
+    tally: round.tally,
     towers: round.towers.map((tower) => `${tower.type.id}${tower.level}`),
   };
 }

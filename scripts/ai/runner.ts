@@ -155,17 +155,35 @@ function worthOf(
   return choice.bet.chance * after(0) + (1 - choice.bet.chance) * after(0.999999);
 }
 
-function decide(content: Content, run: Run, values: Values) {
+/** The best choice at the current stop, or nothing if riding on is better. */
+export function bestChoice(
+  content: Content,
+  run: Run,
+  values: Values,
+  isAllowed: (choice: Choice) => boolean = () => true,
+) {
   const stop = currentStop(run)!;
   let best = stop.kind === "town" ? outlook(content, run, values) : -Infinity;
   let taken: { index: number; tower: string | undefined } | undefined;
   choicesAt(content, run, stop).forEach((choice, index) => {
-    if (obstacleTo(content, run, choice)) return;
+    if (!isAllowed(choice) || obstacleTo(content, run, choice)) return;
     for (const tower of choice.towers ?? [undefined]) {
       const worth = worthOf(content, run, choice, index, tower, values);
       if (worth > best) [best, taken] = [worth, { index, tower }];
     }
   });
+  return taken;
+}
+
+/** The best stop that can be reached now. */
+export function bestStop(content: Content, run: Run, values: Values): Stop {
+  const next = reachable(run);
+  const worth = next.map((stop) => valueOf(factsOf(content, run, stop), values));
+  return next[worth.indexOf(Math.max(...worth))]!;
+}
+
+function decide(content: Content, run: Run, values: Values) {
+  const taken = bestChoice(content, run, values);
   if (!taken) leave(run);
   else choose(content, run, taken.index, taken.tower);
 }
@@ -199,10 +217,7 @@ export function playRun(
   while (run.phase !== "won" && run.phase !== "lost") {
     const next = reachable(run);
     let stop = next[Math.floor(random() * next.length)]!;
-    if (values && random() >= curiosity) {
-      const worth = next.map((stop) => valueOf(factsOf(content, run, stop), values));
-      stop = next[worth.indexOf(Math.max(...worth))]!;
-    }
+    if (values && random() >= curiosity) stop = bestStop(content, run, values);
     report.facts.push(factsOf(content, run, stop));
     report.visited.push(stop.kind);
     travel(run, stop.id);
