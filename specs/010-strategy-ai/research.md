@@ -113,3 +113,21 @@ Measured on 2026-12-25 on the owner's PC.
 | New AI | 88% | 86% |
 | New AI without Powder keg | 45% | 62% |
 | Current AI | 71% | 51% |
+
+After ten more hours of training on the new values, 1,000 runs: new AI 89.9% (±1.9), current AI 49.4% (±3.1).
+Forbidden upgrades with the trained AI, 400 runs for each case. The old values are from 200 runs on 2026-12-27.
+
+| New AI, runs won | Old values | New values |
+|---|---|---|
+| Everything allowed | 92% | 93% |
+| Without Powder keg | 51% | 84% |
+| Without Nitro | 92% | 86% |
+| Without Lasso cowboy | 85% | 86% |
+| Without Shotgun Pete | 90% | 87% |
+| Without Marksman (and so without Buffalo hunter) | 31% | 54% |
+| Without Buffalo hunter only | 79% (150 runs) | 75% |
+
+- Powder keg is no longer a must. Nitro now does as much damage as Powder keg (20% each), before it was not needed.
+- Marksman is still the upgrade the new AI needs most. The current AI wins 51% with and without it, so a part of this
+  is a habit of the new AI.
+- Hardly used: Tunnel blaster (0.3% of the damage), Double barrel and Bounty hunter (close to 0%).
