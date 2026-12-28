@@ -114,7 +114,7 @@
       { "id": "winch", "x": 11, "y": 3.5 },
       { "id": "nugget-corner", "x": 4.8, "y": 1.9 },
       { "id": "old-gallery", "x": 2.2, "y": 3.2 },
-      { "id": "sluice", "x": 8.4, "y": 7.9 },
+      { "id": "sluice", "x": 8.4, "y": 8.1 },
       { "id": "stamp-mill", "x": 13.6, "y": 7.6 },
       { "id": "weigh-house", "x": 12.8, "y": 2.1 },
       { "id": "bunkhouse", "x": 2.6, "y": 8.3 },
@@ -166,10 +166,10 @@
       { "id": "creek", "x": 6.2, "y": 5.9 },
       { "id": "drying-racks", "x": 11, "y": 5.7 },
       { "id": "cottonwood", "x": 3.2, "y": 5.8 },
-      { "id": "east-meadow", "x": 13, "y": 4.3 },
+      { "id": "east-meadow", "x": 13.4, "y": 4.1 },
       { "id": "lookout-hill", "x": 13.4, "y": 1.9 },
       { "id": "reed-bank", "x": 10.8, "y": 8.3 },
-      { "id": "shallow-water", "x": 7.2, "y": 8.2 }
+      { "id": "shallow-water", "x": 6.8, "y": 8.3 }
     ]
   },
   {

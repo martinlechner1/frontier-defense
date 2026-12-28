@@ -19,10 +19,10 @@
         "healersFirst": true,
         "price": 145,
         "training": [115, 175],
-        "range": 4.2,
+        "range": 3.8,
         "cooldown": 2.9,
         "flightTime": 0.08,
-        "effect": { "kind": "damage", "amount": 75 },
+        "effect": { "kind": "damage", "amount": 68 },
         "upgrades": [
           {
             "id": "buffalo-hunter",
@@ -35,7 +35,7 @@
             "range": 5,
             "cooldown": 5.2,
             "flightTime": 0.08,
-            "effect": { "kind": "damage", "amount": 780 }
+            "effect": { "kind": "damage", "amount": 600 }
           },
           {
             "id": "bounty-hunter",
@@ -152,7 +152,7 @@
         "range": 2.5,
         "cooldown": 2.3,
         "flightTime": 0.6,
-        "effect": { "kind": "blast", "amount": 42, "radius": 1.5 },
+        "effect": { "kind": "blast", "amount": 39, "radius": 1.5 },
         "upgrades": [
           {
             "id": "fire-wagon",
@@ -166,7 +166,7 @@
             "flightTime": 0.6,
             "effect": {
               "kind": "blast",
-              "amount": 45,
+              "amount": 42,
               "radius": 1.6,
               "fire": { "amount": 9, "interval": 0.5, "duration": 3 }
             }
@@ -176,14 +176,14 @@
       {
         "id": "nitro",
         "name": "Nitro",
-        "description": "Strong, but with a tiny blast.",
+        "description": "Strong, but with a small blast.",
         "look": { "sprite": "nitro", "color": "#3f8f7a" },
         "price": 155,
         "training": [165, 250],
         "range": 2.4,
         "cooldown": 2.4,
         "flightTime": 0.5,
-        "effect": { "kind": "blast", "amount": 66, "radius": 0.55 },
+        "effect": { "kind": "blast", "amount": 90, "radius": 0.9 },
         "upgrades": [
           {
             "id": "tunnel-blaster",
@@ -195,7 +195,7 @@
             "range": 2.5,
             "cooldown": 2.4,
             "flightTime": 0.5,
-            "effect": { "kind": "blast", "amount": 67, "radius": 0.65, "ignoresArmour": true }
+            "effect": { "kind": "blast", "amount": 92, "radius": 1, "ignoresArmour": true }
           }
         ]
       }
