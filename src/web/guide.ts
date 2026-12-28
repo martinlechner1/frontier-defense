@@ -32,8 +32,10 @@ export interface Guide {
   next(round: Round, selection: Selection): Hint | undefined;
 }
 
-/** A run that begins on the prairie, with ordinary bandits. */
+/** Any run will do, as only its numbers for the first battle count. */
 const SEED = 24;
+/** An easy map with ordinary bandits. What a run begins with changes with every new map or gang. */
+const EASY = { map: "prairie", gang: "drifters" };
 /** The second one is never fought. It only leaves the player time to train a tower. */
 const WAVES = 2;
 /** With fewer, gold is stolen in the first wave of some maps. */
@@ -42,7 +44,11 @@ const TOWERS = 2;
 /** A first battle like that of any run. */
 export function practiceBattle(content: Content): Battle {
   const run = createRun(content, SEED);
-  travel(run, reachable(run)[0]!.id);
+  const [first] = reachable(run);
+  travel(run, first!.id);
+  run.stops = run.stops.map((stop) =>
+    stop.id === first!.id ? { ...stop, battle: { ...stop.battle!, ...EASY } } : stop
+  );
   const battle = battleOf(content, run);
   return { ...battle, waves: battle.waves.slice(0, WAVES) };
 }

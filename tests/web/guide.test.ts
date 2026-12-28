@@ -59,6 +59,24 @@ function practice() {
 
 const hasStopped = ({ tally }: Round) => tally.stopped > 0;
 
+Deno.test("the practice is an easy first battle, whatever is added to the game", () => {
+  const isEasy = ({ map, waves }: typeof battle) => {
+    assertEquals(map.id, "prairie");
+    assertEquals(new Set(waves[0]!.map(({ bandit }) => bandit)), new Set(["bandit"]));
+  };
+  isEasy(battle);
+  // More of everything changes what the overworld draws.
+  for (let more = 1; more <= 5; more++) {
+    const maps = content.maps.slice(1, 1 + more).map((map) => ({ ...map, id: `${map.id}-2` }));
+    const gangs = content.gangs.slice(1, 1 + more).map((gang) => ({ ...gang, id: `${gang.id}-2` }));
+    isEasy(practiceBattle({
+      ...content,
+      maps: [...content.maps, ...maps],
+      gangs: [...content.gangs, ...gangs],
+    }));
+  }
+});
+
 Deno.test("the hints come one after the other (FR-001 of 011)", () => {
   const player = practice();
   assertEquals(player.target(), { kind: "trail" });

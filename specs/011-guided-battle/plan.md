@@ -28,6 +28,8 @@ command, so the battle cannot change because of it (FR-008).
   there.
 - **The practice is a battle without a run.** It uses the same rules and the same screen, but its end never reaches
   `finishBattle`, and nothing of it is saved (FR-008). It is a real first battle, always the same one, with two waves.
+  It is on the prairie, against ordinary bandits. Both are set by name, as a new map or gang changes what every run
+  draws.
 
 ## Constitution Check
 
